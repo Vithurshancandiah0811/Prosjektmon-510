@@ -986,7 +986,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const RQ={t:'alle',n:5,rw:25,ev:60,txt:'',busy:false};
  const RW=[5,10,25,50,100,200];
  const EV=[[5,'Hvert 5. minutt'],[10,'Hvert 10. minutt'],[15,'Hvert kvarter'],[30,'Hver halvtime'],[60,'Hver time'],[120,'Hver 2. time'],[180,'Hver 3. time'],[240,'Hver 4. time'],[360,'Hver 6. time'],[720,'2 ganger om dagen'],[1440,'1 gang om dagen']];
- let REM=null,remAt=0;
+ let REMS=[],remAt=0;/* flere faste spørsmålspåminnelser kan være på samtidig */
  /* Angre sletting av påminnelser: det som ble slettet huskes i ett døgn på denne enheten */
  const UK='pm-remUndo';
  const undoGet=()=>{try{const u=JSON.parse(localStorage.getItem(UK)||'null');return u&&Date.now()-u.at<864e5&&(u.txt||u.q)?u:null}catch(e){return null}};
@@ -1012,7 +1012,11 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const online=()=>Object.keys(SOC.pl||{}).filter(id=>id!==P.uid&&X.isOnline(id));
 
  /* ---- påminnelse-dokument ---- */
- async function loadRem(){if(!P.db)return;try{const d=await P.db.doc('remind/cfg').get();const r=d.exists?d.data():null;REM=r&&r.on&&X.admUid(r.by)?r:null}catch(e){}remAt=Date.now()}
+ async function loadRem(){if(!P.db)return;try{const d=await P.db.doc('remind/cfg').get();const r=d.exists?d.data():null;
+  /* nytt format: {list:[...]}; gammelt format: én påminnelse direkte i dokumentet */
+  REMS=!r||!X.admUid(r.by)?[]:Array.isArray(r.list)?r.list.filter(x=>x&&x.id&&+x.every>0&&+x.set>0):r.on&&r.id?[r]:[]}catch(e){}remAt=Date.now()}
+ const saveRems=list=>P.db.doc('remind/cfg').set({on:list.length>0,by:P.uid,at:Date.now(),list:list.slice(0,10)}).then(()=>{REMS=list.slice(0,10)});
+ const remDesc=r=>`${r.n} spørsmål ${evTxt(r.every)}${r.t&&r.t!=='alle'&&P.TOP[r.t]?' fra '+esc(P.SHORT[r.t]||P.TOP[r.t].n):''} · ${r.rw} mynter per riktig`;
  const nextAt=r=>{const per=r.every*6e4,k=Math.floor((Date.now()-r.set)/per)+1;return r.set+k*per};
 
  /* ---- admin-boksen ---- */
@@ -1024,39 +1028,42 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   <button class="btn em" data-act="rqSend"${on.length&&!RQ.busy?'':' disabled'}>${RQ.busy?'Sender …':`Send ${RQ.n} spørsmål til alle pålogget`}</button>
   <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne: de spørsmålene hen har svart dårligst på først, så de svakeste temaene. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
   <h3 style="margin-top:18px">Fast påminnelse</h3>
-  ${(()=>{const u=undoGet();if(!u)return'';const r=X.remind&&X.remind();return[u.txt&&!(r&&r.text&&r.every)?`<div class="rqundo"><span>Slettet: tekstpåminnelsen «${esc(u.txt.text)}» ${evTxt(+u.txt.every)}</span><button class="btn" data-act="rqUndoTxt">↩ Angre</button></div>`:'',u.q&&!REM?`<div class="rqundo"><span>Slettet: ${u.q.n} spørsmål ${evTxt(u.q.every)}${u.q.txt?' · «'+esc(u.q.txt)+'»':''}</span><button class="btn" data-act="rqUndoQ">↩ Angre</button></div>`:''].join('')})()}
+  ${(()=>{const u=undoGet();if(!u)return'';const r=X.remind&&X.remind();return[u.txt&&!(r&&r.text&&r.every)?`<div class="rqundo"><span>Slettet: tekstpåminnelsen «${esc(u.txt.text)}» ${evTxt(+u.txt.every)}</span><button class="btn" data-act="rqUndoTxt">↩ Angre</button></div>`:'',u.q&&!REMS.some(x=>x.id===u.q.id)?`<div class="rqundo"><span>Slettet: ${u.q.n} spørsmål ${evTxt(u.q.every)}${u.q.txt?' · «'+esc(u.q.txt)+'»':''}</span><button class="btn" data-act="rqUndoQ">↩ Angre</button></div>`:''].join('')})()}
   ${(()=>{const r=X.remind&&X.remind();return r&&r.text&&r.every?`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff">Slå av tekstpåminnelsen</button></div></div>`:''})()}
-  ${REM?`<div class="rqon"><b>På:</b> ${REM.n} spørsmål ${evTxt(REM.every)}${REM.t&&REM.t!=='alle'&&P.TOP[REM.t]?' fra '+esc(P.SHORT[REM.t]||P.TOP[REM.t].n):''} · ${REM.rw} mynter per riktig<br><small>Satt kl. ${hm(REM.set)} · neste kl. ${hm(nextAt(REM))}${REM.txt?' · «'+esc(REM.txt)+'»':''}</small><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqRemDel">Fjern påminnelsen</button></div></div>`:'<p class="muted" style="margin:0 0 6px">Ingen fast påminnelse er på.</p>'}
+  ${REMS.length?REMS.map((r,i)=>`<div class="rqon"><b>${REMS.length>1?(i+1)+'. ':''}På:</b> ${remDesc(r)}<br><small>Satt kl. ${hm(r.set)} · neste kl. ${hm(nextAt(r))}${r.txt?' · «'+esc(r.txt)+'»':''}</small><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqRemDel" data-id="${esc(r.id)}">Fjern denne</button></div></div>`).join(''):'<p class="muted" style="margin:0 0 6px">Ingen fast påminnelse er på.</p>'}
   <label class="sl2"><span>Hvor ofte</span><select id="rqEv">${EV.map(([v,n])=>`<option value="${v}"${RQ.ev===v?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="sl2"><span>Melding (valgfri)</span><input type="text" id="rqTxt" maxlength="160" value="${esc(RQ.txt)}" placeholder="F.eks. Tid for en runde!"></label>
-  <button class="btn" data-act="rqRemSave">${REM?'Erstatt påminnelsen':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}</button>
-  <p class="muted" style="margin:8px 0 0">Bruker tema, antall og mynter fra over. Tiden regnes fra når du starter den. Bare spillere som er pålogget når tiden er inne, får spørsmålene.</p>`}
+  <button class="btn" data-act="rqRemSave"${REMS.length>=10?' disabled':''}>${REMS.length?'➕ Legg til ny påminnelse':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}</button>
+  <p class="muted" style="margin:8px 0 0">Bruker tema, antall og mynter fra over. Tiden regnes fra når du starter den. Du kan ha flere påminnelser på samtidig (opptil 10). Bare spillere som er pålogget når tiden er inne, får spørsmålene.</p>`}
  function inject(){if(!isAdm())return;const b=document.querySelector('#v-admin [data-act="admQuizAll"]');const box=b&&b.closest('.box');if(!box||box.contains(document.activeElement)&&box.dataset.rq)return;
   box.dataset.rq=1;box.classList.add('rqbox');box.innerHTML=boxHtml(online())}
  {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{if(!box())inject();else refresh()}catch(e){console.error(e)}return r}}
  const box=()=>document.querySelector('#v-admin .rqbox');
  function refresh(){const bx=box(),ae=document.activeElement;if(bx&&!(bx.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))bx.innerHTML=boxHtml(online())}
- document.addEventListener('input',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);const b=document.querySelector('[data-act="rqSend"]');if(b&&!RQ.busy)b.textContent=`Send ${RQ.n} spørsmål til alle pålogget`;const c=document.querySelector('[data-act="rqRemSave"]');if(c)c.textContent=`${REM?'Erstatt påminnelsen':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}`}else if(t.id==='rqTxt')RQ.txt=t.value},true);
+ document.addEventListener('input',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);const b=document.querySelector('[data-act="rqSend"]');if(b&&!RQ.busy)b.textContent=`Send ${RQ.n} spørsmål til alle pålogget`;const c=document.querySelector('[data-act="rqRemSave"]');if(c)c.textContent=`${REMS.length?'➕ Legg til ny påminnelse':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}`}else if(t.id==='rqTxt')RQ.txt=t.value},true);
  document.addEventListener('change',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);t.value=RQ.n}else if(t.id==='rqT')RQ.t=t.value;else if(t.id==='rqRw')RQ.rw=+t.value||25;else if(t.id==='rqEv')RQ.ev=+t.value||60;else return;setTimeout(refresh,0)},true);
  ACT.rqSend=async()=>{if(RQ.busy)return;const n=clampN((document.getElementById('rqN')||{}).value||RQ.n);RQ.n=n;const on=online();if(!on.length){toast('Ingen andre er pålogget nå.');return}
   RQ.busy=true;refresh();let tot=0;try{for(const id of on)tot+=await sendTo(id,n,RQ.t,RQ.rw,P.uid)}finally{RQ.busy=false}refresh();toast(`${n} spørsmål sendt til ${on.length} pålogget (${RQ.rw} mynter per riktig)`)};
  /* «Send spørsmål» på en enkelt spiller bruker samme valg */
  ACT.admQuiz=async b=>{const id=b.dataset.id;const n=clampN(RQ.n);try{const k=await sendTo(id,n,RQ.t,RQ.rw,P.uid);toast(k+' spørsmål sendt til '+((SOC.pl[id]||{}).name||'spilleren'))}catch(e){toast('Kunne ikke sende.')}};
  ACT.admQuizAll=ACT.rqSend;
- ACT.rqRemSave=async()=>{if(REM)undoPut('q',{...REM});const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
-  try{await P.db.doc('remind/cfg').set(r);REM=r;refresh();toast(`Påminnelse på: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
+ ACT.rqRemSave=async()=>{await loadRem();if(REMS.length>=10){toast('Du kan ha opptil 10 påminnelser. Fjern en først.');return}const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
+  try{await saveRems([...REMS,r]);refresh();toast(`Påminnelse lagt til: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`);window.PM_UNDO&&window.PM_UNDO('Påminnelse lagt til',async()=>{await loadRem();await saveRems(REMS.filter(x=>x.id!==r.id));refresh();toast('Påminnelsen er fjernet igjen.')})}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
  ACT.rqTxtOff=async()=>{try{const r=X.remind&&X.remind();if(r&&r.text&&r.every)undoPut('txt',{text:r.text,every:+r.every});await X.remOff();toast('Tekstpåminnelsen er slått av.');window.PM_UNDO&&window.PM_UNDO('Tekstpåminnelsen er slått av',()=>ACT.rqUndoTxt())}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
- ACT.rqRemDel=async()=>{try{if(REM)undoPut('q',{...REM});await P.db.doc('remind/cfg').set({on:false,by:P.uid,at:Date.now()});REM=null;refresh();toast('Påminnelsen er fjernet.');window.PM_UNDO&&window.PM_UNDO('Påminnelsen er fjernet',()=>ACT.rqUndoQ())}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
+ ACT.rqRemDel=async b=>{try{await loadRem();const id=b&&b.dataset&&b.dataset.id,r=REMS.find(x=>x.id===id)||(!id&&REMS[0]);if(!r)return;undoPut('q',{...r});await saveRems(REMS.filter(x=>x!==r));refresh();toast('Påminnelsen er fjernet.');window.PM_UNDO&&window.PM_UNDO('Påminnelsen er fjernet',()=>ACT.rqUndoQ())}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
  ACT.rqUndoTxt=async()=>{const u=undoGet();if(!u||!u.txt)return;try{await X.remSet({text:u.txt.text,every:+u.txt.every});undoDrop('txt');toast('Tekstpåminnelsen er tilbake.')}catch(e){toast('Kunne ikke angre.')}setTimeout(refresh,300)};
- ACT.rqUndoQ=async()=>{const u=undoGet();if(!u||!u.q)return;const r={...u.q,on:true,by:P.uid};try{await P.db.doc('remind/cfg').set(r);REM=r;undoDrop('q');refresh();toast(`Påminnelsen er tilbake: ${r.n} spørsmål ${evTxt(r.every)}, neste kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke angre.')}};
+ ACT.rqUndoQ=async()=>{const u=undoGet();if(!u||!u.q)return;const r={...u.q,on:true,by:P.uid};try{await loadRem();if(!REMS.some(x=>x.id===r.id))await saveRems([...REMS,r]);undoDrop('q');refresh();toast(`Påminnelsen er tilbake: ${r.n} spørsmål ${evTxt(r.every)}, neste kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke angre.')}};
 
  /* ---- spillersiden: få spørsmål når tiden er inne ---- */
- async function tick(){if(!P.db||!P.uid)return;if(Date.now()-remAt>30000)await loadRem();const r=REM;if(!r||!SOC.init||isAdm()||document.querySelector('#tabs [data-tab="admin"]'))return;
-  const S=P.S;if(!S)return;const per=r.every*6e4,slot=Math.floor((Date.now()-r.set)/per);if(slot<1)return;
-  const st=S.remQ&&S.remQ.id===r.id?S.remQ:null;
-  if(!st){S.remQ={id:r.id,slot:Date.now()-(r.set+slot*per)<180000?slot-1:slot};F.saveS();if(S.remQ.slot===slot)return}
-  if(S.remQ.slot>=slot)return;
-  const late=Date.now()-(r.set+slot*per);S.remQ.slot=slot;F.saveS();
+ async function tick(){if(!P.db||!P.uid)return;if(Date.now()-remAt>30000)await loadRem();if(!REMS.length||!SOC.init||isAdm()||document.querySelector('#tabs [data-tab="admin"]'))return;
+  for(const r of REMS)try{await tick1(r)}catch(e){}}
+ async function tick1(r){const S=P.S;if(!S)return;const per=r.every*6e4,slot=Math.floor((Date.now()-r.set)/per);if(slot<1)return;
+  /* husk siste runde per påminnelse (S.remQs); gammelt S.remQ tas med */
+  S.remQs=S.remQs&&typeof S.remQs==='object'?S.remQs:{};if(S.remQ&&S.remQ.id&&!S.remQs[S.remQ.id])S.remQs[S.remQ.id]=S.remQ.slot;
+  const ids=REMS.map(x=>x.id);Object.keys(S.remQs).forEach(k=>{if(!ids.includes(k))delete S.remQs[k]});
+  if(S.remQs[r.id]==null){S.remQs[r.id]=Date.now()-(r.set+slot*per)<180000?slot-1:slot;F.saveS();if(S.remQs[r.id]===slot)return}
+  if(S.remQs[r.id]>=slot)return;
+  const late=Date.now()-(r.set+slot*per);S.remQs[r.id]=slot;F.saveS();
   if(late>180000||document.visibilityState!=='visible'&&late>60000)return;/* bare til de som er pålogget når tiden er inne */
   const list=pickWeak(S.q||{},S.tp||{},clampN(r.n),r.t||'alle');let i=0;
   for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(5,Math.min(200,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
@@ -1064,14 +1071,14 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},15000);
  /* nedtelling til neste faste påminnelse (vises de siste 15 minuttene) */
  let pill=null;
- setInterval(()=>{const r=REM;const show=r&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');let left=show?nextAt(r)-Date.now():Infinity;
+ setInterval(()=>{const r=REMS.length?REMS.reduce((a,b)=>nextAt(b)<nextAt(a)?b:a):null;const show=r&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');let left=show?nextAt(r)-Date.now():Infinity;
   if(!show||left>15*60000||left<0){if(pill){pill.remove();pill=null}return}
   if(!pill){pill=document.createElement('div');pill.className='rqpill';pill.setAttribute('role','timer');document.body.appendChild(pill)}
   const s=Math.ceil(left/1000),txt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
   pill.innerHTML=`⏰ Fast påminnelse <small>(${evTxt(r.every)})</small><br>${r.n} spørsmål om <b>${txt}</b>`;pill.classList.toggle('soon',left<60000);
   pill.classList.toggle('up',!!document.querySelector('.lqmini'))},1000);
  setTimeout(()=>{loadRem().then(()=>{try{tick()}catch(e){}})},4000);
- window.__RQ={pickWeak,tick,loadRem,get REM(){return REM}};
+ window.__RQ={pickWeak,tick,loadRem,get REM(){return REMS[0]||null},get REMS(){return REMS}};
 })();
 
 /* ===== Admin: tekst du skriver forsvinner ikke når siden oppdateres ===== */
