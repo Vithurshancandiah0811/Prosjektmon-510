@@ -744,7 +744,7 @@
  window.PMTRAINER2={decode,draw};
 })();
 
-/* ===== Sikkerhetsnett for Sems matcha drage + admin kan gi den tilbake ===== */
+/* ===== Sikkerhetsnett for Sems matcha drage ===== */
 (function(){
  const P=window.PMB;if(!P)return;const F=P.fn;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -758,15 +758,6 @@
  /* drager admin har tatt med vilje skal ikke komme tilbake */
  let GONE=[];async function gone(){const db=P.db,uid=P.uid;if(!db||!uid)return;try{const d=await db.doc('mtgone/'+uid).get();GONE=d.exists&&Array.isArray((d.data()||{}).ids)?d.data().ids:[]}catch(e){}}
  setTimeout(()=>gone().then(guard),2500);setInterval(()=>gone().then(guard),8000);
- /* admin: gi dragen tilbake til noen som mistet den på grunn av feil */
- const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
- let PL={};
- async function load(){const db=P.db;if(!db)return;try{const r=await db.collection('profiles').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});PL=o}catch(e){}}
- function box(){const uid=P.uid;const ids=Object.keys(PL).filter(id=>id!==uid).sort((a,b)=>String(PL[a].name||'').localeCompare(String(PL[b].name||''),'nb'));
-  return`<div class="box gbw" id="mtRestore" style="margin-top:16px"><h3>Gi tilbake Sems matcha drage</h3><p class="muted" style="margin-top:0">Bruk denne hvis noen har mistet dragen på grunn av en feil i spillet. Dragen kommer på nivå 50.</p><div class="row"><select id="mtTo" aria-label="Hvem skal få dragen"><option value="me">Meg selv</option>${ids.map(id=>`<option value="${esc(id)}">${esc(String(PL[id].name||'Trener').slice(0,16))}</option>`).join('')}</select><button class="btn em" data-act="mtGive">Gi dragen</button></div></div>`}
- P.ACT.mtGive=async()=>{const v=(document.getElementById('mtTo')||{}).value;if(!v||!isAdm())return;if(v==='me'){const s=P.S;const m=mk();s.mons=s.mons||[];s.mons.push(m);s.mtVault=[...(s.mtVault||[]),m.id];if(Array.isArray(s.party)&&s.party.length<6)s.party.push(m.id);F.saveS();F.toast('Du har fått Sems matcha drage tilbake.');F.render();return}
-  try{await P.db.collection('gifts/'+v+'/g').add({kind:'mon',id:'mt',lv:50,n:50,from:P.uid,note:'Sems matcha drage, gitt tilbake etter en feil.',at:Date.now()});F.toast('Dragen er sendt til '+String((PL[v]||{}).name||'spilleren')+'.')}catch(e){F.toast('Kunne ikke sende.')}};
- const o=P.R.admin;if(o)P.R.admin=()=>{o();try{if(!isAdm())return;const v=document.getElementById('v-admin');if(v&&!v.querySelector('#mtRestore')){v.insertAdjacentHTML('beforeend',box());load().then(()=>{const b=document.getElementById('mtRestore');if(b)b.outerHTML=box()})}}catch(e){}};
 })();
 
 /* ===== Monsterdex: riktig tekst for norrøne monstre ===== */
