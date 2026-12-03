@@ -477,3 +477,6 @@ table.heat th{font-size:12px;text-align:center}
 .dqf b.mmath{line-height:2.2}
 @media (prefers-reduced-motion:reduce){.dsun,.dwave{animation:none}}
 @media (prefers-reduced-motion:reduce){.tvscr,.rgb,.flame,.blink,.discob,.fish{animation:none}#hpet{transition:none}}
+
+/* liten popup for «Melding til alle»; den store engel-popupen er for Admin-handling */
+.popbox.admminibox{width:min(92vw,440px)}.admmini .admtag{margin-top:0}.admmini h3{font-size:1.05rem;margin:6px 0}
