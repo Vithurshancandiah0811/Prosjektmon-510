@@ -501,3 +501,4 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 /* Sindre Lorentzen: lukkeknapp */
 .gunbox{position:relative}.gunbox .gunx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:2px solid #1d1b33;border-radius:8px;background:#fff;color:#1d1b33;font:800 16px Inter,system-ui,sans-serif;cursor:pointer;line-height:1}
 .gunbox .gunx:hover{background:#ffe14a}.gunbox>.row:first-of-type{padding-right:34px}
+.evc.hide{display:none!important}.evc input{min-width:0}
