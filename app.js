@@ -133,7 +133,7 @@
    try{await db.doc('drillres/'+from+'/r/'+drill+'_'+uid).update({undone:1,uAt:Date.now()})}catch(e){}}
   for(const doc of docs)try{await doc.ref.delete()}catch(e){try{await db.doc('unpen/'+uid+'/u/'+doc.id).delete()}catch(_){}}
   if(changed){F.saveS();if(msg.length){F.toast('Admin har fjernet straffen din. '+msg[0]);try{F.burst()}catch(e){}}F.render()}}
- setInterval(unpenPoll,15000);setTimeout(unpenPoll,7000);
+ setInterval(unpenPoll,5000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')unpenPoll()});setTimeout(unpenPoll,7000);
 
  /* ---------- 3. Fremgang: riktig per dag og varsel når de går opp ---------- */
  const MIN=5;let ST={},stAt=0;
@@ -302,7 +302,7 @@
   <p class="muted" style="margin:8px 0 0">1 av 1 gir nesten ingenting, mens 80 av 100 gir mye. Den som har mange riktige ligger foran, men en som gjetter seg til 50 % kommer ikke forbi en som har 75 % på færre svar uten å ha mange flere riktige.</p></div>`}
  P.R.toppliste=()=>{draw();if(Date.now()-at>15000)load()};
  window.PMTOP={top:()=>{const r=rows();return at&&r.length?r[0]:null},rows:()=>at?rows():[],load,get at(){return at}};
- setInterval(()=>{if(P.cur==='toppliste'&&document.visibilityState==='visible')load()},20000);
+ setInterval(()=>{if(P.cur==='toppliste'&&document.visibilityState==='visible')load()},8000);
 })();
 
 /* ===== Sems Matcha Garden (tidligere Kontrolldalen) med Mesterligaen inni, Gym og Planhuset flyttet til Planskogen ===== */
@@ -632,7 +632,7 @@
  P.ACT.whoTpAll=async b=>{const ids=others().map(o=>o.id);if(!ids.length)return;b.disabled=true;const n=await tpSend(ids);F.toast(`✨ ${n} spiller${n===1?'':'e'} blir teleportert til deg.`);setTimeout(()=>{b.disabled=false},2000)};
  /* spiller: ta imot teleportering, bare fra en admin */
  let ADM=null,admAt=0,tpSeen=0;try{tpSeen=+localStorage.getItem('pm-tp-seen')||0}catch(e){}
- async function admins(){if(ADM&&Date.now()-admAt<60000)return ADM;const db=P.db;const out=[];try{const [a,g]=await Promise.all([db.doc('config/admins').get(),db.doc('global/admins').get()]);[a,g].forEach(x=>{if(x&&x.exists){const d=x.data()||{};if(Array.isArray(d.uids))out.push(...d.uids);if(typeof d.owner==='string')out.push(d.owner)}})}catch(e){}ADM=out;admAt=Date.now();return ADM}
+ async function admins(){if(ADM&&Date.now()-admAt<10000)return ADM;const db=P.db;const out=[];try{const [a,g]=await Promise.all([db.doc('config/admins').get(),db.doc('global/admins').get()]);[a,g].forEach(x=>{if(x&&x.exists){const d=x.data()||{};if(Array.isArray(d.uids))out.push(...d.uids);if(typeof d.owner==='string')out.push(d.owner)}})}catch(e){}ADM=out;admAt=Date.now();return ADM}
  async function tpPoll(){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;let d;try{const x=await db.doc('tp/'+uid).get();if(!x.exists)return;d=x.data()||{}}catch(e){return}const at=+d.at||0;if(at<=tpSeen)return;tpSeen=at;try{localStorage.setItem('pm-tp-seen',String(at))}catch(e){}
   if(Date.now()-at>120000)return;const ad=await admins();if(!ad.includes(d.from))return;const R_=REG[d.reg];if(!R_)return;const ok=(x,y)=>walk((R_.map[y]||'')[x]||'t');let tx=+d.x,ty=+d.y;
   for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1]]){if(ok(tx+dx,ty+dy)){tx+=dx;ty+=dy;break}}
@@ -640,7 +640,7 @@
   tpFx(String(d.name||'Admin').slice(0,16))}
  function tpFx(who){const w=document.createElement('div');w.className='tpfx';w.setAttribute('role','alert');w.innerHTML=`<div class="tpbox"><div class="tpstar" aria-hidden="true">✨</div><b>Du ble teleportert!</b><span>${esc(who)} hentet deg til seg.</span></div>`;document.body.appendChild(w);setTimeout(()=>{w.classList.add('out');setTimeout(()=>w.remove(),400)},3000);
   setTimeout(()=>{const t=document.getElementById('trn');if(t){t.classList.remove('tparr');void t.getBoundingClientRect();t.classList.add('tparr');setTimeout(()=>t.classList.remove('tparr'),1200)}},350)}
- setInterval(tpPoll,3000);setTimeout(tpPoll,5000);
+ setInterval(tpPoll,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tpPoll()});setTimeout(tpPoll,5000);
  /* liste under kartet: hvem er hvor */
  function list(){const v=document.getElementById('v-kart');if(!v)return;let box=v.querySelector('#whoBox');const os=others(),cur=(P.S||{}).reg||'start';
   const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
@@ -757,7 +757,7 @@
   const add=own.filter(id=>!s.mtVault.includes(id));if(add.length){s.mtVault=[...s.mtVault,...add];F.saveS()}}
  /* drager admin har tatt med vilje skal ikke komme tilbake */
  let GONE=[];async function gone(){const db=P.db,uid=P.uid;if(!db||!uid)return;try{const d=await db.doc('mtgone/'+uid).get();GONE=d.exists&&Array.isArray((d.data()||{}).ids)?d.data().ids:[]}catch(e){}}
- setTimeout(()=>gone().then(guard),2500);setInterval(()=>gone().then(guard),8000);
+ setTimeout(()=>gone().then(guard),2500);setInterval(()=>gone().then(guard),5000);
 })();
 
 /* ===== Monsterdex: riktig tekst for norrøne monstre ===== */

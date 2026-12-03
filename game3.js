@@ -461,7 +461,7 @@ async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead()
 setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},45000);
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
-  {await loadGone();if(SOC.tick%3===1)try{await loadXA();const c=await db.doc('config/admins').get();if(c.exists){const d=c.data();SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:SOC.ownerUid;if(isAdm()&&!TABS.some(t=>t[0]==='admin'))TABS.push(['admin','Admin']);buildNav();if(!isAdm()&&(P.cur==='admin'||P.cur==='kontroll'))go('kart')}}catch(e){}
+  {await loadGone();try{await loadXA();const c=await db.doc('config/admins').get();if(c.exists){const d=c.data();SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:SOC.ownerUid;if(isAdm()&&!TABS.some(t=>t[0]==='admin'))TABS.push(['admin','Admin']);buildNav();if(!isAdm()&&(P.cur==='admin'||P.cur==='kontroll'))go('kart')}}catch(e){}
    const ps=await db.collection('profiles').get();const o={};ps.docs.forEach(d=>o[d.id]=d.data());SOC.pl=noGone(o)}
   const gs=await db.collection('gifts/'+uid+'/g').get();for(const d of gs.docs){const g=d.data();await db.doc('gifts/'+uid+'/g/'+d.id).delete().catch(()=>{});if(admUid(g.from))applyGift(g)}
   {const qs=await db.collection('quiz/'+uid+'/q').get();const val=qs.docs.filter(x=>admUid(x.data().from)&&byId(x.data().qid)).sort((a,b)=>(+a.data().at||0)-(+b.data().at||0));for(const x of qs.docs)if(!val.includes(x))db.doc('quiz/'+uid+'/q/'+x.id).delete().catch(()=>{});
@@ -471,7 +471,9 @@ async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
   if(SOC.tick%3===2){for(const f of friends().slice(0,12)){const m=await db.collection('chats/'+pairKey(f)+'/m').orderBy('at','desc').limit(1).get();const x=m.docs[0]&&m.docs[0].data();S.chatSeen=S.chatSeen||{};SOC.unread[f]=!!x&&x.from!==uid&&(+x.at||0)>(+S.chatSeen[pairKey(f)]||0)&&SOC.chat!==f}}
   if(isAdm()&&SOC.tick%3===0){const r=await db.collection('quizres/'+uid+'/r').orderBy('at','desc').limit(20).get();SOC.quizRes=r.docs.map(d=>d.data())}
   badge();if(P.cur==='venner'||P.cur==='admin')softRender()}catch(e){}finally{SOC.busy=false}}
-setInterval(socPoll,5000);
+setInterval(socPoll,5000)
+/* kommer spilleren tilbake til appen: hent admin-endringer med en gang */
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!SOC.init)return;socPoll();try{loadG()}catch(e){}try{drillPoll()}catch(e){}try{pollPay()}catch(e){}});
 function badge(){const n=Object.values(SOC.unread).filter(Boolean).length+SOC.reqs.length;const b=document.querySelector('#tabs [data-tab="venner"]');if(b)b.textContent=n?`Venner (${n})`:'Venner'}
 function softRender(){if(P.cur==='spiller'&&document.querySelector('#v-spiller .missChk:checked'))return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')&&a.closest('#v-venner,#v-admin'))return;render()}
 const DEF_O={hat:'cap-r',shirt:'sk-b',acc:'none'};
@@ -1581,7 +1583,7 @@ function drillWeak(){const tp=S.tp||{};return Object.keys(TOP).map(k=>{const o=t
 async function drillPoll(){if(!db||!uid||!ready)return;try{const s=await db.doc('drill/'+uid).get();if(!s.exists)return;const d=s.data()||{};if(!d.id||!admUid(d.from)||d.from===uid&&!d.self)return;S.drillSeen=S.drillSeen||{};if(S.drillSeen[d.id]){const D=S.drill;if(D&&D.id===String(d.id)&&D.st!=='done'&&!D.skip&&!$('#popDlg'))drillShow();return}
   const n=Math.max(3,Math.min(40,+d.n||10)),need=Math.max(1,Math.min(n,+d.need||Math.ceil(n*.7)));S.drillSeen[d.id]=1;
   S.drill={id:String(d.id),from:d.from,n,need,pen:d.nopen?null:{kind:DPEN[d.kind]?d.kind:'custom',amt:+d.amt||0,text:String(d.text||'').slice(0,200)},skip:!!d.skip,until:+d.until||0,qs:drillPick(n),i:0,ok:0,pick:null,ord:null,st:'invite'};saveS();drillShow()}catch(e){}}
-setInterval(drillPoll,15000);setTimeout(drillPoll,6000);
+setInterval(drillPoll,5000);setTimeout(drillPoll,6000);
 function drillExpired(){const D=S.drill;return D&&D.until&&Date.now()>D.until&&D.st!=='done'}
 function drillShow(){const D=S.drill;if(!D||D.st==='done')return;if(drillExpired()){drillFinish(true);return}
  const left=D.until?Math.max(0,Math.ceil((D.until-Date.now())/60000)):0,hdrT=`<p class="admtag" style="margin:0">Øving fra ${esc(pname(D.from))}${D.retake?' · omtest':''}</p>`;
