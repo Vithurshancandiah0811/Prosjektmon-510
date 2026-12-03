@@ -1650,6 +1650,5 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const body='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob([body],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='prosjektmon-resultater-'+today+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
   F.toast('Resultatene er lastet ned ('+(rows.length-1)+' spillere).')}
- {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{draw()}catch(e){}return r}}
- setInterval(()=>{if(P.cur==='admin')try{draw()}catch(e){}},5000);
+ /* boksen er fjernet etter ønske; __HARD brukes fortsatt av Felles quiz */
 })();
