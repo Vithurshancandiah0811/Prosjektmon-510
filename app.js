@@ -176,7 +176,7 @@
  const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  const TK=Object.keys(TOP),num=v=>+v||0,MINR=5,MAXR=200;
  const AU={n:3,rw:Math.max(MINR,Math.min(MAXR,+ls('pm-au-rw',25)||25)),pick:{},all:false,sent:{},pl:{},st:{},at:0,busy:false};
- const isOn=id=>Date.now()-num((AU.pl[id]||{}).last)<120000;
+ const isOn=id=>Date.now()-num((AU.pl[id]||{}).last)<60000;
  const pname=id=>String((AU.pl[id]||{}).name||(AU.st[id]||{}).name||'Trener').slice(0,16);
  function weak(id){const tp=(AU.st[id]||{}).tp||{};const r=TK.map(k=>{const o=tp[k]||{},m=num(o.n);return{k,m,a:m>=3?num(o.ok)/m:null}});const kn=r.filter(x=>x.a!=null).sort((a,b)=>a.a-b.a),un=r.filter(x=>x.a==null).sort((a,b)=>a.m-b.m);return[...kn.filter(x=>x.a<.8),...un,...kn.filter(x=>x.a>=.8)].slice(0,2)}
  function qsFor(id,n){const ws=weak(id).map(x=>x.k),miss=((AU.st[id]||{}).miss||[]).map(x=>F.byId(x.id)).filter(Boolean),out=[];if(!ws.length)return out;
@@ -283,7 +283,7 @@
  async function load(){const db=P.db;if(!db||busy)return;busy=true;try{const [s,h,a,g]=await Promise.all([db.collection('profiles').get(),db.collection('lbhide').get().catch(()=>null),db.doc('config/admins').get().catch(()=>null),db.doc('global/admins').get().catch(()=>null)]);const o={};s.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;const hh={};if(h)h.docs.forEach(d=>{if((d.data()||{}).hide)hh[d.id]=1});HIDE=hh;const ad=[];[a,g].forEach(x=>{if(x&&x.exists){const d=x.data()||{};if(Array.isArray(d.uids))ad.push(...d.uids);if(typeof d.owner==='string')ad.push(d.owner)}});ADM=ad;at=Date.now()}catch(e){}busy=false;if(P.cur==='toppliste')draw();try{window.dispatchEvent(new Event('pmtop'))}catch(e){}}
  P.ACT.lbHide=async b=>{const db=P.db,uid=P.uid;if(!db||!uid||!isAdm())return;const h=!HIDE[uid];b.disabled=true;try{await db.doc('lbhide/'+uid).set({hide:h?1:0,at:Date.now()});HIDE[uid]=h?1:0;if(!ADM.includes(uid))ADM.push(uid);F.toast(h?'Du er skjult fra topplisten.':'Du vises på topplisten igjen.')}catch(e){F.toast('Kunne ikke lagre. Prøv igjen.')}draw()};
  function rows(){const uid=P.uid,S=P.S||{},out=[];
-  Object.keys(PL).forEach(id=>{if(id===uid||hidden(id))return;const p=PL[id]||{};out.push({id,name:String(p.name||'Trener').slice(0,16),o:p.o,k:p.k,ev:num(p.ev),xp:num(p.xp),mn:num(p.mons),an:num(p.an),aok:num(p.aok),on:Date.now()-num(p.last)<120000,shame:num(p.shame)>Date.now()})});
+  Object.keys(PL).forEach(id=>{if(id===uid||hidden(id))return;const p=PL[id]||{};out.push({id,name:String(p.name||'Trener').slice(0,16),o:p.o,k:p.k,ev:num(p.ev),xp:num(p.xp),mn:num(p.mons),an:num(p.an),aok:num(p.aok),on:Date.now()-num(p.last)<60000,shame:num(p.shame)>Date.now()})});
   let an=0,aok=0;Object.values(S.tp||{}).forEach(v=>{an+=num(v&&v.n);aok+=num(v&&v.ok)});const me=PL[uid]||{};
   if(!(HIDE[uid]&&isAdm()))out.push({id:uid||'me',me:1,name:String(S.name||'Deg').slice(0,16),o:S.outfit||me.o,k:me.k,ev:num(me.ev),xp:num(S.xp),mn:Array.isArray(S.mons)?S.mons.length:num(me.mons),an,aok,on:true,shame:!!(S.pen&&S.pen.shame>Date.now())});
   out.forEach(r=>{r.acc=r.an?Math.round(100*r.aok/r.an):null;r.adj=Math.round(100*adj(r.aok,r.an));r.pts=pts(r.aok,r.an)});
@@ -510,7 +510,7 @@
  function dmgPop(px,py,txt){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','mbdmg');g.setAttribute('pointer-events','none');g.innerHTML=`<text x="${px*32+16}" y="${py*32-2}" text-anchor="middle">${txt}</text>`;svg.appendChild(g);setTimeout(()=>g.remove(),1200)}
  async function breath(){const now=Date.now();if(now-breathAt<1500)return;breathAt=now;const p=pos();flame(p.x,p.y,face,1);whoosh();const db=P.db,uid=P.uid,s=S();
   if(db&&uid){try{db.doc('fx/'+uid).set({reg:reg(),x:p.x,y:p.y,face,at:now,name:String(s.name||'Trener').slice(0,16)})}catch(e){}
-   try{const ps=await db.collection('profiles').get();const hits=[];ps.docs.forEach(d=>{if(d.id===uid)return;const o=d.data()||{};if(Date.now()-(+o.last||0)>120000||(o.reg||'start')!==reg())return;const dx=((+o.px)-p.x)*face,dy=Math.abs((+o.py)-p.y);if(dx>=1&&dx<=3&&dy<=(dx>=2?1:0))hits.push({id:d.id,name:String(o.name||'Trener').slice(0,16),x:+o.px,y:+o.py})});
+   try{const ps=await db.collection('profiles').get();const hits=[];ps.docs.forEach(d=>{if(d.id===uid)return;const o=d.data()||{};if(Date.now()-(+o.last||0)>60000||(o.reg||'start')!==reg())return;const dx=((+o.px)-p.x)*face,dy=Math.abs((+o.py)-p.y);if(dx>=1&&dx<=3&&dy<=(dx>=2?1:0))hits.push({id:d.id,name:String(o.name||'Trener').slice(0,16),x:+o.px,y:+o.py})});
     for(const h of hits){dmgPop(h.x,h.y,'−1 🪙');try{await db.collection('burn/'+h.id+'/h').add({from:uid,name:String(s.name||'Trener').slice(0,16),at:Date.now()})}catch(e){}}
     if(hits.length)hitAlert('hit','🎯 TREFF!',`Matchapusten din traff ${hits.map(h=>h.name).join(', ')}.`,`${hits.length===1?'De':'Hver av dem'} mistet 1 mynt.`)}catch(e){}}
   let hit=null;for(let i=1;i<=3;i++){const c=tile(p.x+face*i,p.y);if(ZK[c]){hit=ZK[c];break}if(!fly(c))break}
@@ -605,7 +605,7 @@
  const tag=(name,cx,top,me)=>{const t=String(name||'Trener').slice(0,16),w=Math.round(t.length*5.4+12);return`<g class="ntag${me?' me':''}" pointer-events="none"><rect x="${cx-w/2}" y="${top-13}" width="${w}" height="12" rx="6"/><path d="M${cx-4} ${top-1.5}L${cx} ${top+3.5}L${cx+4} ${top-1.5}Z"/><text x="${cx}" y="${top-4.2}" text-anchor="middle">${esc(t)}</text></g>`};
  let PL={},at=0,busy=false;
  async function load(){const db=P.db;if(!db||busy)return;busy=true;try{const s=await db.collection('profiles').get();const o={};s.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;at=Date.now()}catch(e){}busy=false;if(P.cur==='kart')paint()}
- const online=o=>Date.now()-(+o.last||0)<120000;
+ const online=o=>Date.now()-(+o.last||0)<60000;
  function others(){const uid=P.uid;return Object.entries(PL).filter(([id,o])=>id!==uid&&online(o)).map(([id,o])=>{const r={id,name:String(o.name||'Trener').slice(0,16),reg:o.reg||'start',x:+o.px,y:+o.py,tab:String(o.tab||'')};const b=bldIn(r.reg,r.tab);r.inside=b;if(b){r.x=b.dx;r.y=b.dy}return r})}
  const TABB={idag:'H',laer:'L',butikk:'S',sykehus:'C',online:'A',dex:'P',kort:'K',varianter:'G',arket:'F',drill:'T',lynrunde:'Y',sem:'M',plan:'N'};
  const BN={H:'Hjem',L:'Lab',S:'Butikken',C:'Sykehuset',A:'Arenaen',P:'Monster-huset',K:'Kortbiblioteket',G:'Gymmet',F:'Formelboka',T:'Treningssenteret',Y:'Lyn-arenaen',M:'Sems tehus',N:'Planhuset'};
@@ -782,6 +782,8 @@
  let sub=null,PL={};
  function start(){const db=P.db;if(!db||sub||!P.ready||!db.collection('profiles').onSnapshot)return;sub=db.collection('profiles').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;apply()},()=>{sub=null})}
  setInterval(start,3000);setTimeout(start,3500);
+ /* raske posisjoner fra appen (bare spillere som nettopp flyttet seg) */
+ addEventListener('pm-pos',e=>{const pos=e.detail&&e.detail.pos;if(!pos)return;Object.keys(pos).forEach(id=>{const o=PL[id];if(o&&(+pos[id].mv||0)>(+o.mv||0))PL[id]=Object.assign({},o,pos[id])});try{apply()}catch(err){}});
  const dragon=()=>window.PMDRAGON_INNER?`<g class="othdr" transform="translate(-9,5)"><svg width="44" height="40.6" viewBox="0 0 26 24" class="mtdr" shape-rendering="crispEdges">${window.PMDRAGON_INNER}</svg></g>`:'';
  function apply(){if(P.cur!=='kart')return;try{ghosts()}catch(e){}const g=document.getElementById('others');if(!g)return;const cur=S().reg||'start';
   g.querySelectorAll('.oth').forEach(el=>{const o=PL[el.dataset.id];if(!o)return;if((o.reg||'start')!==cur){el.style.opacity='0';return}el.style.opacity='';
@@ -790,7 +792,7 @@
  /* spillere som har gått til menyen eller lagt bort telefonen: vis dem videre der de stod, litt gjennomsiktige */
  const IDLE=30*60000,esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function ghosts(){if(P.cur!=='kart')return;const g=document.getElementById('others');if(!g)return;const uid=P.uid,cur=S().reg||'start',now=Date.now(),want={};
-  Object.entries(PL).forEach(([id,o])=>{if(id===uid)return;const age=now-(+o.last||0);if(age<115000||age>IDLE||(o.reg||'start')!==cur||!Number.isFinite(+o.px))return;want[id]=o});
+  Object.entries(PL).forEach(([id,o])=>{if(id===uid)return;const age=now-(+o.last||0);if(age<60000||age>IDLE||(o.reg||'start')!==cur||!Number.isFinite(+o.px))return;want[id]=o});
   g.querySelectorAll('.oth.idle').forEach(el=>{if(!want[el.dataset.id])el.remove()});
   Object.entries(want).forEach(([id,o])=>{if(g.querySelector(`.oth[data-id="${CSS.escape(id)}"]:not(.idle)`))return;let el=g.querySelector(`.oth.idle[data-id="${CSS.escape(id)}"]`);const tr=`translate(${(+o.px||0)*32+3}px,${(+o.py||0)*32+1}px)`;
    if(!el){let t='';try{t=window.PM._.trainer(1.9,o.o)}catch(e){}const mins=Math.max(2,Math.round((now-(+o.last||0))/60000));g.insertAdjacentHTML('beforeend',`<g class="oth idle" data-act="othTap" data-id="${esc(id)}" style="transform:${tr}"><ellipse cx="13" cy="27" rx="10" ry="3" fill="rgb(0 0 0/.18)"/>${o.ride?dragon():''}<g>${t}</g><text class="m-nm" x="13" y="-2" text-anchor="middle">💤 ${esc(String(o.name||'Trener').slice(0,16))}</text><title>Borte i ${mins} min</title></g>`)}else el.style.transform=tr})}
