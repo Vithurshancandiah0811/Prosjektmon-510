@@ -985,10 +985,10 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const esc=F.esc,toast=F.toast;
  const RQ={t:'alle',n:5,rw:25,ev:60,txt:'',busy:false};
  const RW=[5,10,25,50,100,200];
- const EV=[[5,'Hvert 5. minutt'],[10,'Hvert 10. minutt'],[15,'Hvert kvarter'],[30,'Hver halvtime'],[60,'Hver time'],[120,'Hver 2. time'],[180,'Hver 3. time'],[360,'Hver 6. time'],[1440,'Hvert døgn']];
+ const EV=[[5,'Hvert 5. minutt'],[10,'Hvert 10. minutt'],[15,'Hvert kvarter'],[30,'Hver halvtime'],[60,'Hver time'],[120,'Hver 2. time'],[180,'Hver 3. time'],[240,'Hver 4. time'],[360,'Hver 6. time'],[720,'2 ganger om dagen'],[1440,'1 gang om dagen']];
  let REM=null,remAt=0;
  const isAdm=()=>{try{return X.admUid(P.uid)}catch(e){return false}};
- const evTxt=m=>{const e=EV.find(x=>x[0]===m);return e?e[1].toLowerCase():'hvert '+m+'. minutt'};
+ const evTxt=m=>{const e=EV.find(x=>x[0]===m);return e?e[1].toLowerCase():m%1440===0?'hver '+m/1440+'. dag':m%60===0?'hver '+m/60+'. time':'hvert '+m+'. minutt'};
  const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
  const clampN=v=>Math.max(1,Math.min(50,Math.round(+v)||1));
  /* svakeste spørsmål først: feil flest ganger, så sist feil, så svakeste tema, så usette */
