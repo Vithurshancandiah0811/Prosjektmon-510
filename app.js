@@ -1045,8 +1045,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  ACT.admQuizAll=ACT.rqSend;
  ACT.rqRemSave=async()=>{if(REM)undoPut('q',{...REM});const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
   try{await P.db.doc('remind/cfg').set(r);REM=r;refresh();toast(`Påminnelse på: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
- ACT.rqTxtOff=async()=>{try{const r=X.remind&&X.remind();if(r&&r.text&&r.every)undoPut('txt',{text:r.text,every:+r.every});await X.remOff();toast('Tekstpåminnelsen er slått av. Trykk «Angre» for å få den tilbake.')}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
- ACT.rqRemDel=async()=>{try{if(REM)undoPut('q',{...REM});await P.db.doc('remind/cfg').set({on:false,by:P.uid,at:Date.now()});REM=null;refresh();toast('Påminnelsen er fjernet. Trykk «Angre» for å få den tilbake.')}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
+ ACT.rqTxtOff=async()=>{try{const r=X.remind&&X.remind();if(r&&r.text&&r.every)undoPut('txt',{text:r.text,every:+r.every});await X.remOff();toast('Tekstpåminnelsen er slått av.');window.PM_UNDO&&window.PM_UNDO('Tekstpåminnelsen er slått av',()=>ACT.rqUndoTxt())}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
+ ACT.rqRemDel=async()=>{try{if(REM)undoPut('q',{...REM});await P.db.doc('remind/cfg').set({on:false,by:P.uid,at:Date.now()});REM=null;refresh();toast('Påminnelsen er fjernet.');window.PM_UNDO&&window.PM_UNDO('Påminnelsen er fjernet',()=>ACT.rqUndoQ())}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
  ACT.rqUndoTxt=async()=>{const u=undoGet();if(!u||!u.txt)return;try{await X.remSet({text:u.txt.text,every:+u.txt.every});undoDrop('txt');toast('Tekstpåminnelsen er tilbake.')}catch(e){toast('Kunne ikke angre.')}setTimeout(refresh,300)};
  ACT.rqUndoQ=async()=>{const u=undoGet();if(!u||!u.q)return;const r={...u.q,on:true,by:P.uid};try{await P.db.doc('remind/cfg').set(r);REM=r;undoDrop('q');refresh();toast(`Påminnelsen er tilbake: ${r.n} spørsmål ${evTxt(r.every)}, neste kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke angre.')}};
 
@@ -1320,7 +1320,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const d={id:'q'+Date.now().toString(36),by:P.uid,byName:String((P.S||{}).name||'Admin').slice(0,16),st:'on',t:FORM.t,n:qs.length,sec,qs,start,prize,at:Date.now(),awarded:0,win:null};
   try{await P.db.doc('lq/cur').set(d);Q=d;PART={};ANS={};F.toast(`Invitasjon sendt! Quizen starter kl. ${hm(start)}.`);document.getElementById('lqBox').dataset.k='';admDraw()}catch(e){F.toast('Kunne ikke sende invitasjonen.')}};
  P.ACT.lqNow=async()=>{if(!Q)return;Q={...Q,start:Date.now()+5000};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen starter om 5 sekunder!')}catch(e){}admDraw()};
- P.ACT.lqStop=async()=>{if(!Q)return;Q={...Q,st:'off'};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen er avbrutt.')}catch(e){}admDraw()};
+ P.ACT.lqStop=async()=>{if(!Q)return;const old={...Q};Q={...Q,st:'off'};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen er avbrutt.');window.PM_UNDO&&window.PM_UNDO('Felles quiz er avbrutt',async()=>{Q=old;await P.db.doc('lq/cur').set(old);F.toast('Quizen er tilbake.');admDraw()})}catch(e){}admDraw()};
  P.ACT.lqNew=()=>{Q=null;const b=document.getElementById('lqBox');if(b)b.dataset.k='';admDraw()};
  {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{admDraw()}catch(e){}return r}}
  /* ================= SPILLER ================= */

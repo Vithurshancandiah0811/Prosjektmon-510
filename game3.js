@@ -497,7 +497,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 function badge(){const n=Object.values(SOC.unread).filter(Boolean).length+SOC.reqs.length;const b=document.querySelector('#tabs [data-tab="venner"]');if(b)b.textContent=n?`Venner (${n})`:'Venner'}
 function softRender(){if(P.cur==='spiller'&&document.querySelector('#v-spiller .missChk:checked'))return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')&&a.closest('#v-venner,#v-admin'))return;render()}
 const DEF_O={hat:'cap-r',shirt:'sk-b',acc:'none'};
-function applyGift(g){const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
+function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
  if(g.kind==='wipe'){if(SOC.goneOk&&Date.now()-SOC.goneOk<60000&&!(SOC.gone||{})[uid])return;/* admin har angret slettingen */if(GS.wiping)return;GS.wiping=1;wipeUser(uid).then(async()=>{try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(c)await c.auth.signOut()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Brukeren din er slettet</h3><p>Du kan starte på nytt som ny spiller.</p><button class="btn em" data-act="wipeReload">OK</button>`,true,true)});return}
  if(g.kind==='coins'&&n0){const n=Math.max(-1e5,Math.min(1e5,n0));const before=S.coins||0;coin(n);if(n<0){bad=true;what=(before-(S.coins||0))+' mynter'}else what=n+' mynter'}
  else if(g.kind==='coinsSet'){const n=Math.max(0,Math.min(1e6,n0));bad=n<(S.coins||0);what=bad?((S.coins||0)-n)+' mynter (du har nå '+n+')':'myntene dine satt til '+n;S.coins=n}
@@ -518,6 +518,65 @@ function applyGift(g){const who=pname(g.from);let what='',bad=false;const n0=Mat
  else return;saveS();
  popBox(bad?`<p class="admtag">Fra admin ${esc(who)}</p><h3>${esc(who)} tok ${esc(what)} fra deg</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,200))}»</p>`:'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>'}<button class="btn em" data-act="popClose">OK …</button>`:`<p class="admtag">Gave fra admin ${esc(who)}</p><h3>Du fikk ${esc(what)}!</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,200))}»</p>`:''}<button class="btn em" data-act="popClose">Takk!</button>`,false,true);
  if(bad)sfx('no');else{sfx('catch');burst()}render()}
+/* ===== Angre for admin =====
+   Alt admin gir eller tar (mynter, XP, monstre, klær, biler, gjenstander) får en «op»-merkelapp.
+   Spilleren husker hva hver op endret, så admin kan angre: ventende gaver slettes, og allerede
+   mottatte rulles tilbake hos spilleren (bare det op-en endret, ikke det spilleren har tjent siden). */
+const UNDOK=['coins','coinsSet','xp','xpSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','mon','monTake','monTakeId','car','carTake'];
+function applyGift(g){
+ if(g.kind==='undo'){undoGift(g);return}
+ if(!g.op||!UNDOK.includes(g.kind))return applyGift0(g);
+ const mi=new Set(mons().map(m=>m.id)),bm=[...mons()],b={c:S.coins||0,x:S.xp||0,it:{...(S.items||{})},w:[...(Array.isArray(S.wardrobe)?S.wardrobe:[])],o:{...(S.outfit||{})},cars:[...myCars()]};
+ applyGift0(g);
+ const am=new Set(mons().map(m=>m.id)),aw=Array.isArray(S.wardrobe)?S.wardrobe:[],ac=myCars();
+ const r={k:g.kind,c:(S.coins||0)-b.c,x:(S.xp||0)-b.x,it:{},wA:aw.filter(x=>!b.w.includes(x)),wR:b.w.filter(x=>!aw.includes(x)),o:JSON.stringify(b.o)!==JSON.stringify(S.outfit||{})?b.o:null,cA:ac.filter(x=>!b.cars.includes(x)),cR:b.cars.filter(x=>!ac.includes(x)),mA:[...am].filter(x=>!mi.has(x)),mR:bm.filter(m=>!am.has(m.id))};
+ new Set([...Object.keys(b.it),...Object.keys(S.items||{})]).forEach(k=>{const d=((S.items||{})[k]||0)-(b.it[k]||0);if(d)r.it[k]=d});
+ S.gUndo=S.gUndo||{};(S.gUndo[g.op]=S.gUndo[g.op]||{at:Date.now(),r:[]}).r.push(r);
+ const ks=Object.keys(S.gUndo).sort((a,b_)=>S.gUndo[a].at-S.gUndo[b_].at);while(ks.length>20)delete S.gUndo[ks.shift()];saveS()}
+function undoGift(g){const U=(S.gUndo||{})[g.op];if(!U)return;delete S.gUndo[g.op];
+ for(const r of [...U.r].reverse()){
+  if(r.c)S.coins=Math.max(0,(S.coins||0)-r.c);if(r.x)S.xp=Math.max(0,(S.xp||0)-r.x);
+  Object.entries(r.it||{}).forEach(([k,d])=>{S.items=S.items||{};S.items[k]=Math.max(0,(S.items[k]||0)-d)});
+  if(r.wA.length||r.wR.length){S.wardrobe=(Array.isArray(S.wardrobe)?S.wardrobe:[]).filter(x=>!r.wA.includes(x));r.wR.forEach(x=>{if(!S.wardrobe.includes(x))S.wardrobe.push(x)})}
+  if(r.o)S.outfit={...r.o};
+  if(r.cA.length||r.cR.length){S.cars=myCars().filter(x=>!r.cA.includes(x));r.cR.forEach(x=>{if(!S.cars.includes(x))S.cars.push(x)});if(S.carOn&&!S.cars.includes(S.carOn))S.carOn=''}
+  if(r.mA.length){const a=mons().filter(m=>!r.mA.includes(m.id));S.mons=a;S.party=(S.party||[]).filter(id=>!r.mA.includes(id));if(r.mA.includes(S.stake))S.stake=null}
+  r.mR.forEach(m=>{if(!mons().some(x=>x.id===m.id))addMon(m)})}
+ saveS();try{hdr()}catch(e){}
+ popBox(`<p class="admtag">Fra admin ${esc(pname(g.from))}</p><h3>Admin angret en handling</h3><p>Det du nettopp fikk eller mistet fra admin, er satt tilbake.</p><button class="btn em" data-act="popClose">OK</button>`,false,true);render()}
+
+/* liten «Angre»-stripe nederst for admin (brukes også fra app.js via window.PM_UNDO) */
+function undoSnack(text,fn,ms){let el=$('#undoSnack');if(el)el.remove();el=document.createElement('div');el.id='undoSnack';el.className='undosnack';el.setAttribute('role','status');
+ el.innerHTML=`<span>${esc(text)}</span><button type="button" class="btn em">↩ Angre</button><button type="button" class="usx" aria-label="Lukk">✕</button>`;document.body.appendChild(el);
+ const close=()=>{clearTimeout(t);el.remove()};const t=setTimeout(close,ms||15000);
+ el.querySelector('.usx').onclick=close;el.querySelector('.btn').onclick=async()=>{const bt=el.querySelector('.btn');bt.disabled=true;try{await fn();}catch(e){toast('Kunne ikke angre.')}close()}}
+window.PM_UNDO=undoSnack;
+
+/* logg over admin-handlinger som kan angres (på denne enheten, 2 døgn) */
+const GLK='pm-giftlog';
+const glGet=()=>{try{return(JSON.parse(localStorage.getItem(GLK)||'[]')||[]).filter(x=>Date.now()-x.at<1728e5)}catch(e){return[]}};
+const glSet=l=>{try{localStorage.setItem(GLK,JSON.stringify(l.slice(-15)))}catch(e){}};
+const GKN={coins:'mynter',coinsSet:'sett mynter',xp:'XP',xpSet:'sett XP',item:'gjenstand',itemTake:'ta gjenstand',itemsTake:'ta alle gjenstander',cl:'klær',clTake:'ta klær',clTakeAll:'ta alle klær',mon:'monster',monTake:'ta beste monster',monTakeId:'ta monster',car:'bil',carTake:'ta bil'};
+const gLabel=g=>{const n=Math.floor(+g.n||0);switch(g.kind){case'coins':return(n<0?'ta ':'gi ')+Math.abs(n)+' mynter';case'xp':return(n<0?'ta ':'gi ')+Math.abs(n)+' XP';case'coinsSet':return'sett mynter til '+n;case'xpSet':return'sett XP til '+n;
+ case'mon':return'gi '+(((SP[g.id]||{}).n||[g.id])[0])+' nv. '+n;case'cl':case'clTake':return(g.kind==='cl'?'gi ':'ta ')+((clo(g.id)||{}).n||g.id);case'car':case'carTake':return(g.kind==='car'?'gi ':'ta ')+((carOf(g.id)||{}).n||g.id);
+ case'item':case'itemTake':return(g.kind==='item'?'gi ':'ta ')+(n||1)+' × '+((SHOP_IT.find(x=>x.id===g.id)||{}).n||g.id);case'monTakeId':return'ta '+(g.nm||'monster');default:return GKN[g.kind]||g.kind}};
+const OPN={cur:null,last:0,t:0};
+function patchGiftDb(){const d=P.db;if(!d||d.__undoP||typeof d.collection!=='function')return;const orig=d.collection;d.__undoP=1;
+ d.collection=function(path){const ref=orig.apply(this,arguments);const m=typeof path==='string'&&/^gifts\/([^/]+)\/g$/.exec(path);if(!m||!ref||typeof ref.add!=='function')return ref;
+  const add=ref.add.bind(ref);ref.add=doc=>{if(!doc||!UNDOK.includes(doc.kind)||doc.op||!isAdm())return add(doc);
+   const now=Date.now();if(!OPN.cur||now-OPN.last>4000)OPN.cur=now.toString(36)+Math.random().toString(36).slice(2,6);OPN.last=now;const op=OPN.cur;
+   const l=glGet();let e=l.find(x=>x.op===op);if(!e){e={op,at:now,ids:[],lab:[]};l.push(e)}if(!e.ids.includes(m[1]))e.ids.push(m[1]);const lb=gLabel(doc);if(!e.lab.includes(lb)&&e.lab.length<6)e.lab.push(lb);glSet(l);
+   clearTimeout(OPN.t);OPN.t=setTimeout(()=>{const x=glGet().find(y=>y.op===op);if(x)undoSnack('Utført: '+x.lab.join(', ')+' · '+(x.ids.length===1?pname(x.ids[0]):x.ids.length+' spillere'),()=>undoOp(op),20000)},900);
+   return add({...doc,op})};
+  return ref}}
+setInterval(patchGiftDb,1000);patchGiftDb();
+async function undoOp(op){const l=glGet(),e=l.find(x=>x.op===op);if(!e||e.undone)return;let n=0;
+ for(const id of e.ids){try{const gs=await db.collection('gifts/'+id+'/g').get();for(const d of gs.docs)if((d.data()||{}).op===op)await db.doc('gifts/'+id+'/g/'+d.id).delete().catch(()=>{})}catch(err){}
+  try{await db.collection('gifts/'+id+'/g').add({kind:'undo',op,from:uid,at:Date.now()});n++}catch(err){}}
+ e.undone=true;glSet(l);toast('Angret: '+e.lab.join(', ')+' for '+(e.ids.length===1?pname(e.ids[0]):e.ids.length+' spillere')+'. Spillere som ikke er pålogget, får det rettet når de åpner appen.');render()}
+ACT.glUndo=b=>undoOp(b.dataset.op);
+function glBox(){const l=glGet().filter(x=>!x.undone).reverse();if(!l.length)return'';
+ return`<div class="gllog"><b>↩ Nylig utført (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>`<div class="glrow"><span>${esc(x.lab.join(', '))} · ${esc(x.ids.length===1?pname(x.ids[0]):x.ids.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}">Angre</button></div>`).join('')}</div>`}
 /* handlingsboks for admin: velg flere spillere og flere ting */
 const AB={};
 function abS(scope,to){if(!AB[scope])AB[scope]={to:new Set(to&&to!=='online'?[to]:[]),tab:'coins',coinMode:'give',n:10,lv:10,sel:new Set(),clMode:'give',itMode:'give',it:{},msg:'',xpMode:'take',xpN:500,admMode:'add'};return AB[scope]}
@@ -537,7 +596,7 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  else if(A.tab==='take')body=`<div class="abgrid">${[['take:coinsAll','Alle myntene'],['take:itemsAll','Alle gjenstandene'],['take:clAll','Alle klærne'],['take:bestMon','Beste monster (ikke startmonsteret)']].map(([k,n])=>tile(k,'',n,'')).join('')}</div>`;
  else if(A.tab==='xp')body=xpBody(A,scope,mode);else if(A.tab==='admin')body=admBody(A,scope,mode);else body=`<p class="muted" style="margin-top:0">Skriv påminnelsen i meldingsfeltet under.</p>`;
  const plan=abPlan(A);
- return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3><p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
+ return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox()}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
  <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><input type="text" class="abMsg" data-sc="${scope}" maxlength="200" value="${esc(A.msg)}" placeholder="F.eks. Bra jobba! / Fokuser nå!"></label>
  <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør</button></div>`}
 function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
@@ -689,10 +748,11 @@ ACT.admUndo=async b=>{const id=b.dataset.id;if(!isAdm()||!id)return;b.disabled=t
  catch(e){b.disabled=false;toast('Kunne ikke angre ('+(e&&e.code||e&&e.message||'feil')+').')}};
 ACT.admTrashDel=async b=>{const id=b.dataset.id;if(!isAdm()||!confirm('Fjerne fra listen for godt? Da kan slettingen ikke angres.'))return;const v=(SOC.trash||{})[id]||{};await db.doc(v._cfg?'config/trash-'+id:'trash/'+id).delete().catch(()=>{});if(SOC.trash)delete SOC.trash[id];render()};
 ACT.admBc=async()=>{const t=(($('#admBc')||{}).value||'').trim().slice(0,400);if(!t)return;const m=(($('#admBcM')||{}).value||'msg'),rem=m!=='msg',ev=m==='c'?evRead('admBcM'):+m||0;if(ev<0){toast('Skriv inn hvor ofte påminnelsen skal komme.');return}
- try{await db.collection('bc').add(rem?{text:t,kind:'remind',from:uid,at:Date.now()}:{text:t,from:uid,at:Date.now()});$('#admBc').value='';
+ const prevRem={...G.remind};try{const ref=await db.collection('bc').add(rem?{text:t,kind:'remind',from:uid,at:Date.now()}:{text:t,from:uid,at:Date.now()});$('#admBc').value='';
+  setTimeout(()=>undoSnack('Sendt til alle: «'+t.slice(0,40)+(t.length>40?'…':'')+'»',async()=>{try{if(ref&&ref.delete)await ref.delete()}catch(e){}if(ev)await saveG({...G,remind:prevRem});toast('Meldingen er trukket tilbake. De som allerede har sett den, har fått den.')},20000),1200);
   if(ev){await saveG({...G,remind:{text:t.slice(0,200),every:ev}});toast('Påminnelsen er sendt, og kommer tilbake '+evName(ev).toLowerCase()+'. Slå den av under «Fast påminnelse» i Admin.')}
   else toast(rem?'Påminnelsen er sendt til alle':'Meldingen er sendt til alle')}catch(e){toast('Kunne ikke sende.')}};
-ACT.admToggle=async b=>{if(!SOC.owner)return;const id=b.dataset.id;SOC.admins=SOC.admins.includes(id)?SOC.admins.filter(x=>x!==id):[...SOC.admins,id];try{await db.doc('config/admins').set({owner:uid,uids:SOC.admins,seeded:1,fix:2});toast(pname(id)+(SOC.admins.includes(id)?' er nå admin':' er ikke admin lenger'))}catch(e){toast('Kunne ikke lagre admin-listen.')}render()};
+ACT.admToggle=async b=>{if(!SOC.owner)return;const id=b.dataset.id;SOC.admins=SOC.admins.includes(id)?SOC.admins.filter(x=>x!==id):[...SOC.admins,id];try{await db.doc('config/admins').set({owner:uid,uids:SOC.admins,seeded:1,fix:2});toast(pname(id)+(SOC.admins.includes(id)?' er nå admin':' er ikke admin lenger'));if(!b.__undo)undoSnack(pname(id)+(SOC.admins.includes(id)?' er nå admin':' er ikke admin lenger'),()=>ACT.admToggle({dataset:{id},__undo:1}))}catch(e){toast('Kunne ikke lagre admin-listen.')}render()};
 
 
 /* ---------- varsler for meldinger ---------- */
@@ -879,12 +939,13 @@ const kontrollView=()=>{const v=$('#v-kontroll');if(!isAdm()){v.innerHTML='<h2>A
 document.addEventListener('input',e=>{const t=e.target,k=t.dataset&&t.dataset.kf;if(!k||!KF.draft)return;if(t.type==='range'){KF.draft[k]=+t.value;const o=$('#kv-'+k);if(o)o.textContent=k==='encounter'?Math.round(t.value*100)+' %':'×'+String(t.value).replace('.',',')}else if(t.type!=='checkbox'&&t.tagName!=='SELECT')KF.draft[k]=t.value});
 document.addEventListener('change',e=>{const t=e.target;if(!KF.draft)return;if(t.dataset.kf==='fresh')KF.draft.fresh=t.checked;else if(t.dataset.kf==='theme')KF.draft.theme=t.value;else if(t.dataset.kft){const k=t.dataset.kft;KF.draft.hidden=KF.draft.hidden.filter(x=>x!==k);if(!t.checked)KF.draft.hidden.push(k)}else if(t.dataset.kfn){KF.draft.names[t.dataset.kfn]=t.value}});
 async function saveG(next){if(!isAdm()||!db)return;const g=cleanG({...next,v:(G.v||0)+1});try{await db.doc('global/settings').set(g);applyG(g);KF.draft=null;toast('Lagret. Endringene gjelder nå for alle.');render()}catch(e){toast('Kunne ikke lagre ('+(e&&e.code||'feil')+').')}}
-ACT.kSave=()=>saveG(KF.draft||G);ACT.kUndo=()=>{KF.draft=null;render()};ACT.kDefault=()=>{KF.draft={...JSON.parse(JSON.stringify(GDEF)),qs:G.qs,lay:G.lay};render();toast('Standardverdier er fylt inn. Trykk «Lagre for alle» for å bruke dem.')};
+ACT.kSave=async()=>{const old=JSON.parse(JSON.stringify(G));await saveG(KF.draft||G);undoSnack('Innstillingene er lagret for alle',()=>saveG(old))};ACT.kUndo=()=>{KF.draft=null;render()};ACT.kDefault=()=>{KF.draft={...JSON.parse(JSON.stringify(GDEF)),qs:G.qs,lay:G.lay};render();toast('Standardverdier er fylt inn. Trykk «Lagre for alle» for å bruke dem.')};
 ACT.kLay=()=>saveG({...(KF.draft||G),lay:{...(S.lay||{})}});ACT.kLayClr=()=>saveG({...(KF.draft||G),lay:{}});
 ACT.kqAdd=()=>{const q={t:($('#kqT')||{}).value,q:(($('#kqQ')||{}).value||'').trim(),o:[0,1,2,3].map(i=>(($('#kqO'+i)||{}).value||'').trim()),e:(($('#kqE')||{}).value||'').trim(),a:+((document.querySelector('input[name="kqA"]:checked')||{}).value||0)};KF.q={...q,o:q.o.slice()};
+{const _a=ACT.kqAdd;ACT.kqAdd=async(...a)=>{const old=G.qs.slice();await _a(...a);setTimeout(()=>{if(G.qs.length>old.length)undoSnack('Spørsmålet er lagt til for alle',()=>saveG({...G,qs:old}))},800)}}
  const o=q.o.filter(Boolean);if(!q.q||o.length<2){toast('Skriv spørsmålet og minst to svar.');render();return}if(!q.o[q.a]){toast('Det riktige svaret kan ikke være tomt.');render();return}const a=o.indexOf(q.o[q.a]);
  KF.q={t:q.t,q:'',o:['','','',''],a:0,e:''};saveG({...G,qs:[...G.qs,{id:'c'+Date.now().toString(36),t:q.t,q:q.q,o,a,e:q.e}]})};
-ACT.kqDel=b=>saveG({...G,qs:G.qs.filter(q=>q.id!==b.dataset.id)});
+ACT.kqDel=async b=>{const old=G.qs.slice(),q=old.find(x=>x.id===b.dataset.id);await saveG({...G,qs:G.qs.filter(q=>q.id!==b.dataset.id)});undoSnack('Spørsmålet er slettet'+(q?': «'+String(q.q).slice(0,40)+'…»':''),()=>saveG({...G,qs:old}))};
 
 
 /* ---------- trening: dine styrker og svakheter ---------- */
@@ -953,7 +1014,7 @@ ACT.othTap=b=>{const id=b.dataset.id,p=SOC.pl[id]||{},o=safeO(p.o),bl=[o.mouth,o
 async function loadXA(){if(!db)return;try{const d=await db.doc('global/admins').get();SOC.extra=d.exists&&Array.isArray(d.data().uids)?d.data().uids.filter(x=>typeof x==='string').slice(0,30):[]}catch(e){}}
 {const _go=ACT.abGo;ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A||A.tab!=='admin')return _go(b);if(!isAdm())return;const ids=[...A.to].filter(id=>SOC.pl[id]);if(!ids.length)return;b.disabled=true;await loadXA();let list=[...SOC.extra];
  if(A.admMode==='add')ids.forEach(id=>{if(!SOC.admins.includes(id)&&!list.includes(id))list.push(id)});else list=list.filter(id=>!ids.includes(id));
- try{await db.doc('global/admins').set({uids:list.slice(0,30),by:uid,at:Date.now()});SOC.extra=list;toast(A.admMode==='add'?'Admin-rolle gitt til '+ids.map(pname).join(', '):'Admin-rolle fjernet fra '+ids.map(pname).join(', '))}catch(e){toast('Kunne ikke lagre admin-rollen.')}
+ const prevXA=[...SOC.extra];try{await db.doc('global/admins').set({uids:list.slice(0,30),by:uid,at:Date.now()});SOC.extra=list;undoSnack(A.admMode==='add'?'Admin-rolle gitt':'Admin-rolle fjernet',async()=>{await db.doc('global/admins').set({uids:prevXA.slice(0,30),by:uid,at:Date.now()});SOC.extra=prevXA;toast('Admin-rollen er satt tilbake.');render()});toast(A.admMode==='add'?'Admin-rolle gitt til '+ids.map(pname).join(', '):'Admin-rolle fjernet fra '+ids.map(pname).join(', '))}catch(e){toast('Kunne ikke lagre admin-rollen.')}
  if(A.msg.trim())for(const id of ids)await db.collection('gifts/'+id+'/g').add({kind:'remind',from:uid,note:A.msg.slice(0,200),at:Date.now()}).catch(()=>{});render()}}
 document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.classList.contains('abX')){A.xpN=Math.max(0,Math.floor(+t.value||0));const s=document.querySelector('.actbox[data-sc="'+sc+'"] .absum');if(s)s.innerHTML='<b>Oppsummering:</b> '+abPlan(A).txt}});
 ACT.abXn=b=>{const A=AB[abScope(b)];if(!A)return;A.xpN=+b.dataset.n;render()};
