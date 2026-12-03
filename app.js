@@ -821,6 +821,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   /* PC: klikk på hus og piler er lov, men ikke å flytte seg ved å klikke */
   const rc=b.getBoundingClientRect(),x=Math.floor((e.clientX-rc.left)/rc.width*16),y=Math.floor((e.clientY-rc.top)/rc.height*10),c=tile(x,y);
   if(/[A-Z]/.test(c)&&c!=='W'||'<>^_&'.includes(c))return o&&o(b,e,...r);
+  /* Sindre Lorentzen i Startbyen kan alltid trykkes på */
+  {const g=window.PM&&window.PM._&&window.PM._.gun,s=P.S||{};if(g&&(s.reg||'start')==='start'&&x===g.x&&y===g.y)return o&&o(b,e,...r)}
   /* innredning av eget hus: klikk i rommet for å sette ut eller fjerne møbler */
   if(document.querySelector('#v-kart .housebox [data-act="hDone"]'))return o&&o(b,e,...r);
   if(Date.now()-warned>4000){warned=Date.now();F.toast('På PC går du med piltastene (eller WASD).')}}}

@@ -497,3 +497,7 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .pcard .stkchip>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
 .pcard .stkchip small{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#8a3a26;font-weight:800}.pcard .stkchip b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
 .pcard .stkchip.none{border-color:#9aa3bd;background:#f2f3f8}.pcard .stkchip.none small{color:#5a5f7a}
+
+/* Sindre Lorentzen: lukkeknapp */
+.gunbox{position:relative}.gunbox .gunx{position:absolute;top:6px;right:6px;width:34px;height:34px;border:2px solid #1d1b33;border-radius:8px;background:#fff;color:#1d1b33;font:800 16px Inter,system-ui,sans-serif;cursor:pointer;line-height:1}
+.gunbox .gunx:hover{background:#ffe14a}.gunbox>.row:first-of-type{padding-right:34px}
