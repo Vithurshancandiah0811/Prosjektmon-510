@@ -4,10 +4,10 @@
 (function(){
   'use strict';
   var css = '\
-.pmacc{position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:2px solid #1d1b33;background:#fff;color:#1d1b33;font:800 14px Inter,system-ui,sans-serif;box-shadow:0 4px 0 #1d1b33;cursor:pointer}\
+.pmacc{position:fixed;right:14px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:900;display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:999px;border:2px solid #1d1b33;background:#fff;color:#1d1b33;font:800 14px Inter,system-ui,sans-serif;box-shadow:0 4px 0 #1d1b33;cursor:pointer}\
 .pmacc:active{transform:translateY(2px);box-shadow:0 2px 0 #1d1b33}\
 .pmacc.ok{padding:10px 12px}\
-@media(max-width:760px){.pmacc{bottom:calc(76px + env(safe-area-inset-bottom,0px));left:10px;padding:8px 12px;font-size:13px}}\
+@media(max-width:760px){.pmacc{bottom:calc(76px + env(safe-area-inset-bottom,0px));left:10px;right:auto;padding:8px 12px;font-size:13px}}\
 .pmaccdlg{position:fixed;inset:0;z-index:2000;background:rgba(15,18,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}\
 .pmaccbox{background:#fffdf4;color:#1d1b33;border:3px solid #1d1b33;border-radius:14px;box-shadow:0 6px 0 #1d1b33;max-width:380px;width:100%;padding:20px;font:15px/1.45 Inter,system-ui,sans-serif}\
 .pmaccbox h3{font:14px/1.5 "Press Start 2P",monospace;margin:0 0 12px}\
