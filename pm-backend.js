@@ -53,7 +53,7 @@
   QuerySnap.prototype.forEach = function(f){ this.docs.forEach(f); };
 
   /* ---------- live updates by polling ---------- */
-  function watch(fetcher, onNext, onErr){
+  function watch(fetcher, onNext, onErr, ms){
     var stop = false, last = null, t = null;
     async function tick(){
       if (stop) return;
@@ -62,11 +62,36 @@
         var key = JSON.stringify(r.raw);
         if (key !== last) { last = key; onNext && onNext(r.snap); }
       } catch (e) { onErr && onErr(e); }
-      if (!stop) t = setTimeout(tick, document.visibilityState === 'visible' ? (CFG.liveMs || 3000) : 15000);
+      if (!stop) t = setTimeout(tick, document.visibilityState === 'visible' ? (ms || CFG.liveMs || 2000) : 15000);
     }
     tick();
     return function(){ stop = true; clearTimeout(t); };
   }
+
+  /* ---------- hurtiglager for spørringer ---------- */
+  var QC = {};
+  function dirty(parent){ if (parent === 'profiles') return; Object.keys(QC).forEach(function(k){ if (k.indexOf(parent + '|') === 0) delete QC[k]; }); }
+
+  /* ---------- posisjoner på kartet: liten, rask spørring på bare dem som har flyttet seg ---------- */
+  var POS = {};
+  function overlay(r){ var q = POS[String(r.path).slice(9)]; if (!q || !r.data || (+q.mv || 0) <= (+r.data.mv || 0)) return r; return { path: r.path, data: Object.assign({}, r.data, q) }; }
+  var posBusy = false;
+  async function posTick(){
+    if (posBusy || !sb || !myId || document.visibilityState !== 'visible' || !window.PMB || window.PMB.cur !== 'kart') return;
+    posBusy = true;
+    try {
+      var since = String(Date.now() - 8000);
+      var r = await sb.from('docs').select('id,px:data->px,py:data->py,reg:data->reg,ride:data->ride,car:data->car,face:data->face,mv:data->mv,last:data->last').eq('parent', 'profiles').gt('data->>mv', since).neq('id', myId);
+      if (!r.error && r.data && r.data.length) {
+        var ch = [];
+        r.data.forEach(function(x){ var o = POS[x.id]; if (o && o.mv === x.mv) return; var v = { mv: x.mv }; ['px','py','reg','ride','car','face','last'].forEach(function(k){ if (x[k] != null) v[k] = x[k]; }); POS[x.id] = v; ch.push(x.id); });
+        if (ch.length) window.dispatchEvent(new CustomEvent('pm-pos', { detail: { pos: POS, ids: ch } }));
+      }
+    } catch (e) {}
+    posBusy = false;
+  }
+  setInterval(posTick, 700);
+  window.PM_POS = POS;
 
   /* ---------- documents ---------- */
   function DocRef(path){ var p = split(path); this.path = p.path; this.id = p.id; this._p = p; }
@@ -88,6 +113,7 @@
     }
     var r = await sb.from('docs').upsert({ path: this.path, parent: this._p.parent, id: this._p.id, data: clone(data) || {}, updated_at: new Date().toISOString() });
     if (r.error) throw r.error;
+    dirty(this._p.parent);
   };
   DocRef.prototype.update = async function(patch){
     await init();
@@ -95,11 +121,13 @@
     if (quiet(this.path)) return;
     var r = await sb.rpc('doc_merge', { p_path: this.path, p_parent: this._p.parent, p_id: this._p.id, p_patch: clone(patch) || {} });
     if (r.error) throw err('not-found', r.error.message);
+    dirty(this._p.parent);
   };
   DocRef.prototype.delete = async function(){
     await init();
     var r = await sb.from('docs').delete().eq('path', this.path);
     if (r.error) throw r.error;
+    dirty(this._p.parent);
   };
   DocRef.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr); };
 
@@ -108,7 +136,14 @@
   Query.prototype.doc = function(id){ return new DocRef(this.path + '/' + (id == null ? rid() : id)); };
   Query.prototype.orderBy = function(f, dir){ return new Query(this.path, { f: f, desc: String(dir || '').toLowerCase() === 'desc' }, this._lim); };
   Query.prototype.limit = function(n){ return new Query(this.path, this._ord, n); };
-  Query.prototype._fetch = async function(){
+  Query.prototype._fetch = function(){
+    var key = this.path + '|' + JSON.stringify(this._ord) + '|' + this._lim, c = QC[key], self = this;
+    if (c && (c.p || Date.now() - c.at < 900)) return c.p || Promise.resolve(c.r);
+    c = QC[key] = { at: 0, p: null, r: null };
+    c.p = self._fetch0().then(function(r){ c.r = r; c.at = Date.now(); c.p = null; return r; }, function(e){ delete QC[key]; throw e; });
+    return c.p;
+  };
+  Query.prototype._fetch0 = async function(){
     await init();
     var rows = [], from = 0, page = 1000;
     var q0 = this._ord;
@@ -123,11 +158,12 @@
       if (!r.data || r.data.length < want || (this._lim && rows.length >= this._lim)) break;
       from += want;
     }
+    if (this.path === 'profiles') rows = rows.map(overlay);
     return { raw: rows, snap: new QuerySnap(rows) };
   };
   Query.prototype.get = async function(){ return (await this._fetch()).snap; };
   Query.prototype.add = async function(data){ var d = this.doc(); await d.set(data); return d; };
-  Query.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr); };
+  Query.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr, self.path === 'profiles' ? 2500 : 0); };
 
   var DB = {
     doc: function(p){ return new DocRef(p); },

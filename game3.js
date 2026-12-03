@@ -447,7 +447,7 @@ const SOC={init:false,owner:false,admins:[],ownerUid:null,pl:{},reqs:[],chat:nul
 FROM.gave='Gave';
 SOC.extra=SOC.extra||[];const isAdm=()=>SOC.admins.includes(uid)||SOC.extra.includes(uid);const admUid=id=>!!id&&(SOC.admins.includes(id)||SOC.extra.includes(id));
 const pname=id=>id===uid?(S.name||'Deg'):String(((SOC.pl[id]||{}).name)||'Ukjent trener').slice(0,16);
-const isOnline=id=>Date.now()-(+((SOC.pl[id]||{}).last)||0)<120000;
+const isOnline=id=>Date.now()-(+((SOC.pl[id]||{}).last)||0)<60000;
 const pairKey=a=>[uid,a].sort().join('~');
 const friends=()=>{if(!Array.isArray(S.friends))S.friends=[];return S.friends};
 async function socInit(){if(SOC.init||!db||!uid||!ready)return;SOC.init=true;
@@ -458,7 +458,9 @@ async function socInit(){if(SOC.init||!db||!uid||!ready)return;SOC.init=true;
  heartbeat();socPoll();pushProg();render()}
 setInterval(()=>{if(!SOC.init)socInit()},1500);
 async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead();try{await db.doc('profiles/'+uid).set({name:(S.name||'Trener').slice(0,16),k:l?l.k:'k9',ev:l?l.ev:0,lv:l?l.lv:1,o:safeO(outfit()),xp:S.xp||0,coins:S.coins||0,mons:mons().length,...accTot(),tab:String(P.cur||'').slice(0,20),last:Date.now(),ver:VER,...presence()})}catch(e){}}
-setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},45000);
+setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},20000);
+/* går du ut av appen, vises du som borte med en gang; kommer du tilbake, som pålogget med en gang */
+document.addEventListener('visibilitychange',()=>{if(!SOC.init||!db||!uid||GS.wiping)return;if(document.visibilityState==='hidden'){db.doc('profiles/'+uid).update({last:Date.now()-61000}).catch(()=>{})}else heartbeat()});
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
   {await loadGone();try{await loadXA();const c=await db.doc('config/admins').get();if(c.exists){const d=c.data();SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:SOC.ownerUid;if(isAdm()&&!TABS.some(t=>t[0]==='admin'))TABS.push(['admin','Admin']);buildNav();if(!isAdm()&&(P.cur==='admin'||P.cur==='kontroll'))go('kart')}}catch(e){}
@@ -471,7 +473,7 @@ async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
   if(SOC.tick%3===2){for(const f of friends().slice(0,12)){const m=await db.collection('chats/'+pairKey(f)+'/m').orderBy('at','desc').limit(1).get();const x=m.docs[0]&&m.docs[0].data();S.chatSeen=S.chatSeen||{};SOC.unread[f]=!!x&&x.from!==uid&&(+x.at||0)>(+S.chatSeen[pairKey(f)]||0)&&SOC.chat!==f}}
   if(isAdm()&&SOC.tick%3===0){const r=await db.collection('quizres/'+uid+'/r').orderBy('at','desc').limit(20).get();SOC.quizRes=r.docs.map(d=>d.data())}
   badge();if(P.cur==='venner'||P.cur==='admin')softRender()}catch(e){}finally{SOC.busy=false}}
-setInterval(socPoll,5000)
+setInterval(socPoll,3000)
 /* kommer spilleren tilbake til appen: hent admin-endringer med en gang */
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'||!SOC.init)return;socPoll();try{loadG()}catch(e){}try{drillPoll()}catch(e){}try{pollPay()}catch(e){}});
 function badge(){const n=Object.values(SOC.unread).filter(Boolean).length+SOC.reqs.length;const b=document.querySelector('#tabs [data-tab="venner"]');if(b)b.textContent=n?`Venner (${n})`:'Venner'}
@@ -880,7 +882,7 @@ const driveRow=()=>myCars().length?`<div class="row" style="margin-top:8px">${dr
 /* ---------- andre spillere på kartet ---------- */
 function presence(){const p=pos();return{reg:S.reg||'start',px:p.x,py:p.y,car:driving(),face:GS.face<0?-1:1,champ:S.semWon?1:0,mv:Date.now()}}
 function posDirty(){GS.pd=true}
-setInterval(async()=>{if(!GS.pd||!SOC.init||!db||!uid)return;GS.pd=false;try{await db.doc('profiles/'+uid).update({...presence(),last:Date.now()})}catch(e){heartbeat()}},1200);
+setInterval(async()=>{if(!GS.pd||!SOC.init||!db||!uid)return;GS.pd=false;try{await db.doc('profiles/'+uid).update({...presence(),last:Date.now()})}catch(e){heartbeat()}},800);
 const othTr=p=>{const x=(+p.px||0)*TS+3,y=(+p.py||0)*TS+1;return`translate(${x}px,${y}px)`};
 const othKey=(id,p)=>JSON.stringify([p.o,p.car||'',p.face||1,p.name,isAdmId(id)]);
 const othIds=()=>Object.keys(SOC.pl).filter(id=>{const p=SOC.pl[id]||{};return id!==uid&&isOnline(id)&&(p.reg||'start')===(S.reg||'start')&&Number.isFinite(+p.px)&&p.px!=null});
@@ -889,7 +891,7 @@ function othersSvg(){return othIds().map(id=>{const p=SOC.pl[id];return`<g class
 function refreshOthers(){const g=document.getElementById('others');if(!g)return;const ids=othIds();[...g.querySelectorAll('.oth')].forEach(el=>{if(!ids.includes(el.dataset.id))el.remove()});
  ids.forEach(id=>{const p=SOC.pl[id];let el=[...g.querySelectorAll('.oth')].find(e=>e.dataset.id===id);const k=othKey(id,p);if(!el){g.insertAdjacentHTML('beforeend',`<g class="oth fresh" data-act="othTap" data-id="${esc(id)}" data-k="${esc(k)}" style="transform:${othTr(p)}">${othInner(id,p)}</g>`);return}
   if(el.dataset.k!==k){el.innerHTML=othInner(id,p);el.dataset.k=k}el.style.transform=othTr(p)})}
-setInterval(async()=>{if(!SOC.init||!db||P.cur!=='kart'||document.visibilityState!=='visible'||GS.othBusy)return;GS.othBusy=true;try{const ps=await db.collection('profiles').get();const o={};ps.docs.forEach(d=>o[d.id]=d.data());SOC.pl=noGone(o);refreshOthers()}catch(e){}finally{GS.othBusy=false}},2500);
+setInterval(async()=>{if(!SOC.init||!db||P.cur!=='kart'||document.visibilityState!=='visible'||GS.othBusy)return;GS.othBusy=true;try{const ps=await db.collection('profiles').get();const o={};ps.docs.forEach(d=>o[d.id]=d.data());SOC.pl=noGone(o);refreshOthers()}catch(e){}finally{GS.othBusy=false}},2000);
 ACT.othTap=b=>{const id=b.dataset.id,p=SOC.pl[id]||{},o=safeO(p.o),bl=[o.mouth,o.bling].map(clo).filter(c=>c&&c.p).map(c=>c.n),car=carOf(p.car)||null,lv=lvlX(+p.xp||0);
  popBox(`<div style="text-align:center"><div class="row" style="justify-content:center;align-items:flex-end">${car?rideSvg(car.id,p.o,isAdmId(id),170):trainer(7,p.o,isAdmId(id))}</div><h3 style="margin:8px 0 2px">${esc(pname(id))}${p.champ?' <span class="chip champ">Slo Sem</span>':''}</h3><p class="muted" style="margin:0">Nivå ${lv+1} · ${esc(LVNX[lv])} · ${+p.mons||0} monstre</p>${bl.length||car?`<p class="lore">Flekser med: ${esc([...bl,...(car?[car.n]:[])].join(', '))}</p>`:''}</div><div class="row" style="justify-content:center"><button class="btn em" data-act="popClose">Kult</button></div>`,true)};
 
@@ -1025,7 +1027,7 @@ function yeetShow(victimO,name,me){const ov=document.createElement('div');ov.cla
  ov.innerHTML=`<div class="ysky"></div><div class="ysea"></div>${sh}${gs}<div class="yflyer">${trainer(4,victimO,false)}</div><div class="ysplash"></div><div class="ytxt">${me?'Du ble skutt ut i havet!<br><small>Haiene og alligatorene tok deg. Du våkner opp igjen i Startbyen …</small>':esc(name)+' ble skutt ut i havet!<br><small>Haiene og alligatorene takker for maten.</small>'}</div>`;
  document.body.appendChild(ov);sfx('no');setTimeout(()=>sfx('catch'),1500);setTimeout(()=>{ov.classList.add('out');setTimeout(()=>ov.remove(),500)},me?4200:3400)}
 ACT.redBtn=async()=>{if(!nearBtn()){toast('Gå bak skrivebordet for å nå den røde knappen.');return}if(GS.yeetCd&&Date.now()<GS.yeetCd){toast('Knappen lades opp …');return}GS.yeetCd=Date.now()+4000;GS.trapOpen=true;render();setTimeout(()=>{GS.trapOpen=false;if(P.cur==='kart')render()},1800);
- let victims=[];try{const ps=await db.collection('profiles').get();ps.docs.forEach(d=>{const p=d.data();SOC.pl[d.id]=p;if(d.id!==uid&&(p.reg||'start')==='kontor'&&onTrap(p.px,p.py)&&Date.now()-(+p.last||0)<12e4)victims.push(d.id)})}catch(e){}
+ let victims=[];try{const ps=await db.collection('profiles').get();ps.docs.forEach(d=>{const p=d.data();SOC.pl[d.id]=p;if(d.id!==uid&&(p.reg||'start')==='kontor'&&onTrap(p.px,p.py)&&Date.now()-(+p.last||0)<6e4)victims.push(d.id)})}catch(e){}
  if(victims.length){for(const id of victims)await db.collection('yeet/'+id+'/e').add({from:uid,name:S.name||'Trener',at:Date.now()}).catch(()=>{});const v=SOC.pl[victims[0]]||{};yeetShow(v.o,victims.map(pname).join(' og '),false);toast('Du skjøt '+victims.map(pname).join(' og ')+' ut i havet!');return}
  toast('Luka åpnet seg, men ingen sto der.')};
 document.addEventListener('keydown',e=>{if(P.cur!=='kart'||(e.target.closest&&e.target.closest('input,textarea,select')))return;if((e.key==='e'||e.key==='E'||e.key===' ')&&nearBtn()){e.preventDefault();ACT.redBtn()}});
