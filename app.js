@@ -1587,3 +1587,15 @@
   if(t.closest('#v-kart svg.mp #statue1')){e.stopPropagation();e.preventDefault();statue();return}
   if(t.closest('#v-kart svg.mp .motm')){e.stopPropagation();e.preventDefault();motm()}},true);
 })();
+
+
+/* ===== Første gang: velg mellom ny spiller, logg inn eller overfør ===== */
+(function(){
+ function add(d){if(!d||d.querySelector('.stfirst')||!window.PM_ACCOUNT)return;const box=d.querySelector('.box');if(!box)return;
+  const w=document.createElement('div');w.className='stfirst';
+  w.innerHTML='<p class="stfq"><b>Har du spilt før?</b> Hent spilleren din, så fortsetter du der du slapp.</p><div class="stfb"><button type="button" class="btn" data-stf="in">🔐 Logg inn</button><button type="button" class="btn" data-stf="mv">📦 Overfør med flyttekode</button></div><p class="stfq"><b>Ny her?</b></p><div class="stfb"><button type="button" class="btn em" data-stf="new">✨ Lag ny spiller</button></div><p class="stfq muted">Skriv navnet ditt og velg et monster under. Lag gjerne konto med e-post og passord etterpå under 🔐, så kan du bruke spilleren på andre enheter.</p>';
+  w.addEventListener('click',e=>{const b=e.target.closest('[data-stf]');if(!b)return;if(b.dataset.stf==='new'){const i=d.querySelector('#stName');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus()}return}window.PM_ACCOUNT.open({mode:b.dataset.stf})});
+  const h=box.querySelector('h3');box.insertBefore(w,h?h.nextSibling:box.firstChild)}
+ add(document.getElementById('stDlg'));
+ new MutationObserver(()=>add(document.getElementById('stDlg'))).observe(document.body,{childList:true});
+})();
