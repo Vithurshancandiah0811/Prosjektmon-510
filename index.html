@@ -477,8 +477,13 @@ const log=(mode,t,ok,ref)=>{if(DAY.date!==today()){DAY=DAYS[today()]||blankDay(t
 let lastAct=Date.now();['click','keydown','input'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now()},true));
 setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastAct<90000){DAY.min=Math.round((DAY.min+.5)*10)/10;saveDay()}},30000);
 
+/* Slettede spillere (window.PM_GONE, satt av admin) skal ikke vises i noen spillerliste */
+const goneDb=d=>{if(!d)return d;const bind=(t,k)=>{const v=t[k];return typeof v==='function'?v.bind(t):v};
+ const flt=s=>{const g=window.PM_GONE||{};if(!s||!s.docs)return s;const docs=s.docs.filter(x=>{const t=+g[x.id]||0;if(!t)return true;let l=0;try{l=+((x.data()||{}).last)||0}catch(e){}return l>t});if(docs.length===s.docs.length)return s;return{docs,size:docs.length,empty:!docs.length,forEach:f=>docs.forEach(f)}};
+ const wq=q=>new Proxy(q,{get(t,k){if(k==='get')return async(...a)=>flt(await t.get(...a));if(k==='onSnapshot'&&t.onSnapshot)return(n,e)=>t.onSnapshot(s=>n&&n(flt(s)),e);if(k==='orderBy'||k==='limit')return(...a)=>wq(t[k](...a));return bind(t,k)}});
+ return new Proxy(d,{get(t,k){if(k==='collection')return p=>{const q=t.collection(p);return String(p).replace(/^\/+|\/+$/g,'')==='profiles'?wq(q):q};return bind(t,k)}})};
 const initStore=async()=>{if(!window.claude||!window.claude.use){st('Lagring er ikke tilgjengelig her');return}
- try{db=await window.claude.use('db');const u=await window.claude.use('user');uid=u?await u.id():null}catch(e){db=null}
+ try{db=goneDb(await window.claude.use('db'));const u=await window.claude.use('user');uid=u?await u.id():null}catch(e){db=null}
  if(!db||!uid){st('Lagring utilgjengelig – logg inn for å lagre');return}
  col=db.collection('data/users/'+uid);
  const to=setTimeout(()=>st('Lagringen svarer ikke ennå …'),10000);
