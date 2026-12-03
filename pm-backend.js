@@ -1,0 +1,144 @@
+/* Prosjektmon som egen app: gir spillet det samme window.claude-grensesnittet
+   som i Claude-artefakten, men lagrer i en felles Supabase-database.
+   Selve spillet (game3.js, app.js, index.html) er uendret. */
+(function(){
+  'use strict';
+  var CFG = window.PM_CONFIG || {};
+  var ready = null, sb = null, myId = null, owner = false;
+
+  function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
+  function norm(p){ return String(p).replace(/^\/+|\/+$/g, ''); }
+  function split(p){ p = norm(p); var i = p.lastIndexOf('/'); return { parent: i < 0 ? '' : p.slice(0, i), id: i < 0 ? p : p.slice(i + 1), path: p }; }
+  function rid(){ var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = ''; var b = new Uint8Array(20); crypto.getRandomValues(b); for (var i = 0; i < 20; i++) s += a[b[i] % 62]; return s; }
+  function clone(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
+
+  function init(){
+    if (ready) return ready;
+    ready = (async function(){
+      if (!window.supabase || !CFG.url || !CFG.key) throw err('not_granted', 'Mangler oppsett');
+      sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pm-auth' } });
+      var s = (await sb.auth.getSession()).data.session;
+      if (!s) {
+        var r = await sb.auth.signInAnonymously();
+        if (r.error) throw r.error;
+        s = r.data.session;
+      }
+      myId = s.user.id;
+      var code = new URLSearchParams(location.search).get('eier');
+      if (code) {
+        try { await sb.rpc('claim_owner', { p_code: code }); } catch (e) {}
+        history.replaceState(null, '', location.pathname);
+      }
+      try { var o = await sb.from('owners').select('uid').eq('uid', myId).maybeSingle(); owner = !!(o.data); } catch (e) {}
+      return sb;
+    })();
+    return ready;
+  }
+
+  /* ---------- snapshots ---------- */
+  function DocSnap(path, row){
+    var p = split(path);
+    this.id = p.id; this.exists = !!row; this._d = row ? row.data : undefined;
+    this.ref = new DocRef(p.path);
+  }
+  DocSnap.prototype.data = function(){ return this._d === undefined ? undefined : clone(this._d); };
+  DocSnap.prototype.get = function(k){ return this._d ? clone(this._d[k]) : undefined; };
+  function QuerySnap(rows){
+    this.docs = rows.map(function(r){ return new DocSnap(r.path, r); });
+    this.size = this.docs.length; this.empty = this.size === 0;
+  }
+  QuerySnap.prototype.forEach = function(f){ this.docs.forEach(f); };
+
+  /* ---------- live updates by polling ---------- */
+  function watch(fetcher, onNext, onErr){
+    var stop = false, last = null, t = null;
+    async function tick(){
+      if (stop) return;
+      try {
+        var r = await fetcher();
+        var key = JSON.stringify(r.raw);
+        if (key !== last) { last = key; onNext && onNext(r.snap); }
+      } catch (e) { onErr && onErr(e); }
+      if (!stop) t = setTimeout(tick, document.visibilityState === 'visible' ? (CFG.liveMs || 3000) : 15000);
+    }
+    tick();
+    return function(){ stop = true; clearTimeout(t); };
+  }
+
+  /* ---------- documents ---------- */
+  function DocRef(path){ var p = split(path); this.path = p.path; this.id = p.id; this._p = p; }
+  DocRef.prototype.collection = function(c){ return new Query(this.path + '/' + c); };
+  DocRef.prototype._fetch = async function(){
+    await init();
+    var r = await sb.from('docs').select('path,data').eq('path', this.path).maybeSingle();
+    if (r.error) throw r.error;
+    return { raw: r.data, snap: new DocSnap(this.path, r.data) };
+  };
+  DocRef.prototype.get = async function(){ return (await this._fetch()).snap; };
+  DocRef.prototype.set = async function(data, opt){
+    await init();
+    if (opt && opt.merge) {
+      var cur = await this.get();
+      data = Object.assign({}, cur.exists ? cur.data() : {}, data);
+    }
+    var r = await sb.from('docs').upsert({ path: this.path, parent: this._p.parent, id: this._p.id, data: clone(data) || {}, updated_at: new Date().toISOString() });
+    if (r.error) throw r.error;
+  };
+  DocRef.prototype.update = async function(patch){
+    await init();
+    var r = await sb.rpc('doc_merge', { p_path: this.path, p_parent: this._p.parent, p_id: this._p.id, p_patch: clone(patch) || {} });
+    if (r.error) throw err('not-found', r.error.message);
+  };
+  DocRef.prototype.delete = async function(){
+    await init();
+    var r = await sb.from('docs').delete().eq('path', this.path);
+    if (r.error) throw r.error;
+  };
+  DocRef.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr); };
+
+  /* ---------- collections and queries ---------- */
+  function Query(path, ord, lim){ this.path = norm(path); this._ord = ord || null; this._lim = lim || null; this.id = split(path).id; }
+  Query.prototype.doc = function(id){ return new DocRef(this.path + '/' + (id == null ? rid() : id)); };
+  Query.prototype.orderBy = function(f, dir){ return new Query(this.path, { f: f, desc: String(dir || '').toLowerCase() === 'desc' }, this._lim); };
+  Query.prototype.limit = function(n){ return new Query(this.path, this._ord, n); };
+  Query.prototype._fetch = async function(){
+    await init();
+    var rows = [], from = 0, page = 1000;
+    var q0 = this._ord;
+    for (;;) {
+      var q = sb.from('docs').select('path,data').eq('parent', this.path);
+      if (q0) q = q.order('data->' + q0.f, { ascending: !q0.desc, nullsFirst: false });
+      else q = q.order('path', { ascending: true });
+      var want = this._lim ? Math.min(page, this._lim - rows.length) : page;
+      var r = await q.range(from, from + want - 1);
+      if (r.error) throw r.error;
+      rows = rows.concat(r.data || []);
+      if (!r.data || r.data.length < want || (this._lim && rows.length >= this._lim)) break;
+      from += want;
+    }
+    return { raw: rows, snap: new QuerySnap(rows) };
+  };
+  Query.prototype.get = async function(){ return (await this._fetch()).snap; };
+  Query.prototype.add = async function(data){ var d = this.doc(); await d.set(data); return d; };
+  Query.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr); };
+
+  var DB = {
+    doc: function(p){ return new DocRef(p); },
+    collection: function(p){ return new Query(p); }
+  };
+
+  var USER = {
+    id: async function(){ await init(); return myId; },
+    isOwner: async function(){ await init(); return owner; },
+    displayName: async function(){ return null; }
+  };
+
+  window.claude = {
+    use: async function(name){
+      if (name === 'db') { await init(); return DB; }
+      if (name === 'user') { await init(); return USER; }
+      return null; /* Claude-hjelp (sample) finnes bare inne i Claude */
+    }
+  };
+  window.PM_BACKEND = { init: init, client: function(){ return sb; } };
+})();

@@ -1,0 +1,977 @@
+/* ===== Norrøne monstre: sjeldne i gresset, tre legendariske. Registreres helt først så de aldri ryddes bort ===== */
+(function(){try{const G=window.PM&&window.PM._;if(!G||!G.SP)return;const N={
+ no1:{t:null,t2:'k1',norse:1,n:['Mímirling','Mímisvokter','Mímir-orakel'],ty:'Visdom',tc:'#3a6a9a',mv:'Mímes brønn',c:['#8ec4f0','#3a6a9a','#dcefff'],lr:'Odin ga et øye for å drikke av Mímes brønn. Et prosjekt krever også at du betaler for kunnskap tidlig: det er midlertidig, unikt og utdypes gradvis.'},
+ no2:{t:null,t2:'k2',norse:1,n:['Yggdrot','Yggrask','Yggdrasilion'],ty:'Verdenstre',tc:'#4a7a2a',mv:'Røtter i ni verdener',c:['#a8d878','#4a7a2a','#e8f8d4'],lr:'Yggdrasil binder ni verdener sammen, slik et system er deler som virker sammen mot mål. Feedback og feed-forward er sevjen som holder treet friskt.'},
+ no3:{t:null,t2:'k4',norse:1,n:['Draupnling','Draupnir-ring','Gullgjerd'],ty:'Gull',tc:'#b8860b',mv:'Ni ringer hver niende natt',c:['#ffd966','#b8860b','#fff4c2'],lr:'Draupnir drypper nye gullringer hver niende natt, som renters rente. Men gull i fremtiden er verdt mindre i dag: diskonter kontantstrømmene før du regner NPV.'},
+ no4:{t:null,t2:'k5',norse:1,n:['Tingling','Tingvokter','Allting-jarl'],ty:'Ting',tc:'#8a4a2a',mv:'Tingets dom',c:['#e0a070','#8a4a2a','#fbe2d0'],lr:'På tinget møttes alle med interesser i saken. Kartlegg interessentene etter makt og interesse, og hold nøkkelspillerne tett.'},
+ no5:{t:null,t2:'k6',norse:1,n:['Gleipnling','Gleipnir-bånd','Fenrisbinder'],ty:'Bånd',tc:'#6a5a9a',mv:'Usynlig lenke',c:['#c4b4f0','#6a5a9a','#eee8ff'],lr:'Gleipnir så ut som et silkebånd, men holdt Fenrisulven. En god kontrakt er like sterk: pristaket i FPI binder kostnaden, og etter PTA betaler entreprenøren alt.'},
+ no6:{t:null,t2:'k7',norse:1,n:['Surtling','Surtflamme','Muspelsurt'],ty:'Ild',tc:'#b8361a',mv:'Muspelheims glød',c:['#ff8a5a','#b8361a','#ffe0d0'],lr:'Surt venter i Muspelheim med flammesverdet. En risiko med lav sannsynlighet men enorm konsekvens kan likevel gi høy risikoeksponering: p · I.'},
+ no7:{t:null,t2:'k8',norse:1,n:['Runling','Runestav','Runemester'],ty:'Rune',tc:'#5a5a6a',mv:'Rist og del',c:['#c8c8d8','#5a5a6a','#f0f0f6'],lr:'Runene ristes stav for stav. En WBS bryter også hele arbeidet ned nivå for nivå, til arbeidspakker én gruppe kan gjøre på rimelig tid.'},
+ no8:{t:null,t2:'k9',norse:1,n:['Sleipling','Sleipnir-føll','Åttefot'],ty:'Vind',tc:'#6a7a8a',mv:'Åtte hovslag',c:['#c0d0e0','#6a7a8a','#eaf2fa'],lr:'Sleipnir har åtte bein og løper raskest av alle. Den kritiske linjen er den lengste veien: blir én aktivitet der forsinket, kommer hele prosjektet for sent.'},
+ no9:{t:null,t2:'k10',norse:1,n:['Huginling','Hugin og Munin','Odinsravn'],ty:'Ravn',tc:'#2a2a3a',mv:'Melding til Odin',c:['#6a6a8a','#2a2a3a','#c8c8e0'],lr:'Hugin og Munin flyr ut hver morgen og forteller Odin hva som skjer. Earned value gjør det samme: BCWP, ACWP og BCWS forteller om du er bak skjema eller over budsjett.'},
+ nl1:{t:null,t2:'k2',leg:1,norse:1,n:['Midgardsunge','Midgardsorm','Jormungand'],ty:'Legendarisk Orm',tc:'#1a6a6a',mv:'Halen i munnen',c:['#5ac8b8','#1a6a6a','#d4f6f0'],lr:'Midgardsormen ligger rundt hele verden og biter seg i halen. Prosjektets livssyklus går også i ring: erfaringene fra avslutningen mates tilbake til neste oppstart.'},
+ nl2:{t:null,t2:'k6',leg:1,norse:1,n:['Mjølnerånd','Tordenvette','Torsguden'],ty:'Legendarisk Torden',tc:'#c09a1a',mv:'Mjølners slag',c:['#ffe07a','#8a6a10','#fff6cc'],lr:'Mjølner kommer alltid tilbake til Tor. Et fastpriskontrakt kommer også alltid tilbake til entreprenøren: alle overskridelser er deres.'},
+ nl3:{t:null,t2:'k7',leg:1,norse:1,n:['Fenrisvalp','Fenrisulv','Ragnarokulv'],ty:'Legendarisk Ulv',tc:'#4a4a5a',mv:'Ragnarok',c:['#9a9ab0','#4a4a5a','#e0e0ea'],lr:'Fenrisulven vokste til ingen kunne binde den. Ubehandlede risikoer vokser på samme måte. Unngå, reduser, overfør eller aksepter dem før det er for sent.'}};
+ Object.keys(N).forEach(k=>{if(!G.SP[k])G.SP[k]=N[k]})}catch(e){}})();
+/* ===== Registrer Sems matcha drage FØRST, før noe annet kan rydde bort ukjente monstre ===== */
+(function(){try{const G=window.PM&&window.PM._;if(G&&G.SP&&!G.SP.mt)G.SP.mt={n:['Sems matcha drage','Sems matcha drage','Sems matcha drage'],ty:'Te-drage',tc:'#3f7a2a',mv:'Teseremoni-storm',c:['#7cc35a','#2f6b25','#e3f7cf'],lr:'Det sterkeste monsteret i spillet. Det finnes ikke i gresset og kan ikke kjøpes. Bare den som ber Sem om unnskyldning og svarer riktig på alle 30 spørsmålene hans, får det.'}}catch(e){}})();
+/* Prosjektmon som app på mobil: kompakt toppfelt, fast meny nederst og «Mer»-ark.
+   Laget som et eget lag over resten: leser fanene fra #tabs og toppfeltet fra .top, så admin-skjulte faner og nye faner følger med. */
+(function(){
+ const MQ=matchMedia('(max-width:760px)');
+ const PREF=['kart','idag','flervalg','butikk'];
+ const ICON={kart:'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',idag:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',flervalg:'M4 20c2-6 4-9 8-9s6 3 8 9M8 8l2-4 2 4M14 9l2-4 2 4',butikk:'M4 8h16l-1.5 11h-13zM8 8a4 4 0 0 1 8 0',mer:'M5 12h.01M12 12h.01M19 12h.01'};
+ const $=s=>document.querySelector(s);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const tabs=()=>[...document.querySelectorAll('#tabs [data-tab]')].map(b=>({k:b.dataset.tab,n:b.textContent.trim(),on:b.hasAttribute('aria-current')}));
+ const svg=d=>`<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ const goTab=k=>{const b=document.querySelector(`#tabs [data-tab="${k}"]`);if(b)b.click();else location.hash=k;closeSheet();window.scrollTo({top:0,behavior:'instant'in window?'instant':'auto'})};
+
+ /* husk siste fane når siden åpnes uten fane i lenken */
+ try{const h0=window.APP_H0;const last=localStorage.getItem('pm-last');if(!h0&&last&&last!=='kart')setTimeout(()=>{if(document.querySelector(`#tabs [data-tab="${last}"]`))goTab(last)},50)}catch(e){}
+ window.addEventListener('hashchange',()=>{try{const k=location.hash.slice(1);if(k)localStorage.setItem('pm-last',k)}catch(e){}});
+
+ /* elementer */
+ const top=document.createElement('div');top.id='appTop';top.className='apptop';
+ const bar=document.createElement('div');bar.id='appBar';bar.className='appbar';bar.setAttribute('role','navigation');bar.setAttribute('aria-label','Hovedmeny');
+ const sheet=document.createElement('div');sheet.id='appSheet';sheet.className='appsheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Alle faner');sheet.hidden=true;
+ document.body.prepend(top);document.body.append(bar,sheet);
+
+ function drawTop(){const spr=$('#tcSpr'),lv=$('#lvl'),coins=$('#coins'),cd=$('#cd');
+  const lvTxt=lv?(lv.querySelector('span')||{}).textContent||'':'';const m=lvTxt.match(/Nivå\s*(\d+)/);const meter=lv&&lv.querySelector('.meter i');
+  top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?spr.innerHTML:''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
+  <span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
+ function drawBar(){const all=tabs();if(!all.length)return;let main=PREF.filter(k=>all.some(t=>t.k===k));all.forEach(t=>{if(main.length<4&&!main.includes(t.k))main.push(t.k)});
+  const cur=(all.find(t=>t.on)||{}).k;const inMain=main.includes(cur);
+  bar.innerHTML=main.map(k=>{const t=all.find(x=>x.k===k);return`<button data-k="${k}"${k===cur?' aria-current="page"':''}>${svg(ICON[k]||ICON.kart)}<span>${esc(t.n.replace(/\s*\(\d+\)$/,''))}</span></button>`}).join('')+
+   `<button id="appMore" aria-haspopup="dialog" aria-expanded="${!sheet.hidden}"${!inMain&&cur?' aria-current="page"':''}>${svg(ICON.mer)}<span>${!inMain&&cur?esc((all.find(t=>t.k===cur)||{}).n||'Mer'):'Mer'}</span></button>`}
+ function drawSheet(){const all=tabs(),st=$('#status'),snd=$('#snd'),lay=$('#layBtn'),god=$('#godBtn');
+  sheet.innerHTML=`<div class="as-back" data-close></div><div class="as-panel"><div class="as-grab" aria-hidden="true"></div><div class="as-h"><b>Alle faner</b><button class="as-x" data-close aria-label="Lukk">✕</button></div>
+  <div class="as-grid">${all.map(t=>`<button data-k="${t.k}"${t.on?' aria-current="page"':''}>${esc(t.n)}</button>`).join('')}</div>
+  <div class="as-row">${snd?`<button data-proxy="snd">${esc(snd.textContent)}</button>`:''}${lay?`<button data-proxy="layBtn">${esc(lay.textContent)}</button>`:''}${god?`<button data-proxy="godBtn">${esc(god.textContent)}</button>`:''}</div>${st?`<p class="as-st">${esc(st.textContent)}</p>`:''}</div>`}
+ function openSheet(){drawSheet();sheet.hidden=false;document.documentElement.classList.add('as-open');drawBar();const f=sheet.querySelector('[aria-current="page"]')||sheet.querySelector('.as-grid button');f&&f.focus()}
+ function closeSheet(){if(sheet.hidden)return;sheet.hidden=true;document.documentElement.classList.remove('as-open');drawBar()}
+ function draw(){if(!MQ.matches)return;drawTop();drawBar();if(!sheet.hidden)drawSheet()}
+
+ bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='appMore'){sheet.hidden?openSheet():closeSheet();return}goTab(b.dataset.k)});
+ top.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)goTab(b.dataset.k)});
+ sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]')){closeSheet();return}const p=e.target.closest('[data-proxy]');if(p){const o=document.getElementById(p.dataset.proxy);if(o)o.click();setTimeout(drawSheet,50);return}const b=e.target.closest('[data-k]');if(b)goTab(b.dataset.k)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+ /* følg med på endringer i faner og toppfelt */
+ let q=0;const sched=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;draw()})};
+ const mo=new MutationObserver(sched);
+ const watch=()=>{const t=$('#tabs'),h=$('header.top');if(t)mo.observe(t,{childList:true,subtree:true,attributes:true,characterData:true});if(h)mo.observe(h,{childList:true,subtree:true,attributes:true,characterData:true})};
+ watch();MQ.addEventListener('change',()=>{closeSheet();draw()});draw();setTimeout(draw,600);
+})();
+
+/* ===== Admin-tillegg: belønning (maks 25), angre straff, fremgang per dag med varsel ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const {R,ACT}=P,F=P.fn;
+ const $=s=>document.querySelector(s);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const S=()=>P.S||{};
+ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ const td=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const dlab=d=>new Date(d+'T12:00').toLocaleDateString('nb-NO',{weekday:'short',day:'numeric',month:'short'});
+ const wrapR=(k,f)=>{const o=R[k];R[k]=()=>{if(o)o();try{f()}catch(e){console.error(e)}}};
+ const wrapA=(k,f)=>{const o=ACT[k];ACT[k]=(...a)=>f(o,...a)};
+
+ /* ---------- 1. Belønning per riktig svar: tre valg, maks 25 ---------- */
+ const RW=[[5,'Liten','5 mynter'],[10,'Middels','10 mynter'],[25,'Maks','25 mynter']];
+ let rew=ls('pm-rew',10);if(!RW.some(r=>r[0]===rew))rew=10;
+ const rewBox=id=>`<div class="rwpick" role="radiogroup" aria-label="Belønning per riktig svar" data-for="${id}">${RW.map(([v,n,t])=>`<button type="button" role="radio" aria-checked="${v===rew}" class="rwopt${v===rew?' on':''}" data-rw="${v}"><b>${t}</b><small>${n}</small></button>`).join('')}</div>`;
+ function rewFix(root){['missR','qpR'].forEach(id=>{const s=root.querySelector('#'+id);if(!s||s.dataset.fixed)return;s.dataset.fixed=1;s.innerHTML=RW.map(([v,,t])=>`<option value="${v}">${t}</option>`).join('');s.value=String(rew);s.hidden=true;
+  const lab=s.closest('label');const host=lab||s.parentNode;const sp=lab&&lab.querySelector('span');if(sp)sp.textContent='Belønning per riktig svar (maks 25)';
+  if(lab){lab.style.flex='1 1 100%';lab.insertAdjacentHTML('beforeend',rewBox(id))}else s.insertAdjacentHTML('afterend',rewBox(id))})}
+ document.addEventListener('click',e=>{const b=e.target.closest('.rwopt');if(!b)return;e.preventDefault();rew=+b.dataset.rw;lsSet('pm-rew',rew);
+  document.querySelectorAll('#missR,#qpR').forEach(s=>s.value=String(rew));
+  document.querySelectorAll('.rwopt').forEach(x=>{const on=+x.dataset.rw===rew;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)})});
+ const clampSel=()=>document.querySelectorAll('#missR,#qpR').forEach(s=>{if(!RW.some(r=>String(r[0])===s.value))s.value=String(rew)});
+ wrapA('sendSel',(o,...a)=>{clampSel();return o&&o(...a)});wrapA('sendQ',(o,...a)=>{clampSel();return o&&o(...a)});
+ wrapR('spiller',()=>rewFix($('#v-spiller')||document));
+ wrapR('admin',()=>rewFix($('#v-admin')||document));
+
+ /* ---------- 2. Angre straff ---------- */
+ const unKey=(drill,pid)=>drill+'_'+pid;
+ let UNRES=[];
+ wrapA('drSend',async(o,...a)=>{const rows=[...document.querySelectorAll('#drAdm tbody tr')].map(tr=>{const on=tr.querySelector('.drOn'),pen=tr.querySelector('.drPen');return on?{id:on.value,name:(tr.querySelector('td')||{}).textContent||'',on:on.checked,pen:!!(pen&&pen.checked)}:null}).filter(x=>x&&x.on);
+  const before=S().lastDrill;const r=o&&await o(...a);const s=S();if(s.lastDrill&&s.lastDrill!==before){s.drSentTo={drill:s.lastDrill,at:Date.now(),to:rows};F.saveS()}return r});
+ async function loadUn(){const db=P.db,uid=P.uid;if(!db||!uid)return;try{const r=await db.collection('drillres/'+uid+'/r').get();UNRES=r.docs.map(x=>({...x.data(),_id:x.id}))}catch(e){}drawUn()}
+ function unRows(){const s=S(),sent=s.unpenSent||{},out=[];
+  UNRES.filter(r=>r&&!r.pass&&!r.skip&&(r.pk||r.pen||r.ptxt)).forEach(r=>out.push({pid:r.by,name:r.name,drill:r.drill,at:+r.at||0,what:[r.pen,r.ptxt&&'«'+String(r.ptxt).slice(0,60)+'»'].filter(Boolean).join(' · ')||'Straff',st:r.undone?'done':sent[unKey(r.drill,r.by)]?'sent':'on'}));
+  const L=s.drSentTo;if(L&&Array.isArray(L.to))L.to.filter(t=>t.pen&&!UNRES.some(r=>r.drill===L.drill&&r.by===t.id)).forEach(t=>out.push({pid:t.id,name:t.name,drill:L.drill,at:+L.at||0,what:'Ikke ferdig ennå (straffen er ikke gitt)',st:sent[unKey(L.drill,t.id)]?'sent':'on',pend:1}));
+  return out.sort((a,b)=>b.at-a.at).slice(0,20)}
+ function drawUn(){const v=$('#v-admin');if(!v||!isAdm())return;let box=$('#apUnpen');const html=unBox();if(!box){const after=$('#drAdm');if(!after)return;after.insertAdjacentHTML('afterend',`<div class="box gbw" id="apUnpen" style="margin-top:16px">${html}</div>`)}else box.innerHTML=html}
+ function unBox(){const rows=unRows();const can=rows.filter(r=>r.st==='on');
+  return`<h3>Ombestemt deg? Fjern straff</h3><p class="muted" style="margin-top:0">Fjerner du en straff, får spilleren tilbake mynter eller XP, klovnestempelet forsvinner, Butikken låses opp og egen straff-tekst slettes. Har de ikke tatt øvingen ennå, blir den uten straff. Det skjer innen 15 sekunder når de er pålogget.</p>
+  ${rows.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Øving</th><th>Straff</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(String(r.name||'Trener').slice(0,16))}</b></td><td>${r.at?esc(new Date(r.at).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})):''}</td><td>${esc(r.what)}</td><td>${r.st==='done'?'<span class="okc">Straff fjernet</span>':r.st==='sent'?'<span class="muted">Sendt, fjernes når de er pålogget</span>':`<button class="btn" data-act="apUnpen" data-pid="${esc(r.pid)}" data-drill="${esc(r.drill)}">Fjern straff</button>`}</td></tr>`).join('')}</tbody></table></div>
+  ${can.length>1?`<div class="row" style="margin-top:10px"><button class="btn ghost" data-act="apUnpenAll">Fjern straff for alle ${can.length}</button></div>`:''}`:'<p class="muted">Ingen straffer å fjerne.</p>'}`}
+ async function unpen(pid,drill){const db=P.db,uid=P.uid;if(!db||!uid||!pid||!drill)return false;try{await db.collection('unpen/'+pid+'/u').add({drill,from:uid,at:Date.now()})}catch(e){return false}
+  try{const d=await db.doc('drill/'+pid).get();if(d.exists){const x=d.data()||{};if(String(x.id)===String(drill)&&!x.nopen)await db.doc('drill/'+pid).set({...x,nopen:1})}}catch(e){}
+  const s=S();s.unpenSent=s.unpenSent||{};s.unpenSent[unKey(drill,pid)]=Date.now();F.saveS();return true}
+ ACT.apUnpen=async b=>{b.disabled=true;const ok=await unpen(b.dataset.pid,b.dataset.drill);F.toast(ok?'Straffen fjernes for '+(b.closest('tr').querySelector('b')||{}).textContent+'.':'Kunne ikke sende. Prøv igjen.');drawUn()};
+ ACT.apUnpenAll=async b=>{b.disabled=true;let n=0;for(const r of unRows().filter(r=>r.st==='on'))if(await unpen(r.pid,r.drill))n++;F.toast('Straffen fjernes for '+n+' trener'+(n===1?'':'e')+'.');drawUn()};
+ wrapR('admin',()=>{if(isAdm()){drawUn();if(!UNRES.length)loadUn()}});
+ setInterval(()=>{if(P.cur==='admin'&&isAdm()&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#apUnpen'))loadUn()},20000);
+
+ /* spiller: ta imot «fjern straff» */
+ async function unpenPoll(){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;let docs;try{docs=(await db.collection('unpen/'+uid+'/u').get()).docs}catch(e){return}if(!docs.length)return;
+  const s=S();s.unpenDone=s.unpenDone||{};let changed=false,msg=[];
+  for(const doc of docs){if(s.unpenDone[doc.id])continue;const q=doc.data()||{},drill=String(q.drill||''),from=String(q.from||'');s.unpenDone[doc.id]=1;changed=true;if(!drill||!from)continue;
+   const D=s.drill;
+   if(D&&String(D.id)===drill&&D.st!=='done'){if(D.pen){D.pen=null;msg.push('Øvingen du har fått, er nå uten straff.')}if($('#popDlg')&&ACT.drOpen)try{ACT.drOpen()}catch(e){}continue}
+   let r=null;try{const x=await db.doc('drillres/'+from+'/r/'+drill+'_'+uid).get();r=x.exists?x.data():null}catch(e){}
+   if(!r||r.pass||r.undone)continue;const amt=+((String(r.pen||'').match(/(\d+)/)||[])[1]||0),k=r.pk;
+   if(k==='coins'&&amt){s.coins=(s.coins||0)+amt;msg.push(`Du fikk tilbake ${amt} mynter.`)}
+   else if(k==='xp'&&amt){s.xp=(s.xp||0)+amt;msg.push(`Du fikk tilbake ${amt} XP.`)}
+   else if(k==='shame'&&s.pen&&s.pen.shame){s.pen.shame=0;msg.push('Klovnestempelet er fjernet.')}
+   else if(k==='lock'&&s.pen&&s.pen.lock&&String(s.pen.lock.orig)===drill){delete s.pen.lock;if(D&&D.retake&&String(D.orig)===drill&&D.st!=='done')D.st='done';msg.push('Butikken er åpen igjen.')}
+   if(s.penTodo&&String(s.penTodo.drill)===drill){s.penTodo=null;msg.push('Du slipper den egne straffen.')}
+   try{await db.doc('drillres/'+from+'/r/'+drill+'_'+uid).update({undone:1,uAt:Date.now()})}catch(e){}}
+  for(const doc of docs)try{await doc.ref.delete()}catch(e){try{await db.doc('unpen/'+uid+'/u/'+doc.id).delete()}catch(_){}}
+  if(changed){F.saveS();if(msg.length){F.toast('Admin har fjernet straffen din. '+msg[0]);try{F.burst()}catch(e){}}F.render()}}
+ setInterval(unpenPoll,15000);setTimeout(unpenPoll,7000);
+
+ /* ---------- 3. Fremgang: riktig per dag og varsel når de går opp ---------- */
+ const MIN=5;let ST={},stAt=0;
+ const pctOf=x=>x&&x.n?Math.round(100*x.ok/x.n):null;
+ function prog(id,st){const days=(Array.isArray(st.days)?st.days:[]).filter(x=>x&&x.d&&+x.n>0).map(x=>({d:String(x.d).slice(0,10),n:+x.n||0,ok:+x.ok||0})).sort((a,b)=>a.d<b.d?-1:1);
+  const t=days.find(x=>x.d===td()),prev=days.filter(x=>x.d<td()&&x.n>=MIN).pop();const tp=t&&t.n>=MIN?pctOf(t):null,pp=prev?pctOf(prev):null;
+  return{id,name:String(st.name||'Trener').slice(0,16),days:days.slice(-7),t,prev,tp,pp,delta:tp!=null&&pp!=null?tp-pp:null}}
+ const sign=v=>v==null?'–':(v>0?'+':v<0?'−':'±')+Math.abs(v)+' pp';
+ function progBox(){const uid=P.uid,rows=Object.entries(ST).filter(([id])=>id!==uid).map(([id,st])=>prog(id,st)).filter(r=>r.days.length).sort((a,b)=>(b.delta??-999)-(a.delta??-999)||(b.tp??-1)-(a.tp??-1));
+  const N=ls('pm-up-log',[]);
+  return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Fremgang: riktig per dag</h3><button class="btn ghost" data-act="apProgRef">Oppdater</button></div>
+  <p class="muted">Prosent riktige svar hver dag, og endringen fra forrige øvingsdag i prosentpoeng (pp). Dager med færre enn ${MIN} svar teller ikke. Du får varsel når noen går opp.</p>
+  ${N.length?`<div class="uplog">${N.slice(0,6).map(x=>`<div><span class="okc">▲ ${esc(x.t)}</span> <small class="muted">${esc(new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}))}</small></div>`).join('')}</div>`:''}
+  ${rows.length?`<div class="scroll"><table class="progt"><thead><tr><th>Trener</th><th class="n">I dag</th><th class="n">Forrige dag</th><th class="n">Endring</th><th>Siste 7 øvingsdager</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.t?`<br><small class="muted">${r.t.n} svar i dag</small>`:''}</td><td class="n">${r.tp!=null?r.tp+' %':r.t?'<small class="muted">for få svar</small>':'–'}</td><td class="n">${r.pp!=null?r.pp+' %<br><small class="muted">'+esc(dlab(r.prev.d))+'</small>':'–'}</td><td class="n"><b class="${r.delta>0?'okc':r.delta<0?'noc':''}">${r.delta>0?'▲ ':r.delta<0?'▼ ':''}${sign(r.delta)}</b></td><td><div class="spark">${r.days.map((x,i)=>{const p=pctOf(x),prv=i?pctOf(r.days[i-1]):null,up=prv!=null&&p>prv&&x.n>=MIN;return`<span title="${esc(dlab(x.d))}: ${p} % riktig av ${x.n} svar"><i class="${x.n<MIN?'few':up?'up':''}" style="height:${Math.max(3,Math.round(p*.4))}px"></i><small>${p}</small></span>`}).join('')}</div></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ingen øvingsdata ennå.</p>'}`}
+ function drawProg(){const v=$('#v-admin');if(!v||!isAdm())return;let box=$('#apProg');if(!box){const h=v.querySelector('h2');const html=`<div class="box gbw" id="apProg" style="margin:12px 0 16px"></div>`;if(h)h.insertAdjacentHTML('afterend',html);else v.insertAdjacentHTML('afterbegin',html);box=$('#apProg')}box.innerHTML=progBox()}
+ async function loadProg(){const db=P.db;if(!db||!isAdm())return;try{const r=await db.collection('stats').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});ST=o;stAt=Date.now()}catch(e){return}checkUp();if(P.cur==='admin')drawProg()}
+ function checkUp(){const uid=P.uid,seen=ls('pm-up-seen',{}),log=ls('pm-up-log',[]),day=td(),fresh=[];
+  Object.entries(ST).forEach(([id,st])=>{if(id===uid)return;const r=prog(id,st);if(r.delta==null||r.delta<=0)return;const key=id+'|'+day,last=seen[key];
+   if(last==null||r.tp>=last+5){seen[key]=r.tp;fresh.push(`${r.name} er opp ${r.delta} pp i dag (${r.pp} % → ${r.tp} %)`)}});
+  Object.keys(seen).forEach(k=>{if(!k.endsWith('|'+day))delete seen[k]});lsSet('pm-up-seen',seen);if(!fresh.length)return;
+  const nl=[...fresh.map(t=>({t,at:Date.now()})),...log].slice(0,30);lsSet('pm-up-log',nl);
+  const un=ls('pm-up-un',0)+fresh.length;lsSet('pm-up-un',un);
+  F.toast(fresh.length===1?'📈 '+fresh[0]:`📈 ${fresh.length} trenere har gått opp i prosent i dag`);try{F.burst()}catch(e){}bell()}
+ function bell(){let b=$('#upBell');const n=ls('pm-up-un',0);if(!n||P.cur==='admin'){if(b)b.remove();if(P.cur==='admin')lsSet('pm-up-un',0);return}
+  if(!b){b=document.createElement('button');b.id='upBell';b.className='btn em upbell';b.onclick=()=>{lsSet('pm-up-un',0);F.go('admin');window.scrollTo(0,0);setTimeout(()=>{const x=$('#apProg');if(x)x.scrollIntoView({block:'start'})},300);b.remove()};document.body.appendChild(b)}
+  b.textContent='📈 '+n+' i fremgang'}
+ ACT.apProgRef=()=>loadProg();
+ wrapR('admin',()=>{if(!isAdm())return;drawProg();bell();if(Date.now()-stAt>30000)loadProg()});
+ setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadProg()},60000);
+ setTimeout(()=>{if(isAdm())loadProg()},9000);
+ window.addEventListener('hashchange',()=>setTimeout(bell,50));
+})();
+
+/* ===== Øving tilpasset hver elev: velg selv mynter og hvem som får ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const {R,ACT,TOP,SHORT,MCQ}=P,F=P.fn;
+ const $=s=>document.querySelector(s);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
+ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+ const TK=Object.keys(TOP),num=v=>+v||0,MINR=5,MAXR=200;
+ const AU={n:3,rw:Math.max(MINR,Math.min(MAXR,+ls('pm-au-rw',25)||25)),pick:{},all:false,sent:{},pl:{},st:{},at:0,busy:false};
+ const isOn=id=>Date.now()-num((AU.pl[id]||{}).last)<120000;
+ const pname=id=>String((AU.pl[id]||{}).name||(AU.st[id]||{}).name||'Trener').slice(0,16);
+ function weak(id){const tp=(AU.st[id]||{}).tp||{};const r=TK.map(k=>{const o=tp[k]||{},m=num(o.n);return{k,m,a:m>=3?num(o.ok)/m:null}});const kn=r.filter(x=>x.a!=null).sort((a,b)=>a.a-b.a),un=r.filter(x=>x.a==null).sort((a,b)=>a.m-b.m);return[...kn.filter(x=>x.a<.8),...un,...kn.filter(x=>x.a>=.8)].slice(0,2)}
+ function qsFor(id,n){const ws=weak(id).map(x=>x.k),miss=((AU.st[id]||{}).miss||[]).map(x=>F.byId(x.id)).filter(Boolean),out=[];if(!ws.length)return out;
+  for(let i=0;i<n;i++){const t=ws[i%ws.length];let q=miss.find(x=>x.t===t&&!out.includes(x));if(!q){const pool=MCQ.filter(x=>x.t===t&&!out.includes(x));q=pool[Math.floor(Math.random()*pool.length)]}if(q)out.push(q)}return out}
+ const list=()=>{const uid=P.uid;return Object.keys(AU.pl).filter(id=>id!==uid&&(AU.all||isOn(id))).sort((a,b)=>(isOn(b)-isOn(a))||pname(a).localeCompare(pname(b),'nb'))};
+ const chosen=()=>list().filter(id=>AU.pick[id]!==false);
+ async function load(){const db=P.db;if(!db)return;try{const [p,s]=await Promise.all([db.collection('profiles').get(),db.collection('stats').get()]);const a={},b={};p.docs.forEach(d=>a[d.id]=d.data()||{});s.docs.forEach(d=>b[d.id]=d.data()||{});AU.pl=a;AU.st=b;AU.at=Date.now()}catch(e){}draw()}
+ const spr=o=>{try{return window.PM&&window.PM._&&window.PM._.trainer?window.PM._.trainer(1.5,o):''}catch(e){return''}};
+ function html(){const L=list(),C=chosen(),tot=C.length*AU.n;
+  return`<div class="row"><span>Antall per elev:</span>${[1,2,3,5,8,10].map(n=>`<button class="btn${AU.n===n?' em':' ghost'}" data-act="auN" data-n="${n}">${n}</button>`).join('')}</div>
+  <div class="aurw"><span><b>Mynter per riktig svar</b><br><small class="muted">Skriv inn selv (${MINR}–${MAXR}) eller trykk et forslag</small></span><input type="number" id="auRw" min="${MINR}" max="${MAXR}" step="1" value="${AU.rw}" aria-label="Mynter per riktig svar">${[5,10,25,50].map(v=>`<button class="btn${AU.rw===v?' em':' ghost'}" data-act="auRwQ" data-v="${v}">${v}</button>`).join('')}</div>
+  <div class="row" style="justify-content:space-between;margin-top:12px"><b>Hvem skal få øvingen? (${C.length} av ${L.length} valgt)</b><span class="row"><button class="btn ghost" data-act="auSel" data-v="1">Velg alle</button><button class="btn ghost" data-act="auSel" data-v="0">Velg ingen</button></span></div>
+  <label class="chk" style="padding:4px 0"><input type="checkbox" id="auAll"${AU.all?' checked':''}><span>Vis også de som ikke er pålogget (de får spørsmålene neste gang de åpner spillet)</span></label>
+  <div class="autolist">${L.length?L.map(id=>{const w=weak(id),rec=AU.sent[id]&&Date.now()-AU.sent[id]<6e5,on=AU.pick[id]!==false;return`<label class="autor aupick${on?' on':''}"><input type="checkbox" class="auChk" value="${esc(id)}"${on?' checked':''} aria-label="Gi øving til ${esc(pname(id))}"><span class="spr">${spr((AU.pl[id]||{}).o)}</span><b>${esc(pname(id))}</b><small class="${isOn(id)?'okc':'muted'}">${isOn(id)?'● pålogget':'○ ikke pålogget'}</small><span class="tags">${w.map(x=>`<span class="tg ${x.a==null?'':x.a<.6?'b':'m'}">${esc(SHORT[x.k])}${x.a==null?' (lite øvd)':' '+Math.round(x.a*100)+' %'}</span>`).join('')}</span>${rec?'<small class="muted">fikk nylig</small>':''}</label>`}).join(''):`<p class="muted">${AU.at?'Ingen er pålogget akkurat nå. Huk av over for å se alle.':'Henter spillere …'}</p>`}</div>
+  <div class="row" style="margin-top:10px"><button class="btn em" data-act="auSend"${C.length&&!AU.busy?'':' disabled'}>${AU.busy?'Sender …':`Send ${AU.n} spørsmål til ${C.length} valgte (${tot} totalt, ${AU.rw} mynter per riktig)`}</button></div>`}
+ function draw(){const box=document.querySelector('#v-admin .autobox');if(!box)return;let mine=box.querySelector('#auMine');
+  if(!mine){const kill=[box.querySelector('#autoR')&&box.querySelector('#autoR').closest('.row'),box.querySelector('.autolist'),box.querySelector('[data-act="autoSend"]')&&box.querySelector('[data-act="autoSend"]').closest('.row')];kill.forEach(x=>x&&x.remove());
+   const p=box.querySelector('p.muted');if(p)p.textContent='Hver elev får spørsmål fra de to temaene de svarer dårligst på. Spørsmål de har bommet på før, kommer først. Du velger antall, mynter og hvem som får.';
+   (p||box.querySelector('h3')).insertAdjacentHTML('afterend','<div id="auMine"></div>');mine=box.querySelector('#auMine')}
+  const a=document.activeElement,keep=a&&a.id==='auRw'?{s:a.selectionStart}:null;mine.innerHTML=html();if(keep){const i=$('#auRw');if(i){i.focus();try{i.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
+ const setRw=v=>{AU.rw=Math.max(MINR,Math.min(MAXR,Math.round(+v||0)||AU.rw));lsSet('pm-au-rw',AU.rw)};
+ ACT.auN=b=>{AU.n=+b.dataset.n;draw()};
+ ACT.auRwQ=b=>{setRw(b.dataset.v);draw()};
+ ACT.auSel=b=>{list().forEach(id=>AU.pick[id]=b.dataset.v==='1');draw()};
+ document.addEventListener('change',e=>{const t=e.target;if(t.id==='auRw'){setRw(t.value);draw()}else if(t.id==='auAll'){AU.all=t.checked;draw()}else if(t.classList&&t.classList.contains('auChk')){AU.pick[t.value]=t.checked;draw()}});
+ document.addEventListener('input',e=>{if(e.target.id==='auRw'){const v=+e.target.value;if(v>=MINR&&v<=MAXR){AU.rw=Math.round(v);lsSet('pm-au-rw',AU.rw);const b=document.querySelector('[data-act="auSend"]');if(b&&!AU.busy)b.textContent=`Send ${AU.n} spørsmål til ${chosen().length} valgte (${chosen().length*AU.n} totalt, ${AU.rw} mynter per riktig)`}}});
+ ACT.auSend=async()=>{const db=P.db,uid=P.uid;const ids=chosen();if(!db||!uid||!ids.length||AU.busy)return;const i0=$('#auRw');if(i0)setRw(i0.value);AU.busy=true;draw();let tot=0,i=0;
+  for(const id of ids){for(const q of qsFor(id,AU.n)){try{await db.collection('quiz/'+id+'/q').add({qid:q.id,from:uid,rw:AU.rw,at:Date.now()+i++});tot++}catch(e){}}AU.sent[id]=Date.now()}
+  AU.busy=false;F.toast(`Sendt ${tot} spørsmål til ${ids.length} elev${ids.length===1?'':'er'} (${AU.rw} mynter per riktig).`);draw()};
+ const o=R.admin;R.admin=()=>{if(o)o();try{draw();if(Date.now()-AU.at>20000)load()}catch(e){console.error(e)}};
+ setInterval(()=>{if(P.cur==='admin'&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#auMine'))load()},20000);
+})();
+
+/* ===== Villmark: kombiner flere temaer ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const {R,FV,TOP,SHORT}=P,F=P.fn;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const TK=Object.keys(TOP);let shown=false;
+ const getMix=()=>{const s=P.S||{};let m=Array.isArray(FV.mix)?FV.mix:Array.isArray(s.fvMix)?s.fvMix:[];m=m.filter(k=>TOP[k]);if(!m.length)m=TK.slice(0,2);return FV.mix=m};
+ /* nytt spørsmål fra blandingen, og et nytt monster som passer */
+ function apply(){getMix();FV.t='mix';FV.q=null;FV.pick=null;FV.sum=false;FV.run=null;try{F.fvNext()}catch(e){}const t=FV.q&&FV.q.t;if(t&&TOP[t]){shown=true;FV.t=t;try{F.render()}finally{FV.t='mix';shown=false}}draw()}
+ function draw(){const v=document.getElementById('v-flervalg');if(!v)return;const sel=v.querySelector('#fvT');
+  if(sel&&!sel.querySelector('option[value="mix"]')){const o=document.createElement('option');o.value='mix';o.textContent='Kombiner temaer …';const after=sel.querySelector('option[value="d10"]');after?after.after(o):sel.prepend(o)}
+  const mixOn=FV.t==='mix'||shown;if(sel&&mixOn)sel.value='mix';
+  let bx=v.querySelector('#fvMix');if(!mixOn){if(bx)bx.remove();return}
+  const m=getMix();const html=`<div class="mixh"><b>Kombiner temaer</b><small class="muted">${m.length} valgt · spørsmålene kommer fra alle temaene du huker av</small></div><div class="mixc">${TK.map(k=>`<label class="mixk${m.includes(k)?' on':''}"><input type="checkbox" class="mixChk" value="${k}"${m.includes(k)?' checked':''}><span>${esc(SHORT[k]||TOP[k].n)}</span></label>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn ghost" data-act="mixAll">Alle</button><button class="btn ghost" data-act="mixWeak">Mine 3 svakeste</button></div>`;
+  if(!bx){const h=v.querySelector('.row');(h||v).insertAdjacentHTML(h?'afterend':'afterbegin',`<div class="box mixbox" id="fvMix"></div>`);bx=v.querySelector('#fvMix')}bx.innerHTML=html}
+ const save=()=>{const s=P.S;if(s){s.fvMix=FV.mix.slice();F.saveS()}};
+ const o=R.flervalg;R.flervalg=()=>{if(o)o();try{draw()}catch(e){console.error(e)}};
+ document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='fvT'&&t.value==='mix'){apply();return}
+  if(t.classList&&t.classList.contains('mixChk')){const m=getMix().filter(k=>k!==t.value);if(t.checked)m.push(t.value);if(!m.length){t.checked=true;F.toast('Velg minst ett tema.');return}FV.mix=TK.filter(k=>m.includes(k));save();apply()}});
+ P.ACT.mixAll=()=>{FV.mix=TK.slice();save();apply()};
+ P.ACT.mixWeak=()=>{const s=P.S||{},tp=s.tp||{};FV.mix=TK.map(k=>{const o=tp[k]||{n:0,ok:0};return{k,a:o.n?o.ok/o.n:.5}}).sort((a,b)=>a.a-b.a).slice(0,3).map(x=>x.k);save();apply()};
+})();
+
+/* ===== Gud modus (bare admin): riktig svar er grønt før man trykker ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const F=P.fn;
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ let on=false;try{on=localStorage.getItem('pm-god')==='1'}catch(e){}
+ const active=()=>on&&isAdm();
+ const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9æøåäöüé]/g,'');
+ let MAP=null,mapN=0,QNOMAP=null,qnoLoading=false;
+ const qkey=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,48);
+ function buildMap(){const M=new Map(),K=new Map();P.MCQ.forEach(q=>{if(!q||!q.q)return;M.set(norm(q.q),q);K.set(qkey(q.q),q)});
+  if(QNOMAP)Object.entries(QNOMAP).forEach(([k,v])=>{const q=K.get(k);if(q&&Array.isArray(v)&&v[0])M.set(norm(v[0]),q)});MAP=M;mapN=P.MCQ.length+(QNOMAP?1e6:0)}
+ async function loadQNO(){if(QNOMAP||qnoLoading)return;qnoLoading=true;try{const txt=await (await fetch('game3.js')).text();const o={};
+   const a=txt.indexOf('const QNO=');if(a>=0){const b=txt.indexOf('};const qkey',a);if(b>0)try{Object.assign(o,JSON.parse(txt.slice(a+10,b+1)))}catch(e){}}
+   let i=0;while((i=txt.indexOf('Object.assign(QNO,',i))>=0){const j=txt.indexOf('});',i);if(j<0)break;try{Object.assign(o,JSON.parse(txt.slice(i+18,j+1)))}catch(e){}i=j}
+   QNOMAP=o;MAP=null;mark()}catch(e){}qnoLoading=false}
+ function byText(el){if(!MAP||mapN!==P.MCQ.length+(QNOMAP?1e6:0))buildMap();let n=el;for(let d=0;n&&d<7;d++,n=n.parentElement){for(const c of n.querySelectorAll('.qq,.q,.pqq,p,h3,b,div')){if(c.children.length>3)continue;const q=MAP.get(norm(c.textContent));if(q)return q}}return null}
+ function qFor(btn){const act=btn.dataset.act,S=P.S||{};
+  if(act==='fvPick'&&P.FV.q)return P.FV.q;
+  if(act==='drPick'&&S.drill&&S.drill.qs)return F.byId(S.drill.qs[S.drill.i]);
+  if(act==='hoPick'&&S.hosp&&S.hosp.cur)return F.byId(S.hosp.cur);
+  return byText(btn)}
+ const SEL='button[data-o][data-act$="Pick"],button[data-pq]';
+ function mark(){const btns=[...document.querySelectorAll(SEL)];
+  if(!active()){btns.forEach(b=>b.classList.remove('godok'));document.querySelectorAll('.godok').forEach(b=>b.classList.remove('godok'));return}
+  if(!QNOMAP)loadQNO();
+  const groups=new Map();btns.forEach(b=>{const g=b.parentElement;if(!groups.has(g))groups.set(g,[]);groups.get(g).push(b)});
+  groups.forEach(bs=>{const q=qFor(bs[0]);bs.forEach(b=>{const v=b.dataset.o!=null?b.dataset.o:b.dataset.pq;const ok=!!q&&q.o.length===bs.length&&+v===q.a;b.classList.toggle('godok',ok)})})}
+ function btn(){let b=document.getElementById('godBtn');if(!isAdm()){if(b)b.remove();return}
+  if(!b){const snd=document.getElementById('snd');b=document.createElement('button');b.id='godBtn';b.type='button';b.className='snd godbtn';if(snd)snd.after(b);else(document.querySelector('.count')||document.body).appendChild(b);
+   b.addEventListener('click',()=>{on=!on;try{localStorage.setItem('pm-god',on?'1':'0')}catch(e){}btn();mark();F.toast(on?'⚡ Gud modus er på: riktig svar er grønt.':'Gud modus er av.')})}
+  b.textContent=on?'⚡ Gud modus: på':'⚡ Gud modus: av';b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ let q=0;const sched=()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{mark()}catch(e){}})};
+ new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});
+ setInterval(btn,3000);setTimeout(btn,1500);
+})();
+
+/* ===== Toppliste: riktige svar vektet med treffsikkerhet ===== */
+(function(){
+ const P=window.PMB;if(!P||!P.R.toppliste)return;const F=P.fn;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const G=()=>(window.PM&&window.PM._)||{};const num=v=>+v||0;
+ /* justert treffsikkerhet: starter på 50 % og nærmer seg ekte prosent jo flere svar du har */
+ const adj=(ok,n)=>(ok+5)/(n+10);
+ const pts=(ok,n)=>Math.round(10*ok*Math.pow(adj(ok,n),1.5));
+ let PL={},at=0,busy=false,HIDE={},ADM=[];
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ const hidden=id=>!!HIDE[id]&&ADM.includes(id);
+ async function load(){const db=P.db;if(!db||busy)return;busy=true;try{const [s,h,a,g]=await Promise.all([db.collection('profiles').get(),db.collection('lbhide').get().catch(()=>null),db.doc('config/admins').get().catch(()=>null),db.doc('global/admins').get().catch(()=>null)]);const o={};s.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;const hh={};if(h)h.docs.forEach(d=>{if((d.data()||{}).hide)hh[d.id]=1});HIDE=hh;const ad=[];[a,g].forEach(x=>{if(x&&x.exists){const d=x.data()||{};if(Array.isArray(d.uids))ad.push(...d.uids);if(typeof d.owner==='string')ad.push(d.owner)}});ADM=ad;at=Date.now()}catch(e){}busy=false;if(P.cur==='toppliste')draw();try{window.dispatchEvent(new Event('pmtop'))}catch(e){}}
+ P.ACT.lbHide=async b=>{const db=P.db,uid=P.uid;if(!db||!uid||!isAdm())return;const h=!HIDE[uid];b.disabled=true;try{await db.doc('lbhide/'+uid).set({hide:h?1:0,at:Date.now()});HIDE[uid]=h?1:0;if(!ADM.includes(uid))ADM.push(uid);F.toast(h?'Du er skjult fra topplisten.':'Du vises på topplisten igjen.')}catch(e){F.toast('Kunne ikke lagre. Prøv igjen.')}draw()};
+ function rows(){const uid=P.uid,S=P.S||{},out=[];
+  Object.keys(PL).forEach(id=>{if(id===uid||hidden(id))return;const p=PL[id]||{};out.push({id,name:String(p.name||'Trener').slice(0,16),o:p.o,k:p.k,ev:num(p.ev),xp:num(p.xp),mn:num(p.mons),an:num(p.an),aok:num(p.aok),on:Date.now()-num(p.last)<120000,shame:num(p.shame)>Date.now()})});
+  let an=0,aok=0;Object.values(S.tp||{}).forEach(v=>{an+=num(v&&v.n);aok+=num(v&&v.ok)});const me=PL[uid]||{};
+  if(!(HIDE[uid]&&isAdm()))out.push({id:uid||'me',me:1,name:String(S.name||'Deg').slice(0,16),o:S.outfit||me.o,k:me.k,ev:num(me.ev),xp:num(S.xp),mn:Array.isArray(S.mons)?S.mons.length:num(me.mons),an,aok,on:true,shame:!!(S.pen&&S.pen.shame>Date.now())});
+  out.forEach(r=>{r.acc=r.an?Math.round(100*r.aok/r.an):null;r.adj=Math.round(100*adj(r.aok,r.an));r.pts=pts(r.aok,r.an)});
+  return out.sort((a,b)=>b.pts-a.pts||b.aok-a.aok||b.xp-a.xp)}
+ function who(r,px){const g=G();let t='',s='';try{t=g.trainer?g.trainer(px,r.o):''}catch(e){}try{const k=g.SP&&g.SP[r.k]?r.k:'k9';s=g.sprite?g.sprite(k,r.ev,px):''}catch(e){}return t+`<span class="spr">${s}</span>`}
+ const ex=[[1,1],[80,100],[300,400],[200,210],[500,1000]];
+ function draw(){const v=document.getElementById('v-toppliste');if(!v)return;const rs=rows(),me=rs.findIndex(r=>r.me),uid=P.uid,meHid=isAdm()&&!!HIDE[uid];
+  const pod=rs.slice(0,3).map((r,i)=>`<div class="box p${i+1}"><span class="md">${i+1}</span><span class="who">${who(r,2)}</span><b>${esc(r.name)}</b><span>${r.pts} poeng</span><span class="muted"${i===0?' style="color:#3b2f00"':''}>${r.aok} av ${r.an} riktige · ${r.acc==null?'–':r.acc+' %'}</span></div>`).join('');
+  v.innerHTML=`<div class="row" style="justify-content:space-between"><h2>Toppliste</h2><span class="row">${isAdm()?`<button class="btn${meHid?'':' ghost'}" data-act="lbHide">${meHid?'Vis meg på topplisten':'Skjul meg fra topplisten'}</button>`:''}<span class="chip">${meHid?'Du er skjult':`Du er nr. ${me+1} av ${rs.length}`}</span></span></div>${meHid?'<p class="box pink" style="margin:8px 0">Du er skjult fra topplisten. De andre ser deg ikke her, og du tar ikke plass fra noen.</p>':''}
+  <p class="muted">Rangert etter hvor mye du kan av stoffet: antall riktige svar, vektet med hvor stor andel du har riktig. Mange riktige teller mest, men gjetting trekker ned.${at?'':' Henter de andre trenerne …'}</p>
+  ${rs.length>1?`<div class="lbpod">${pod}</div>`:''}
+  <div class="box scroll"><table class="lbt"><thead><tr><th class="rk">#</th><th>Trener</th><th class="n">Riktige</th><th class="n">% riktige</th><th class="n hm">Nivå</th><th class="n hm">Monstre</th><th class="n">Poeng</th></tr></thead><tbody>
+  ${rs.map((r,i)=>`<tr class="${r.me?'me':''}"><td class="rk">${i+1}</td><td><span class="who">${who(r,2)}<span class="nm">${esc(r.name)}${r.me?' (deg)':''}${r.shame?' <span title="Klovnestempel fra admin-øving">🤡</span>':''}</span>${r.on&&!r.me?'<span class="dot" title="Pålogget"></span>':''}</span></td><td class="n"><b>${r.aok}</b><br><small class="muted">av ${r.an}</small></td><td class="n">${r.acc==null?'–':r.acc+' %'}</td><td class="n hm">${F.lvl(r.xp)+1}</td><td class="n hm">${r.mn}</td><td class="n pts" title="${r.aok} riktige × justert treffsikkerhet ${r.adj} %">${r.pts}</td></tr>`).join('')}</tbody></table></div>
+  <div class="box gbw" style="margin-top:16px"><h3>Slik regnes poengene</h3><p style="margin:0">Poeng = <b>riktige svar</b> × <b>justert treffsikkerhet</b>. Den justerte treffsikkerheten starter på 50 % og nærmer seg din ekte prosent jo flere spørsmål du har svart på, så noen få heldige svar ikke gir høy plassering. Nivå, XP og monstre teller ikke.</p>
+  <table style="margin-top:10px"><thead><tr><th>Eksempel</th><th class="n">Prosent</th><th class="n">Poeng</th></tr></thead><tbody>${ex.map(([o,n])=>`<tr><td>${o} riktige av ${n}</td><td class="n">${Math.round(100*o/n)} %</td><td class="n"><b>${pts(o,n)}</b></td></tr>`).join('')}</tbody></table>
+  <p class="muted" style="margin:8px 0 0">1 av 1 gir nesten ingenting, mens 80 av 100 gir mye. Den som har mange riktige ligger foran, men en som gjetter seg til 50 % kommer ikke forbi en som har 75 % på færre svar uten å ha mange flere riktige.</p></div>`}
+ P.R.toppliste=()=>{draw();if(Date.now()-at>15000)load()};
+ window.PMTOP={top:()=>{const r=rows();return at&&r.length?r[0]:null},rows:()=>at?rows():[],load,get at(){return at}};
+ setInterval(()=>{if(P.cur==='toppliste'&&document.visibilityState==='visible')load()},20000);
+})();
+
+/* ===== Sems Matcha Garden (tidligere Kontrolldalen) med Mesterligaen inni, Gym og Planhuset flyttet til Planskogen ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG)return;const REG=G.REG,F=P.fn,R=P.R;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const NAME='Sems Matcha Garden',COIN=100;
+ if(REG.dal){REG.dal.n=NAME;REG.dal.pal={g:'#a9d98c',g2:'#93c975'};delete REG.dal.gym;
+  REG.dal.map=['tttttttttttttttt','t888.,.MMM.,.99t','t888...MMM...99t','t,..,..MMM.,.99t','t..,.,..p.,.,..t','<ppppppppppppppt','t,.ww,..p..,ww.t','t..www.,p,.www,t','t,.,.,..,..,.,.t','tttttttttttttttt']}
+ if(REG.skog){REG.skog.gym=REG.skog.gym||'net1';
+  REG.skog.map=['tttttttttttttttt','t111.tt..222..tt','t111.tt..222...t','t....tt.....GGtt','t..KK....tttGG.t','t..KKpppppppppp>','t.......tt...NNt','t.777...tt.wwNNt','t.777......ww..t','tttttttttttttttt']}
+
+ /* pynt på kartet: kirsebærtrær, lykter, liljer, torii og skilt */
+ function deco(){const T=32,m=REG.dal.map;let s='';const at=(x,y)=>(m[y]||'')[x];
+  for(let y=0;y<10;y++)for(let x=0;x<16;x++){const c=at(x,y),X=x*T,Y=y*T;
+   if(c==='t'&&(x+y)%2===0)s+=`<circle cx="${X+10}" cy="${Y+9}" r="5" fill="#ffc6dd"/><circle cx="${X+21}" cy="${Y+8}" r="6" fill="#ffb3d1"/><circle cx="${X+16}" cy="${Y+15}" r="5" fill="#ffd9e8"/><circle cx="${X+14}" cy="${Y+6}" r="1.6" fill="#fff"/><circle cx="${X+22}" cy="${Y+13}" r="1.4" fill="#fff"/>`;
+   if(c==='w'){s+=`<ellipse cx="${X+11}" cy="${Y+20}" rx="6" ry="3.5" fill="#5fae4a" stroke="#2f6b25" stroke-width="1"/><circle cx="${X+21}" cy="${Y+11}" r="2.6" fill="#ffd1e3"/><circle cx="${X+21}" cy="${Y+11}" r="1" fill="#ffd23f"/>`}
+   if(c===','&&(x*3+y)%4===0)s+=`<g transform="translate(${X+20},${Y+8})"><rect x="-4" y="14" width="8" height="3" fill="#8f8a7a"/><rect x="-1.5" y="6" width="3" height="8" fill="#a8a291"/><rect x="-6" y="3" width="12" height="3" fill="#8f8a7a"/><rect x="-4" y="-2" width="8" height="5" fill="#ffe7a3" stroke="#6b6555" stroke-width="1"/><path d="M-7 -2L0 -7L7 -2Z" fill="#6b6555"/></g>`}
+  /* petals */
+  for(let i=0;i<26;i++){const x=(i*97)%500+6,y=(i*61)%300+10;s+=`<ellipse class="petal" style="animation-delay:${(i%9)*.7}s" cx="${x}" cy="${y}" rx="2.2" ry="1.3" fill="#ffc0d9" transform="rotate(${i*37} ${x} ${y})"/>`}
+  /* torii ved inngangen */
+  s+=`<g transform="translate(40,118)"><rect x="4" y="10" width="5" height="46" fill="#d8361b" stroke="#1d1b33" stroke-width="1.5"/><rect x="47" y="10" width="5" height="46" fill="#d8361b" stroke="#1d1b33" stroke-width="1.5"/><path d="M-6 2Q28 -6 62 2L60 8L-4 8Z" fill="#1d1b33"/><rect x="0" y="14" width="56" height="4" fill="#d8361b" stroke="#1d1b33" stroke-width="1"/><rect x="24" y="8" width="8" height="8" fill="#1d1b33"/></g>`;
+  /* bro over dammene */
+  s+=`<g transform="translate(96,211)"><path d="M0 18Q16 4 32 18" fill="none" stroke="#b5651d" stroke-width="5"/><path d="M0 18Q16 4 32 18" fill="none" stroke="#1d1b33" stroke-width="1" transform="translate(0,-3)"/></g>`;
+  /* matcha-skilt ved huset */
+  s+=`<g transform="translate(310,38)"><rect x="0" y="0" width="54" height="22" rx="4" fill="#4c7a2b" stroke="#1d1b33" stroke-width="2"/><text x="27" y="15" text-anchor="middle" style="font:7px 'Press Start 2P',monospace;fill:#f3ffe4">MATCHA</text><rect x="25" y="22" width="4" height="10" fill="#7a4e2a"/></g>`;
+  return`<g id="mgDeco" pointer-events="none">${s}</g>`}
+ function decorate(){const P_=P.S||{};if((P_.reg||'start')!=='dal')return;const svg=document.querySelector('#v-kart svg.mp');if(!svg||svg.querySelector('#mgDeco'))return;
+  const oth=svg.querySelector('#others');const tmp=document.createElementNS('http://www.w3.org/2000/svg','g');tmp.innerHTML=deco();const g=tmp.firstChild;oth?svg.insertBefore(g,oth):svg.appendChild(g);
+  svg.querySelectorAll('g.bld[data-b="M"] text.m-lb').forEach(t=>t.textContent='Matcha · Mesterliga')}
+ {const o=R.kart;R.kart=()=>{o&&o();try{decorate()}catch(e){console.error(e)}}}
+ new MutationObserver(()=>{if(P.cur==='kart')try{decorate()}catch(e){}}).observe(document.getElementById('v-kart')||document.body,{childList:true,subtree:false});
+
+ /* ---- tehuset inne i Mesterligaen ---- */
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const GAP=4000,BATCH=3,REST=30*60000;
+ const LSK='pm-matcha-lock';const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LSK)||'{}')||{}}catch(e){return{}}};const lsPut=m=>{try{localStorage.setItem(LSK,JSON.stringify({b:m.b,rest:m.rest||0,sorry:m.sorry||0,next:m.next||0}))}catch(e){}};
+ const MS=()=>{const s=P.S;s.matcha=s.matcha&&typeof s.matcha==='object'?s.matcha:{n:0,d:'',t:0};if(typeof s.matcha.b!=='number')s.matcha.b=0;{const L=lsGet(),m=s.matcha;if(+L.rest>Date.now()&&+L.rest>(+m.rest||0)){m.rest=+L.rest;m.b=Math.max(m.b,+L.b||0)}else if(!m.rest&&!(+L.rest>0)&&(+L.b||0)>m.b)m.b=+L.b;if(L.sorry&&!m.sorry)m.sorry=1}if(typeof s.matcha.c!=='number')s.matcha.c=s.matcha.n*5;if(s.matcha.b>BATCH)s.matcha.b=BATCH;if(s.matcha.d!==today()){s.matcha.d=today();s.matcha.t=0}return s.matcha};
+ const LINES=['Mmm, perfekt skummet. Sem nikker fornøyd.','Grønn energi! Nå husker du EVA-formlene bedre.','Ceremonial grade. Sem skjenker en til.','Rolig sinn, skarpt hode. Klar for Mesterligaen.','Det smaker gress, ro og eksamensform.','Sem: «En kopp til? Det er gratis for mestere.»'];
+ const scene=()=>`<svg class="mgscene" viewBox="0 0 640 220" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Sems Matcha Garden: tehus med kirsebærtrær, lykter og en matchaskål">
+  <defs><linearGradient id="mgSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3ec"/><stop offset="1" stop-color="#fff7e6"/></linearGradient><linearGradient id="mgTea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6e07a"/><stop offset="1" stop-color="#6ea83a"/></linearGradient></defs>
+  <rect width="640" height="220" fill="url(#mgSky)"/>
+  <circle cx="520" cy="56" r="28" fill="#fff0c2"/>
+  <path d="M0 150L90 92L160 130L250 70L350 140L430 96L520 136L640 88V220H0Z" fill="#cfe8c0"/><path d="M0 170L120 128L220 160L330 120L450 166L560 132L640 150V220H0Z" fill="#a9d98c"/>
+  <rect y="182" width="640" height="38" fill="#8cc46c"/>
+  <g transform="translate(70,40)"><rect x="34" y="40" width="10" height="110" fill="#7a4e2a"/><path d="M39 70Q10 50 0 60M39 60Q70 40 86 52" stroke="#7a4e2a" stroke-width="5" fill="none"/>${[[0,30,26],[30,14,30],[64,28,26],[16,52,20],[56,58,20],[40,36,22]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffb7d2"/><circle cx="${x-6}" cy="${y-7}" r="${r/3}" fill="#ffd9e8"/>`).join('')}</g>
+  <g transform="translate(250,60)"><path d="M-30 30Q70 0 170 30L160 42L-20 42Z" fill="#2c3a1f"/><rect x="-6" y="42" width="152" height="10" fill="#c9a26a"/><rect x="0" y="52" width="140" height="70" fill="#f4ead2" stroke="#2c3a1f" stroke-width="3"/>${[0,1,2,3].map(i=>`<rect x="${10+i*33}" y="60" width="24" height="44" fill="#fffaf0" stroke="#c9a26a" stroke-width="2"/><line x1="${22+i*33}" y1="60" x2="${22+i*33}" y2="104" stroke="#c9a26a" stroke-width="1.5"/>`).join('')}<rect x="52" y="-4" width="36" height="16" rx="3" fill="#4c7a2b"/><text x="70" y="7" text-anchor="middle" style="font:7px 'Press Start 2P',monospace;fill:#f3ffe4">茶 SEM</text></g>
+  ${[[214,120],[430,120]].map(([x,y])=>`<g transform="translate(${x},${y})"><rect x="-10" y="52" width="20" height="8" fill="#8f8a7a"/><rect x="-3" y="30" width="6" height="22" fill="#a8a291"/><rect x="-13" y="24" width="26" height="6" fill="#8f8a7a"/><rect x="-9" y="10" width="18" height="14" fill="#ffe7a3" stroke="#6b6555" stroke-width="2"/><path d="M-15 10L0 0L15 10Z" fill="#6b6555"/><circle cx="0" cy="17" r="12" fill="#fff3b0" opacity=".35"/></g>`).join('')}
+  <g transform="translate(520,150)"><ellipse cx="0" cy="36" rx="70" ry="12" fill="#6b4a2a"/><rect x="-62" y="22" width="124" height="14" rx="4" fill="#8a5a2b"/><path d="M-26 0Q0 34 26 0Z" fill="#3f6b2a" stroke="#1d1b33" stroke-width="2"/><ellipse cx="0" cy="0" rx="26" ry="6" fill="url(#mgTea)" stroke="#1d1b33" stroke-width="2"/><ellipse cx="-4" cy="-1" rx="10" ry="2" fill="#e6f7c8" opacity=".8"/>
+   <g class="mgsteam"><path d="M-8 -10q-6 -10 0 -20t0 -20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/><path d="M8 -12q-6 -10 0 -20t0 -20" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/></g>
+   <g transform="translate(40,8)"><path d="M0 14L4 -16L8 14Z" fill="#c9a26a" stroke="#1d1b33" stroke-width="1.5"/>${[0,1,2,3,4].map(i=>`<line x1="${1+i*1.5}" y1="14" x2="${1+i*1.5}" y2="22" stroke="#c9a26a" stroke-width="1"/>`).join('')}</g></g>
+  ${[...Array(18)].map((_,i)=>`<ellipse class="petal" style="animation-delay:${(i%7)*.8}s" cx="${(i*71)%620+10}" cy="${(i*37)%160+10}" rx="3" ry="1.8" fill="#ffc0d9"/>`).join('')}
+ </svg>`;
+ function box(){const m=MS();return`<div class="box gbw mgbox" id="mgBox">${scene()}<div class="mgbody"><div><span class="chip">${esc(NAME)}</span><h3 style="margin:10px 0 6px">Velkommen inn i tehuset</h3><p style="margin:0">Sems Mesterliga holder til her inne i hagen. Sett deg ned og drikk matcha før kampen. Sem skjenker <b>${BATCH} kopper</b>, og hver kopp gir <b>${COIN} mynter</b>. Så må du hvile i 30 minutter før du får mer.</p><p class="mgline" id="mgLine" aria-live="polite"></p></div>
+  <div class="mgside"><button class="btn em mgdrink" id="mgBtn" data-act="matchaDrink">🍵 Drikk matcha · +${COIN} mynter</button><button class="btn mgmore" id="mgMore" data-act="matchaMore" hidden>🍵 Drikk en kopp til</button><div class="mgcups" id="mgCups" aria-label="Kopper før pause"></div><p class="muted" style="margin:0;font-size:13px">Etter ${BATCH} kopper må du hvile i 30 minutter.</p><div class="mgstats"><div><b id="mgT">${m.t}</b><small>kopper i dag</small></div><div><b id="mgN">${m.n}</b><small>kopper totalt</small></div><div><b id="mgC">${m.c}</b><small>mynter fra matcha</small></div></div></div></div></div>`}
+ R.sem&&(()=>{const o=R.sem;R.sem=()=>{o();try{const v=document.getElementById('v-sem');if(!v||v.querySelector('.semarena')||v.querySelector('#mgBox'))return;v.insertAdjacentHTML('afterbegin',`<h2 class="mgh">${esc(NAME)} · Sems Mesterliga</h2>`+box());tick()}catch(e){console.error(e)}}})();
+ let li=0;
+ function tick(){const b=document.getElementById('mgBtn');if(!b)return;const m=MS(),now=Date.now(),cups=document.getElementById('mgCups');
+  if(m.rest&&now>=m.rest){m.rest=0;m.b=0;lsPut(m);F.saveS()}
+  if(cups)cups.innerHTML=[...Array(BATCH)].map((_,i)=>`<i class="${i<m.b?'on':''}"></i>`).join('')+`<small>${m.rest?'Pause':m.b+' av '+BATCH+' før pause'}</small>`;
+  if(m.sorry&&!m.rest){b.disabled=true;b.classList.add('rest');b.textContent='😠 Sem husker deg · be om unnskyldning først'}
+  else if(m.rest){const l=Math.ceil((m.rest-now)/1000);b.disabled=true;b.classList.add('rest');b.textContent=`🍃 Pause · ${Math.floor(l/60)}:${String(l%60).padStart(2,'0')} igjen`}
+  else if(m.next&&now<m.next){b.disabled=true;b.textContent=`🍵 Skjenker … ${Math.ceil((m.next-now)/1000)} s`}
+  else{b.disabled=false;b.classList.remove('rest');b.textContent=`🍵 Drikk matcha · +${COIN} mynter`}if(m.rest||m.sorry)b.classList.add('rest');else b.classList.remove('rest');const mo=document.getElementById('mgMore');if(mo)mo.hidden=!m.rest}
+ function kickOut(){const s=P.S,m=MS();if(document.getElementById('mgKick'))return;const had=s.coins||0,fine=Math.min(500,had);s.coins=had-fine;(Array.isArray(s.mons)?s.mons:[]).forEach(x=>{x.hp=0});m.sorry=1;lsPut(m);s.reg='start';s.pos={x:12,y:5};F.saveS();try{F.hdr()}catch(e){}
+  const d=document.createElement('div');d.className='dlg on';d.id='mgKick';d.innerHTML=`<div class="box gbw mgkick" role="alertdialog" aria-labelledby="mgKT"><p class="admtag">Sems Matcha Garden</p><h3 id="mgKT">Sem setter tekoppen hardt ned.</h3><p>«Jeg skjenket deg tre kopper med glede, og ba deg bare om å hvile en stund. Du har tråkket på gjestfriheten min. Nå må du forlate hagen min.»</p><div class="box pink" style="margin:10px 0"><b>${fine?`Sem tar ${fine} mynter`:'Du har ingen mynter Sem kan ta'}</b> for uhøfligheten, og monstrene dine besvimer av skrekk. Ingen er borte, men de må til Sykehuset før de kan kjempe igjen.</div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="mgKickOk">Gå ut</button><button class="btn em" data-act="mgKickHosp">Til Sykehuset</button></div></div>`;document.body.appendChild(d);d.querySelector('[data-act="mgKickHosp"]').focus()}
+ let sneaking=false;
+ P.ACT.matchaMore=b=>{const m=MS();if(!(m.rest&&Date.now()<m.rest)||sneaking)return;sneaking=true;if(b)b.disabled=true;
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('mgLine','Sem skjenker en kopp til og ser stille på deg mens du drikker …');
+  const cups=document.getElementById('mgCups');if(cups)cups.insertAdjacentHTML('afterbegin','<i class="on"></i>');
+  const box=document.getElementById('mgBox');if(box){box.classList.remove('sip');void box.offsetWidth;box.classList.add('sip')}
+  setTimeout(()=>{sneaking=false;if(b)b.disabled=false;kickOut()},1800)};
+ P.ACT.mgKickOk=()=>{const d=document.getElementById('mgKick');if(d)d.remove();F.go('kart');window.scrollTo(0,0)};
+ P.ACT.mgKickHosp=()=>{const d=document.getElementById('mgKick');if(d)d.remove();F.go('sykehus');window.scrollTo(0,0)};
+ setInterval(()=>{if(P.cur==='sem')tick()},500);
+ P.ACT.matchaDrink=b=>{const s=P.S;if(!s)return;if(P.db&&!P.ready){F.toast('Vent litt, henter fremgangen din …');return}const m=MS(),now=Date.now();if(m.rest&&now<m.rest){kickOut();return}if(m.sorry){F.toast('Sem: «Jeg husker deg. Be om unnskyldning først.»');tick();return}if(m.next&&now<m.next){tick();return}m.n++;m.t++;m.b++;m.c+=COIN;m.next=now+GAP;if(m.b>=BATCH){m.rest=now+REST;m.next=0;setTimeout(()=>F.toast(`Du har drukket ${BATCH} kopper. Sem sier: «Nå holder det. Kom tilbake om 30 minutter.»`),400)}s.coins=(s.coins||0)+COIN;lsPut(m);F.saveS();try{F.hdr()}catch(e){}
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v};set('mgT',m.t);set('mgN',m.n);set('mgC',m.c);set('mgLine',LINES[li++%LINES.length]);
+  const c=document.getElementById('coins');if(c)c.textContent=s.coins+' mynter';
+  const box=document.getElementById('mgBox');if(box){box.classList.remove('sip');void box.offsetWidth;box.classList.add('sip')}tick();
+  const f=document.createElement('span');f.className='mgplus';f.textContent='+'+COIN;const r=b.getBoundingClientRect();f.style.left=(r.left+r.width/2)+'px';f.style.top=(r.top+window.scrollY-6)+'px';document.body.appendChild(f);setTimeout(()=>f.remove(),900)};
+})();
+
+/* ===== Be Sem om unnskyldning: matchaboks, 5 spørsmål, sjeldent matchamonster eller tapt monster ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.SP)return;const F=P.fn,R=P.R,SP=G.SP;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const K='mt',PRICE=100,NQ=30,LV=50,ASK=20,PHI=26;
+ if(!SP[K])SP[K]={n:['Sems matcha drage','Sems matcha drage','Sems matcha drage'],ty:'Te-drage',tc:'#3f7a2a',mv:'Teseremoni-storm',c:['#7cc35a','#2f6b25','#e3f7cf'],lr:'Det sterkeste monsteret i spillet. Det finnes ikke i gresset og kan ikke kjøpes. Bare den som ber Sem om unnskyldning og svarer riktig på alle 30 spørsmålene hans, får det.'};
+ const MS=()=>{const s=P.S||{};s.matcha=s.matcha&&typeof s.matcha==='object'?s.matcha:{n:0,d:'',t:0,b:0};return s.matcha};
+ const mons=()=>{const s=P.S;if(!Array.isArray(s.mons))s.mons=[];return s.mons};
+ const nm=m=>{const sp=SP[m.k]||{};return(sp.n&&sp.n[Math.max(0,Math.min(2,m.ev|0))])||'monsteret'};
+ const spr=(k,ev,px)=>{if(k===K&&window.PMDRAGON)return window.PMDRAGON(1.15*px*(18+Math.max(0,Math.min(2,ev|0))*4)/26);try{return G.sprite(k,ev,px)}catch(e){return''}};
+ function pickQs(){const s=P.S,tp=s.tp||{},sq=s.q||{},TOP=P.TOP;
+  const weak=Object.keys(TOP).map(k=>{const o=tp[k]||{n:0,ok:0};return{k,a:o.n>=3?o.ok/o.n:.5}}).sort((a,b)=>a.a-b.a).slice(0,3).map(x=>x.k);
+  const pool=P.MCQ.filter(q=>weak.includes(q.t)&&Array.isArray(q.o)&&q.o.length>=2);const miss=pool.filter(q=>sq[q.id]&&sq[q.id].l===0).sort(()=>Math.random()-.5);
+  const out=miss.slice(0,3);pool.slice().sort(()=>Math.random()-.5).forEach(q=>{if(out.length<NQ&&!out.includes(q))out.push(q)});return out.map(q=>q.id)}
+ function modal(html){let d=document.getElementById('apoDlg');if(!d){d=document.createElement('div');d.className='dlg on';d.id='apoDlg';document.body.appendChild(d)}d.innerHTML=`<div class="box gbw apobox" role="dialog" aria-modal="true">${html}</div>`;const f=d.querySelector('.btn.em,.opt');f&&f.focus()}
+ const close=()=>{const d=document.getElementById('apoDlg');if(d)d.remove()};
+ const stealable=()=>mons().filter(m=>m&&!m.s&&m.from!=='start');
+ function warn(){const s=P.S,c=s.coins||0,st=stealable().length;
+  modal(`<p class="admtag">Be Sem om unnskyldning</p><h3>Er du sikker?</h3><p>Du bøyer deg for Sem og gir ham en boks med fin matcha. Den koster <b>${PRICE} mynter</b>, og dem får du ikke tilbake.</p>
+  <p>Sem stiller deg <b>${NQ} spørsmål</b> fra temaene du er svakest på.</p>
+  <div class="apoodds"><div class="okbox"><b>Alle ${NQ} riktige</b><span>Sem tilgir deg og gir deg <b>${esc(SP[K].n[2])}</b>, den sterkeste dragen i spillet, på nivå ${LV}.</span><span class="spr">${spr(K,2,4)}</span></div>
+  <div class="nobox"><b>Bare ett feil svar</b><span>Sem stjeler <b>et tilfeldig monster</b> fra hele samlingen din, både laget og lageret, også legendariske og sjeldne monstre. Bare startmonsteret ditt er trygt.${st?` Du har ${st} monster${st===1?'':'e'} han kan ta.`:' Akkurat nå har du ingen andre monstre han kan ta.'}</span></div></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" data-act="apoCancel">Avbryt</button><button class="btn em" data-act="apoPay"${c<PRICE?' disabled':''}>${c<PRICE?`Du trenger ${PRICE} mynter`:`Betal ${PRICE} mynter og be om unnskyldning`}</button></div>`)}
+ function ask(){const A=MS().apo;if(!A)return;if(A.i===ASK&&!A.asked){interrogate();return}if(A.i===PHI&&!A.philo){philo();return}const q=F.byId(A.qs[A.i]);if(!q){A.i++;if(A.i>=A.qs.length)win();else ask();return}if(!A.ord||A.ord.length!==q.o.length)A.ord=[...q.o.keys()].sort(()=>Math.random()-.5);
+  modal(`<p class="admtag">Sems prøve · spørsmål ${A.i+1} av ${A.qs.length}</p><div class="apodots">${A.qs.map((_,i)=>`<i class="${i<A.i?'on':''}"></i>`).join('')}</div><span class="chip">${esc(P.TOP[q.t]?P.TOP[q.t].n:'')}</span><p class="qq" style="font-weight:700">${esc(q.q)}</p><div class="opts">${A.ord.map((oi,i)=>`<button class="opt" data-act="apoPick" data-o="${oi}"><kbd>${i+1}</kbd><span>${esc(q.o[oi])}</span></button>`).join('')}</div><p class="muted" style="margin:10px 0 0">Sem ser på deg uten å blunke. Alle ${NQ} må være riktige. Ett feil svar, og han tar et monster.</p>`)}
+ function interrogate(){const A=MS().apo;modal(`<p class="admtag">Sems prøve · ${A.i} av ${A.qs.length}</p><h3>Sem setter ned tekoppen.</h3><div class="apowin"><span class="spr">${spr(K,2,4)}</span></div><p>«${A.i} riktige på rad. Det er … imponerende. Kanskje litt for imponerende.»</p><div class="box pink" style="margin:10px 0"><b>«Se meg i øynene. Jukser du?»</b></div><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="apoCheatYes">Ja, jeg jukser</button><button class="btn em" data-act="apoCheatNo">Nei, jeg kan dette</button></div>`)}
+ /* spørsmål 27: Sem blir filosofisk, og drikker en kopp matcha */
+ function philo(){const A=MS().apo;modal(`<p class="admtag">Sems prøve · spørsmål ${A.i+1} av ${A.qs.length}</p><h3>«Wow. Veldig imponerende.»</h3><div class="apowin"><span class="spr">${spr(K,2,4)}</span></div><p>Sem lener seg frem og ser deg rett inn i øynene.</p><div class="box pink" style="margin:10px 0"><b>«Har du lest fordi du vil ha dragen? Eller er dragen din fordi du er den som har lest?»</b></div><div class="apochoice"><button class="btn" data-act="apoPhi" data-v="1">«Jeg leser fordi jeg vil ha dragen.»</button><button class="btn" data-act="apoPhi" data-v="2">«Dragen er min fordi jeg er den som leser.»</button></div>`)}
+ function semSip(v){let ang='';try{ang=G.angel?G.angel(4):''}catch(e){}
+  modal(`<p class="admtag">Sems prøve</p><div class="semsip" aria-hidden="true"><div class="ssfig">${ang}</div><svg class="sscup" viewBox="0 0 40 30" width="80" height="60"><path d="M4 8h32l-4 18H8z" fill="#3f6b2a" stroke="#1d1b33" stroke-width="2"/><ellipse cx="20" cy="8" rx="16" ry="3.5" fill="#9fe07a" stroke="#1d1b33" stroke-width="2"/><ellipse cx="16" cy="7.6" rx="6" ry="1.2" fill="#e6f7c8"/></svg><svg class="sssteam" viewBox="0 0 40 40" width="70" height="70"><path d="M14 36q-6-8 0-16t0-16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M26 36q-6-8 0-16t0-16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div class="ssahh">Ahh …</div></div><p class="sstext">Sem tar en lang slurk matcha og smiler for seg selv.</p><p class="sstext2"><b>«${v==='1'?'Ærlig. Det liker jeg. Fortsett.':'Et svar verdig en mester. Fortsett.'}»</b></p><div class="row" style="justify-content:flex-end"><button class="btn em" data-act="apoGoOn" id="ssGo" disabled>Fortsett</button></div>`);
+  setTimeout(()=>{const b=document.getElementById('ssGo');if(b){b.disabled=false;b.focus()}},2600)}
+ P.ACT.apoPhi=b=>{const A=MS().apo;if(!A)return;A.philo=b.dataset.v||'1';F.saveS();semSip(A.philo)};
+ const isLeg=m=>{const sp=SP[m.k]||{};return m.k===K||!!sp.leg};
+ function confess(){const s=P.S,m=MS();m.apo=null;const pool=stealable();const legs=pool.filter(isLeg),src=legs.length?legs:pool;const best=src.slice().sort((a,b)=>(b.lv|0)-(a.lv|0)||(b.ev|0)-(a.ev|0))[0];
+  if(best){if(best.k===K&&Array.isArray(s.mtVault))s.mtVault=s.mtVault.filter(id=>id!==best.id);s.mons=mons().filter(x=>x.id!==best.id);if(Array.isArray(s.party))s.party=s.party.filter(id=>id!==best.id);if(s.partner===best.id)s.partner=(s.mons.find(x=>x.s)||s.mons[0]||{}).id;if(s.stake===best.id)s.stake=null}F.saveS();
+  modal(`<p class="admtag">Sems Matcha Garden</p><h3>Sem reiser seg sakte.</h3><p>«Takk for ærligheten. Den koster deg likevel.»</p>${best?`<div class="apowin"><span class="spr">${spr(best.k,best.ev,5)}</span></div><div class="box pink" style="margin:10px 0">Sem tar ${legs.length?'ditt beste legendariske monster':'ditt beste monster'}, <b>${esc(nm(best))}</b> (nivå ${best.lv|0}), og forsvinner inn i tehuset med det.</div>`:`<div class="box pink" style="margin:10px 0">Du har ingenting Sem vil ha. Han tar bare matchaboksen og peker mot døren.</div>`}<p class="muted">Prøven er over. Sem er fortsatt sur på deg.</p><div class="row" style="justify-content:flex-end"><button class="btn em" data-act="apoCancel">Gå ut</button></div>`);rerender()}
+ function win(){const s=P.S,m=MS();m.apo=null;m.sorry=0;setTimeout(()=>{try{const d=(s.mons||[]).filter(x=>x.k===K).map(x=>x.id);s.mtVault=d;F.saveS()}catch(e){}},50);try{const L=JSON.parse(localStorage.getItem('pm-matcha-lock')||'{}')||{};L.sorry=0;localStorage.setItem('pm-matcha-lock',JSON.stringify(L))}catch(e){}const mon={id:'mt'+Date.now().toString(36),k:K,lv:LV,xp:0,ev:2,from:'matcha',s:0};mons().push(mon);if(Array.isArray(s.party)&&s.party.length<6)s.party.push(mon.id);s.dex=s.dex||{};s.dex[K]=s.dex[K]||{s:0,c:0};s.dex[K].s++;s.dex[K].c++;F.saveS();try{F.burst()}catch(e){}
+  modal(`<p class="admtag">Sems Matcha Garden</p><h3>Sem tar imot boksen.</h3><div class="apowin"><span class="spr bob">${spr(K,2,7)}</span></div><p>Han lukter på matchaen, nikker sakte og skyver en liten tekopp over bordet. Ut av dampen klatrer <b>${esc(SP[K].n[2])}</b> (nivå ${LV}). Den er din nå.</p><div class="box pink" style="margin:10px 0"><b>«Jeg tilgir deg. Men ikke la det skje igjen.»</b></div><details class="dghowbox" open><summary>Slik bruker du dragen</summary><ol class="dghow"><li><b>Gå til Kart</b> og trykk <b>🐉 Ri dragen</b> i boksen under kartet.</li><li><b>Fly</b> med piltastene, WASD, pilknappene eller ved å trykke på kartet. Dragen flyr over vann og fjell.</li><li><b>Matchapust:</b> trykk mellomrom, F eller knappen. Den skremmer opp monstre i gresset foran deg, og alle på kartet ser den. Treffer du en annen spiller, mister de 1 mynt.</li><li><b>✈️ Drageflukt:</b> styr dragen inn i porten med riktig svar. 10 mynter per riktig.</li><li><b>I kamp:</b> sett dragen som leder i Monstre-fanen, så kjemper den for deg på nivå 50.</li></ol></details><div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="apoDex">Se monstrene mine</button><button class="btn em" data-act="apoCancel">Takk, Sem</button></div>`);rerender()}
+ function lose(q,pick){const s=P.S,m=MS();m.apo=null;const c=stealable();let taken=null;
+  let where='';if(c.length){taken=c[Math.floor(Math.random()*c.length)];if(taken.k===K&&Array.isArray(s.mtVault))s.mtVault=s.mtVault.filter(id=>id!==taken.id);where=Array.isArray(s.party)&&s.party.includes(taken.id)?'fra laget ditt':'fra lageret ditt';s.mons=mons().filter(x=>x.id!==taken.id);if(Array.isArray(s.party))s.party=s.party.filter(id=>id!==taken.id);if(s.partner===taken.id)s.partner=(s.mons.find(x=>x.s)||s.mons[0]||{}).id;if(s.stake===taken.id)s.stake=null}F.saveS();
+  modal(`<p class="admtag">Sems Matcha Garden</p><h3>Feil.</h3><p>Riktig svar var: <b>${esc(q.o[q.a])}</b>${pick!=null?`, ikke «${esc(q.o[pick])}»`:''}.</p>${taken?`<div class="apowin"><span class="spr">${spr(taken.k,taken.ev,5)}</span></div><div class="box pink" style="margin:10px 0">Sem setter ned tekoppen. <b>«En unnskyldning uten kunnskap er bare ord.»</b> Han tar <b>${esc(nm(taken))}</b> (nivå ${taken.lv|0}) ${where} og bærer det inn i tehuset.</div>`:`<div class="box pink" style="margin:10px 0">Sem rister på hodet. <b>«En unnskyldning uten kunnskap er bare ord.»</b> Du har ingen monstre han vil ha, så han beholder bare matchaboksen.</div>`}<p class="muted">Du kan prøve igjen med en ny matchaboks.</p><div class="row" style="justify-content:flex-end"><button class="btn em" data-act="apoCancel">Gå ut</button></div>`);rerender()}
+ const rerender=()=>{try{if(P.cur==='sem')F.render()}catch(e){}};
+ const A_=P.ACT;
+ A_.apoStart=()=>warn();A_.apoCancel=()=>close();A_.apoDex=()=>{close();F.go('dex')};
+ A_.apoPay=()=>{const s=P.S,m=MS();if((s.coins||0)<PRICE)return;const qs=pickQs();if(!qs.length){F.toast('Fant ingen spørsmål akkurat nå.');return}s.coins-=PRICE;m.apo={qs,i:0,ord:null,at:Date.now()};F.saveS();try{F.hdr()}catch(e){}ask()};
+ A_.apoPick=b=>{const m=MS(),A=m.apo;if(!A)return;const q=F.byId(A.qs[A.i]);if(!q)return;const oi=+b.dataset.o,ok=oi===q.a;try{F.log('drill',q.t,ok,q.id)}catch(e){}
+  if(!ok){lose(q,oi);return}A.i++;A.ord=null;F.saveS();if(A.i>=A.qs.length)win();else if(A.i===ASK&&!A.asked)interrogate();else if(A.i===PHI&&!A.philo)philo();else ask()};
+ A_.apoCheatYes=()=>confess();A_.apoCheatNo=()=>{const A=MS().apo;if(!A)return;A.asked=1;F.saveS();modal(`<p class="admtag">Sems prøve</p><h3>Sem myser på deg.</h3><p>«Hm. Greit. Jeg tror deg … foreløpig.»</p><p class="muted">${A.qs.length-A.i} spørsmål igjen.</p><div class="row" style="justify-content:flex-end"><button class="btn em" data-act="apoGoOn">Fortsett</button></div>`)};A_.apoGoOn=()=>ask();
+ document.addEventListener('keydown',e=>{const d=document.getElementById('apoDlg');if(!d)return;const n=+e.key;if(n>=1&&n<=4){const b=d.querySelectorAll('[data-act="apoPick"]')[n-1];if(b){e.preventDefault();e.stopPropagation();b.click()}}},true);
+ /* i tehuset: vis knappen når Sem er sur, og fortsett en påbegynt prøve */
+ {const o=R.sem;R.sem=()=>{o&&o();try{const v=document.getElementById('v-sem'),m=MS();if(!v||v.querySelector('.semarena')||v.querySelector('#apoBox'))return;const box=v.querySelector('#mgBox');if(!box)return;
+  if(m.apo){if(!document.getElementById('apoDlg'))setTimeout(ask,50);return}
+  if(!m.sorry)return;box.insertAdjacentHTML('beforebegin',`<div class="box gbw apocall" id="apoBox"><div class="row" style="flex-wrap:nowrap;gap:14px;align-items:center"><span class="spr">${spr(K,0,4)}</span><div style="flex:1"><b>Sem er fortsatt sur på deg.</b><p style="margin:4px 0 0">Gi ham en boks matcha og be om unnskyldning. Han husker deg, og skjenker ikke mer matcha før du har gjort det. Klarer du alle ${NQ} spørsmålene hans, får du Sems matcha drage, den sterkeste dragen i spillet.</p></div></div><div class="row" style="margin-top:10px"><button class="btn em" data-act="apoStart">🙇 Be Sem om unnskyldning</button></div></div>`)}catch(e){console.error(e)}}}
+})();
+
+/* ===== Sems matcha drage: egen animert pikseldrage som erstatter standardfiguren overalt ===== */
+(function(){
+ const G=window.PM&&window.PM._;if(!G||!G.sprite)return;
+ const BODY=['........................','.............h...h......','.............hh..hh.....','..............hgggh.....','.............gggggggg...','............gggggepgg...','............ggggggggggn.','.............gggggllllg.','..............ggggggdd..','.............sgggggg....','............sdggggll....','...........sdgggglll....','..........sdggggglll....','.........sdgggggllll....','....tt..sdggggggllll....','...tgg.sdgggggggllll....','..tg..dggggggggllll.....','..tg.dggggggggglll......','..tddggggggggggggd......','...ddgggd.gggd.ggd......','.......gg..gg...gg......','......kkk..kkk..kkk.....'];
+ const WING=['........................','........................','..W.....................','..WW....................','..WwW...................','..WwwW..................','..WwwwWW................','...WwwwwWW..............','...WwwwwwwWW............','....WwwwwwwwWW..........','.....WWwwwwwwwW.........','.......WWWwwwwW.........','..........WWWW..........'];
+ const C={g:'#5fb84a',d:'#2c6b2a',l:'#dff7c8',h:'#f3e6b5',e:'#ffe14d',p:'#1d1b33',n:'#2c6b2a',s:'#b9f07a',t:'#2c6b2a',k:'#f3e6b5',W:'#2c6b2a',w:'#9fe07a'};
+ const grid=(rows,cls)=>{const H=rows.length,W=rows[0].length,at=(x,y)=>y>=0&&y<H&&x>=0&&x<W&&rows[y][x]!=='.'?rows[y][x]:'';let s='';
+  for(let y=-1;y<=H;y++)for(let x=-1;x<=W;x++){const c=at(x,y);if(c)s+=`<rect x="${x+1}" y="${y+1}" width="1.02" height="1.02" fill="${C[c]}"${c==='e'?' class="mteye"':''}/>`;else if(at(x+1,y)||at(x-1,y)||at(x,y+1)||at(x,y-1))s+=`<rect x="${x+1}" y="${y+1}" width="1.02" height="1.02" fill="#1d1b33"/>`}
+  return`<g class="${cls}">${s}</g>`};
+ const INNER=`<ellipse class="mtaura" cx="13" cy="23" rx="10" ry="1.6" fill="#7fe05a"/>${grid(WING,'mtwing')}<g class="mtbody">${grid(BODY,'')}</g><g class="mtpuff"><circle cx="24.6" cy="6.6" r="1.1" fill="#e8ffd8"/><circle cx="25.4" cy="5" r=".8" fill="#e8ffd8"/><rect x="23.5" y="3.4" width="1" height="1" fill="#9fe07a"/></g><g class="mtleaf"><rect x="3" y="2" width="1" height="1" fill="#9fe07a"/><rect x="20" y="1" width="1" height="1" fill="#b9f07a"/><rect x="8" y="0.5" width="1" height="1" fill="#e8ffd8"/></g>`;
+ const dragon=(px,attrs)=>`<svg class="mtdr" viewBox="0 0 26 24" width="${(26*px/1).toFixed(1)}" height="${(24*px/1).toFixed(1)}" shape-rendering="crispEdges"${attrs||''} role="img" aria-label="Sems matcha drage">${INNER}</svg>`;
+ window.PMDRAGON=u=>dragon(u);window.PMDRAGON_GRID={BODY,WING,C};window.PMDRAGON_INNER=INNER;
+ /* kjenn igjen standardfiguren for 'mt' og bytt den ut */
+ const SIG=new Map();
+ try{[0,1,2].forEach(ev=>{const t=document.createElement('div');t.innerHTML=G.sprite('mt',ev,1);const s=t.firstElementChild;if(s)SIG.set(s.childElementCount+'|'+s.getAttribute('viewBox'),s.innerHTML)})}catch(e){}
+ function swap(root){(root.querySelectorAll?root:document).querySelectorAll('svg[shape-rendering="crispEdges"]:not(.mtdr)').forEach(sv=>{const k=sv.childElementCount+'|'+sv.getAttribute('viewBox');const sig=SIG.get(k);if(!sig||sv.innerHTML!==sig)return;
+   const w=parseFloat(sv.getAttribute('width'))||40,h=parseFloat(sv.getAttribute('height'))||40,st=sv.getAttribute('style');const t=document.createElement('div');t.innerHTML=dragon(1,'');const n=t.firstElementChild;const sc=Math.max(w,h)*1.15;n.setAttribute('width',(sc).toFixed(1));n.setAttribute('height',(sc*24/26).toFixed(1));if(st)n.setAttribute('style',st);
+   if(sv.parentNode&&sv.ownerSVGElement){n.setAttribute('x',sv.getAttribute('x')||0);n.setAttribute('y',sv.getAttribute('y')||0)}sv.replaceWith(n);
+   const card=n.closest('.dexc');if(card)card.querySelectorAll('.muted').forEach(m=>{if(/Finnes i butikken/.test(m.textContent))m.textContent='Bare fra Sem, ved å be om unnskyldning'})})}
+ let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;try{swap(document)}catch(e){}})}).observe(document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Ri Sems matcha drage: fly over vann og fjell, matchapust og minispillet Drageflukt ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG)return;const F=P.fn,R=P.R,A=P.ACT,REG=G.REG;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const OUT=['start','skog','kyst','fjell','dal'],ZK={1:'k1',2:'k2',3:'k4',4:'k5',5:'k6',6:'k7',7:'k8',8:'k9',9:'k10'},EX={'<':1,'>':1,'^':1,'_':1};
+ const S=()=>P.S||{};
+ const hasD=()=>(S().mons||[]).some(m=>m&&m.k==='mt');
+ const reg=()=>S().reg||'start';
+ /* dragen kan brukes overalt ute, men ikke inne i hus (kart som starter med vegg) */
+ const indoor=r=>{const R_=REG[r];if(!R_||!Array.isArray(R_.map)||!R_.map[0])return true;const c=R_.map[0][0];return c==='W'||c==='#'};
+ const outside=()=>!indoor(reg());
+ const riding=()=>!!S().ride&&hasD()&&outside();
+ const tile=(x,y)=>((REG[reg()]||REG.start).map[y]||'')[x]||'t';
+ /* dragen flyr over gress, vann, fjell, lava og over fjellveggene/stigene på Forståelsesfjellet uten spørsmål */
+ const fly=c=>c==='.'||c===','||c==='p'||c==='s'||c==='w'||c==='r'||c==='a'||c==='='||c==='l'||/[1-9]/.test(c);
+ let face=1,last=0,busy=false,breathAt=0;
+ const pos=()=>{const p=S().pos;return p&&Number.isFinite(+p.x)?{x:+p.x,y:+p.y}:{x:8,y:5}};
+ /* rytter: dragen med treneren på ryggen */
+ function riderSvg(take){let tr='';const adm=!!document.querySelector('#tabs [data-tab="admin"]');try{tr=G.trainer(1.25,null,adm)}catch(e){}const ov=tile(pos().x,pos().y)==='w'||tile(pos().x,pos().y)==='r';
+  return`<g class="rider${ov?' over':''}${take?' takeoff':''}"><g class="rripple"><ellipse cx="22" cy="45" rx="9" ry="2.4"/><ellipse cx="22" cy="45" rx="9" ry="2.4" style="animation-delay:.6s"/></g><ellipse class="rshadow" cx="22" cy="44" rx="15" ry="3.5" fill="rgb(0 0 0/.25)"/><g class="rdust"><circle cx="10" cy="42" r="3"/><circle cx="34" cy="42" r="3"/><circle cx="22" cy="44" r="4"/></g><g class="rbob"><g id="rface" transform="${face<0?'translate(44,0) scale(-1,1)':''}">
+   <g class="rspeed"><rect x="-16" y="12" width="12" height="1.6" rx=".8"/><rect x="-22" y="19" width="16" height="1.6" rx=".8"/><rect x="-14" y="26" width="10" height="1.6" rx=".8"/><rect x="-19" y="33" width="13" height="1.6" rx=".8"/></g>
+   <g class="rtilt"><g class="raura"><ellipse cx="22" cy="24" rx="20" ry="16"/></g><svg x="0" y="0" width="44" height="40.6" viewBox="0 0 26 24" class="mtdr" shape-rendering="crispEdges">${window.PMDRAGON_INNER||''}</svg><g transform="translate(16,-6)"><g class="rrider">${tr}</g></g></g>
+   <g class="rsparkle"><path d="M40 6l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/><path d="M4 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" style="animation-delay:.7s"/><path d="M36 30l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" style="animation-delay:1.3s"/></g></g></g></g>`}
+ function place(x,y,dur){const t=document.getElementById('trn');if(!t)return;t.style.transitionDuration=(dur||.18)+'s';t.style.transform=`translate(${x*32-6}px,${y*32-14}px)`}
+ function draw(take){const t=document.getElementById('trn');if(!t||!riding())return;const p=pos();t.innerHTML=riderSvg(take);if(take)setTimeout(()=>{const r=t.querySelector('.rider');if(r)r.classList.remove('takeoff')},900);t.classList.add('riding');place(p.x,p.y,0)}
+ function trail(px,py,water){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','rtrail'+(water?' wet':''));g.setAttribute('pointer-events','none');const cx=px*32+16,cy=py*32+24;let h='';if(water)h+=`<ellipse class="spl" cx="${cx}" cy="${cy+4}" rx="6" ry="2"/><ellipse class="spl" cx="${cx}" cy="${cy+4}" rx="6" ry="2" style="animation-delay:.15s"/>`;for(let i=0;i<6;i++){const ox=cx+(i*13%17)-8,oy=cy-8+(i*7%15)-6;h+=i%2?`<rect x="${ox}" y="${oy}" width="3" height="3" fill="${['#7fe05a','#b9f07a','#2f9a4a'][i%3]}" style="animation-delay:${i*40}ms"/>`:`<circle cx="${ox}" cy="${oy}" r="1.6" fill="#fff9c4" style="animation-delay:${i*40}ms"/>`}g.innerHTML=h;const trn=svg.querySelector('#trn');trn?svg.insertBefore(g,trn):svg.appendChild(g);setTimeout(()=>g.remove(),900)}
+ function moveTo(x,y,dur){const s=S();const op=pos();trail(op.x,op.y,tile(op.x,op.y)==='w');s.pos={x,y};place(x,y,dur);{const t=document.getElementById('trn'),r=t&&t.querySelector('.rider');if(r){r.classList.add('moving');clearTimeout(moveTo.m);moveTo.m=setTimeout(()=>r.classList.remove('moving'),(dur||.12)*1000+260)}}const t=document.getElementById('trn');const g=t&&t.querySelector('.rider');if(g)g.classList.toggle('over',tile(x,y)==='w'||tile(x,y)==='r');clearTimeout(moveTo.t);moveTo.t=setTimeout(()=>F.saveS(),700)}
+ function setFace(dx){if(!dx)return;face=dx<0?-1:1;const f=document.getElementById('rface');if(f)f.setAttribute('transform',face<0?'translate(44,0) scale(-1,1)':'')}
+ function travel(c){const e=(REG[reg()]||{}).ex&&REG[reg()].ex[c];if(!e||!REG[e[0]])return;const s=S();s.reg=e[0];s.pos={x:e[1],y:e[2]};F.saveS();if(indoor(e[0])&&s.ride){F.toast('Dragen venter utenfor. Du går inn til fots.')}F.render()}
+ function step(dx,dy){if(busy)return;const now=Date.now();if(now-last<85)return;last=now;const p=pos(),x=p.x+dx,y=p.y+dy,c=tile(x,y);setFace(dx);
+  if(isEx(c)){travel(c);return}if(x<0||y<0||x>15||y>9)return;if(fly(c)){moveTo(x,y,.12);return}delegate(()=>MV0&&MV0({dataset:{d:dx+','+dy}}))}
+ /* ting dragen ikke kan fly over (hus, dører, folk): la spillet ta seg av det. Gresset håndterer vi selv, så det kommer aldri ville monstre. */
+ const GW=c=>c==='.'||c===','||c==='p'||c==='s'||/[1-9]/.test(c);
+ const isEx=c=>!!(((REG[reg()]||{}).ex)||{})[c];
+ function delegate(fn){const p=pos();if(!GW(tile(p.x,p.y)))return;try{fn()}catch(e){}setTimeout(()=>{if(riding()&&P.cur==='kart'){const q=pos();place(q.x,q.y,.15)}},40)}
+ /* matchapust: skremmer opp monstre i gresset foran deg */
+ function whoosh(){try{const s=S();if(s.flags&&s.flags.snd===0)return;const ac=whoosh.ac=whoosh.ac||new(window.AudioContext||window.webkitAudioContext)();const t=ac.currentTime,len=1.1,buf=ac.createBuffer(1,ac.sampleRate*len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,1.6);
+  const src=ac.createBufferSource();src.buffer=buf;const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=.8;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(2400,t+.25);f.frequency.exponentialRampToValueAtTime(300,t+len);const g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+len);src.connect(f);f.connect(g);g.connect(ac.destination);src.start(t);
+  const o=ac.createOscillator(),og=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(40,t+.6);og.gain.setValueAtTime(.08,t);og.gain.exponentialRampToValueAtTime(.0001,t+.6);o.connect(og);og.connect(ac.destination);o.start(t);o.stop(t+.62)}catch(e){}}
+ function flame(x,y,f,mine){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','mtbreath'+(mine?' mine':''));g.setAttribute('pointer-events','none');
+  const ox=x*32+16+f*20,oy=y*32+4;let h=`<defs><radialGradient id="mbG${Date.now()%1e6}"><stop offset="0" stop-color="#fff9c4"/><stop offset=".45" stop-color="#b9f07a"/><stop offset="1" stop-color="#2f9a4a" stop-opacity="0"/></radialGradient></defs>`;const gid=h.match(/id="([^"]+)"/)[1];
+  h+=`<ellipse class="mbglow" cx="${ox+f*48}" cy="${oy}" rx="58" ry="26" fill="url(#${gid})"/>`;
+  for(let i=0;i<34;i++){const t=i/34,d=10+t*92,spread=(t*30+4)*((i*37%11)/5.5-1),cx=ox+f*d,cy=oy+spread,r=3+t*7*(.6+(i%4)/6);h+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${['#fff9c4','#e8ffd8','#b9f07a','#7fe05a','#ffe14d'][i%5]}" style="animation-delay:${Math.round(t*260)}ms"/>`}
+  for(let i=0;i<10;i++){const d=30+i*9,cx=ox+f*d,cy=oy+((i*53)%40-20);h+=`<rect class="mbleaf" x="${cx}" y="${cy}" width="3" height="3" fill="#2f9a4a" style="animation-delay:${120+i*40}ms"/>`}
+  g.innerHTML=h;svg.appendChild(g);setTimeout(()=>g.remove(),1300);const mw=document.querySelector('#v-kart .mapwrap');if(mw){mw.classList.remove('shake');void mw.offsetWidth;mw.classList.add('shake')}}
+ function dmgPop(px,py,txt){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','mbdmg');g.setAttribute('pointer-events','none');g.innerHTML=`<text x="${px*32+16}" y="${py*32-2}" text-anchor="middle">${txt}</text>`;svg.appendChild(g);setTimeout(()=>g.remove(),1200)}
+ async function breath(){const now=Date.now();if(now-breathAt<1500)return;breathAt=now;const p=pos();flame(p.x,p.y,face,1);whoosh();const db=P.db,uid=P.uid,s=S();
+  if(db&&uid){try{db.doc('fx/'+uid).set({reg:reg(),x:p.x,y:p.y,face,at:now,name:String(s.name||'Trener').slice(0,16)})}catch(e){}
+   try{const ps=await db.collection('profiles').get();const hits=[];ps.docs.forEach(d=>{if(d.id===uid)return;const o=d.data()||{};if(Date.now()-(+o.last||0)>120000||(o.reg||'start')!==reg())return;const dx=((+o.px)-p.x)*face,dy=Math.abs((+o.py)-p.y);if(dx>=1&&dx<=3&&dy<=(dx>=2?1:0))hits.push({id:d.id,name:String(o.name||'Trener').slice(0,16),x:+o.px,y:+o.py})});
+    for(const h of hits){dmgPop(h.x,h.y,'−1 🪙');try{await db.collection('burn/'+h.id+'/h').add({from:uid,name:String(s.name||'Trener').slice(0,16),at:Date.now()})}catch(e){}}
+    if(hits.length)hitAlert('hit','🎯 TREFF!',`Matchapusten din traff ${hits.map(h=>h.name).join(', ')}.`,`${hits.length===1?'De':'Hver av dem'} mistet 1 mynt.`)}catch(e){}}
+  let hit=null;for(let i=1;i<=3;i++){const c=tile(p.x+face*i,p.y);if(ZK[c]){hit=ZK[c];break}if(!fly(c))break}
+  if(hit){busy=true;setTimeout(()=>F.toast('Matchapusten blåste et vilt monster ut av gresset!'),350);setTimeout(()=>{busy=false;A.goFv&&A.goFv({dataset:{t:hit}});window.scrollTo(0,0)},1100)}}
+ /* tydelig varsel øverst på skjermen når noen blir truffet */
+ function hitAlert(kind,title,line,sub){let w=document.getElementById('hitAlert');if(w)w.remove();w=document.createElement('div');w.id='hitAlert';w.className='hitalert '+kind;w.setAttribute('role','alert');
+  w.innerHTML=`<div class="ha-in"><span class="ha-ico">${kind==='ouch'?'🔥':'🎯'}</span><div><b>${title}</b><span>${line.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span><small>${sub}</small></div><button class="ha-x" aria-label="Lukk">✕</button></div>`;document.body.appendChild(w);
+  w.querySelector('.ha-x').onclick=()=>w.remove();setTimeout(()=>{w.classList.add('out');setTimeout(()=>w.remove(),400)},4200);
+  try{if(navigator.vibrate&&kind==='ouch')navigator.vibrate([120,60,120])}catch(e){}if(kind==='ouch')try{whoosh()}catch(e){}}
+ /* se andres matchapust, og ta imot treff */
+ let fxSub=null,burnSub=null;const fxSeen={},burnSeen={};
+ function subs(){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;
+  if(!fxSub&&db.collection('fx').onSnapshot){fxSub=db.collection('fx').onSnapshot(sn=>{sn.docs.forEach(d=>{if(d.id===uid)return;const o=d.data()||{},at=+o.at||0;if(fxSeen[d.id]===undefined){fxSeen[d.id]=at;return}if(at<=fxSeen[d.id])return;fxSeen[d.id]=at;
+   if(Date.now()-at>6000||P.cur!=='kart'||(o.reg||'start')!==reg())return;const f=+o.face<0?-1:1;flame(+o.x,+o.y,f,0);whoosh()})},()=>{fxSub=null})}
+  if(!burnSub&&db.collection('burn/'+uid+'/h').onSnapshot){burnSub=db.collection('burn/'+uid+'/h').onSnapshot(sn=>{let n=0,who=[];sn.docs.forEach(d=>{if(burnSeen[d.id])return;burnSeen[d.id]=1;const o=d.data()||{};try{d.ref?d.ref.delete():db.doc('burn/'+uid+'/h/'+d.id).delete()}catch(e){}if(Date.now()-(+o.at||0)>60000||o.from===uid)return;n++;who.push(String(o.name||'Noen').slice(0,16))});
+   if(!n)return;const s=S();s.coins=Math.max(0,(s.coins||0)-n);F.saveS();try{F.hdr()}catch(e){}hitAlert('ouch','🔥 DU BLE TRUFFET!',`${[...new Set(who)].join(', ')} traff deg med matchapust.`,`Du mistet ${n} mynt${n===1?'':'er'}.`);document.documentElement.classList.remove('burnt');void document.documentElement.offsetWidth;document.documentElement.classList.add('burnt');setTimeout(()=>document.documentElement.classList.remove('burnt'),900);
+   if(P.cur==='kart'){const p=pos();dmgPop(p.x,p.y,'−'+n+' 🪙')}},()=>{burnSub=null})}}
+ setInterval(subs,3000);setTimeout(subs,4000);
+ /* tastatur, knapper og klikk når du rir */
+ window.addEventListener('keydown',e=>{if(P.cur!=='kart'||!riding()||document.querySelector('.dlg.on,#popDlg,#dfGame')||(e.target.closest&&e.target.closest('input,textarea,select')))return;
+  const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]}[e.key];
+  if(D){e.preventDefault();e.stopImmediatePropagation();step(D[0],D[1])}else if(e.key===' '||e.key==='f'||e.key==='F'){e.preventDefault();e.stopImmediatePropagation();breath()}},true);
+ const MV0=A.mv;let ptrAt=0,hold=null;
+ {const o=A.mv;A.mv=(b,...r)=>{if(!riding())return o&&o(b,...r);if(Date.now()-ptrAt<700)return;const[x,y]=String(b.dataset.d||'0,0').split(',').map(Number);step(x,y)}}
+ /* pilknappene på mobil: spillet går ellers direkte (med ville monstre) når man holder inne. Når du rir, styrer dragen selv. */
+ window.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.dpad [data-act="mv"]');if(!b||!riding())return;e.stopImmediatePropagation();ptrAt=Date.now();const[x,y]=String(b.dataset.d||'0,0').split(',').map(Number);clearInterval(hold);last=0;step(x,y);hold=setInterval(()=>{ptrAt=Date.now();if(!riding()){clearInterval(hold);return}step(x,y)},150)},true);
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>window.addEventListener(ev,()=>{clearInterval(hold);hold=null},true));
+ /* inne i et hus: ta bort dragen fra figuren med en gang */
+ setInterval(()=>{if(P.cur==='kart'&&!riding()&&document.querySelector('#trn .rider')){clearInterval(hold);window.__pmAct=Date.now();window.__pmSwitch=1;F.render()}},400);
+ {const o=A.mapClick;A.mapClick=(b,e,...r)=>{if(!riding())return o&&o(b,e,...r);const rc=b.getBoundingClientRect(),x=Math.floor((e.clientX-rc.left)/rc.width*16),y=Math.floor((e.clientY-rc.top)/rc.height*10),c=tile(x,y);
+  if(isEx(c)){travel(c);return}if(!fly(c)){delegate(()=>o&&o(b,e,...r));return}const p=pos();setFace(x-p.x);moveTo(x,y,Math.min(.9,.12*Math.hypot(x-p.x,y-p.y)))}}
+ A.dgRide=()=>{const s=S();if(!hasD())return;s.ride=s.ride?0:1;if(s.ride&&s.carOn){s.carOn=''}F.saveS();if(s.ride)setTimeout(()=>{if(P.cur==='kart')draw(1)},60);F.toast(s.ride?'Du hopper opp på Sems matcha drage. Den kan fly over vann og fjell!':'Du hopper av dragen.');F.render()};
+ A.dgBreath=()=>breath();
+ /* panel på kartet */
+ function panel(){if(!hasD())return'';const on=riding(),out=outside(),best=(S().dflukt||{}).best||0;
+  return`<div class="box gbw dgpanel" id="dgPanel"><div class="row" style="flex-wrap:nowrap;gap:12px;align-items:center"><span class="dgicon">${window.PMDRAGON?window.PMDRAGON(2.2):''}</span><div style="flex:1"><b>Sems matcha drage</b><p class="muted" style="margin:2px 0 0">${on?'Du rir dragen. Fly over vann og fjell. Mellomrom eller F blåser matchapust, som skremmer opp monstre i gresset foran deg.':out?'Hopp opp på dragen og fly over vann og fjell.':'Dragen venter ute. Du kan ri den i områdene utendørs.'}</p></div></div>
+  <div class="row" style="margin-top:10px">${out?`<button class="btn ${on?'ghost':'em'}" data-act="dgRide">${on?'Hopp av dragen':'🐉 Ri dragen'}</button>`:''}${on?'<button class="btn" data-act="dgBreath">🍃 Matchapust</button>':''}<button class="btn" data-act="dfOpen">✈️ Drageflukt${best?` · rekord ${best}`:''}</button></div><details class="dghowbox"${S().dgHowSeen?'':' open'}><summary>Slik bruker du dragen</summary><ol class="dghow"><li><b>Gå til Kart</b> og trykk <b>🐉 Ri dragen</b> i boksen under kartet.</li><li><b>Fly</b> med piltastene, WASD, pilknappene eller ved å trykke på kartet. Dragen flyr over vann og fjell.</li><li><b>Matchapust:</b> trykk mellomrom, F eller knappen. Den skremmer opp monstre i gresset foran deg, og alle på kartet ser den. Treffer du en annen spiller, mister de 1 mynt.</li><li><b>✈️ Drageflukt:</b> styr dragen inn i porten med riktig svar. 10 mynter per riktig.</li><li><b>I kamp:</b> sett dragen som leder i Monstre-fanen, så kjemper den for deg på nivå 50.</li></ol></details></div>`}
+ {const o=R.kart;R.kart=()=>{o&&o();try{const v=document.getElementById('v-kart');if(!v)return;const mw=v.querySelector('.mapwrap');if(mw&&!v.querySelector('#dgPanel'))mw.insertAdjacentHTML('afterend',panel());draw()}catch(e){console.error(e)}}}
+ document.addEventListener('toggle',e=>{const d=e.target;if(d.classList&&d.classList.contains('dghowbox')&&!d.open&&d.closest('#dgPanel')){const s=S();if(!s.dgHowSeen){s.dgHowSeen=1;F.saveS()}}},true);
+ new MutationObserver(()=>{if(P.cur==='kart'&&riding()){const t=document.getElementById('trn');if(t&&!t.querySelector('.rider'))draw()}}).observe(document.getElementById('v-kart')||document.body,{childList:true,subtree:true});
+
+ /* ===== Drageflukt: fly gjennom porten med riktig svar ===== */
+ const DAYCAP=300,PER=10;
+ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ const DF=()=>{const s=S();s.dflukt=s.dflukt&&typeof s.dflukt==='object'?s.dflukt:{best:0,d:'',got:0,runs:0};if(s.dflukt.d!==today()){s.dflukt.d=today();s.dflukt.got=0}return s.dflukt};
+ const god=()=>{try{return localStorage.getItem('pm-god')==='1'&&!!document.querySelector('#tabs [data-tab="admin"]')}catch(e){return false}};
+ let GM=null;
+ function pickQ(){const s=S(),tp=s.tp||{},sq=s.q||{},TOP=P.TOP;const w=Object.keys(TOP).map(k=>{const o=tp[k]||{n:0,ok:0};return{k,a:o.n>=3?o.ok/o.n:.5}}).sort((a,b)=>a.a-b.a).slice(0,4).map(x=>x.k);
+  const pool=P.MCQ.filter(q=>Array.isArray(q.o)&&q.o.length>=2&&q.o.length<=4&&(Math.random()<.7?w.includes(q.t):true)&&!(GM&&GM.used.has(q.id)));const q=pool[Math.floor(Math.random()*pool.length)]||P.MCQ[0];GM&&GM.used.add(q.id);return q}
+ function open(){if(!hasD()){F.toast('Du trenger Sems matcha drage for å fly.');return}const d=document.createElement('div');d.id='dfGame';d.className='dfwrap';
+  d.innerHTML=`<div class="dfbox"><div class="dfhead"><b>✈️ Drageflukt</b><span id="dfHud"></span><button class="btn ghost" data-act="dfClose" aria-label="Lukk">✕</button></div><div class="dfq" id="dfQ"></div><div class="dfcv"><canvas id="dfCv" width="360" height="420" aria-label="Drageflukt: styr dragen opp og ned til porten med riktig svar"></canvas><div class="dfover" id="dfOver"></div></div><div class="dfctl"><button class="btn" data-act="dfUp" aria-label="Opp">▲ Opp</button><button class="btn" data-act="dfDown" aria-label="Ned">▼ Ned</button></div><p class="muted dfhelp">Les spørsmålet og fly dragen inn i porten med riktig bokstav. Piltaster, W/S, knappene eller trykk øverst eller nederst i bildet. Tre liv. ${PER} mynter per riktig svar, opptil ${DAYCAP} mynter om dagen.</p></div>`;document.body.appendChild(d);intro()}
+ function intro(){const df=DF();const o=document.getElementById('dfOver');o.innerHTML=`<div class="dfcard"><div>${window.PMDRAGON?window.PMDRAGON(3):''}</div><h3>Klar for take-off?</h3><p>Rekord: <b>${df.best}</b> · i dag: <b>${df.got}</b> av ${DAYCAP} mynter</p><button class="btn em" data-act="dfStart">Start</button></div>`;o.hidden=false;document.getElementById('dfQ').textContent='';hud()}
+ function hud(){const h=document.getElementById('dfHud');if(!h)return;if(!GM){h.textContent='';return}h.innerHTML=`${'❤'.repeat(GM.lives)}${'♡'.repeat(Math.max(0,3-GM.lives))} · ${GM.score} riktige${GM.combo>=2?` · combo ×${GM.combo}`:''}`}
+ function newWave(){const q=pickQ();const n=q.o.length,ord=[...q.o.keys()].sort(()=>Math.random()-.5);GM.q=q;GM.ord=ord;GM.n=n;GM.gx=GM.W+40;GM.done=false;
+  const L='ABCD';document.getElementById('dfQ').innerHTML=`<p class="dfqq">${esc(q.q)}</p><div class="dfopts">${ord.map((oi,i)=>`<span class="${god()&&oi===q.a?'god':''}"><b>${L[i]}</b> ${esc(q.o[oi])}</span>`).join('')}</div>`;
+  GM.lane=Math.min(GM.lane,n-1);GM.speed=Math.min(1.25,.5+GM.score*.04)}
+ function start(){GM={W:360,H:420,lane:0,y:0,lives:3,score:0,combo:0,used:new Set(),gx:0,t:0,parts:[],leaves:[],speed:.5,raf:0,last:performance.now(),flash:0,earned:0};document.getElementById('dfOver').hidden=true;newWave();GM.y=laneY(GM.lane);hud();loop()}
+ const laneY=i=>{const n=GM.n||3;const top=40,bot=GM.H-30;return top+(bot-top)*(i+.5)/n};
+ function move(d){if(!GM||GM.over)return;GM.lane=Math.max(0,Math.min(GM.n-1,GM.lane+d))}
+ function loop(){const cv=document.getElementById('dfCv');if(!cv||!GM){return}const c=cv.getContext('2d'),now=performance.now(),dt=Math.min(40,now-GM.last)/16.67;GM.last=now;GM.t+=dt;
+  if(!GM.over){GM.gx-=GM.speed*dt;GM.y+=(laneY(GM.lane)-GM.y)*.22*dt;
+   if(!GM.done&&GM.gx<=82){GM.done=true;const hitLane=Math.max(0,Math.min(GM.n-1,Math.floor((GM.y-40)/((GM.H-70)/GM.n))));const oi=GM.ord[hitLane],ok=oi===GM.q.a;try{F.log('drill',GM.q.t,ok,GM.q.id)}catch(e){}
+    if(ok){GM.score++;GM.combo++;const df=DF();if(df.got<DAYCAP){const g=Math.min(PER,DAYCAP-df.got);df.got+=g;GM.earned+=g;S().coins=(S().coins||0)+g;try{F.hdr()}catch(e){}}for(let i=0;i<24;i++)GM.parts.push({x:82,y:GM.y,vx:Math.random()*4-1,vy:Math.random()*4-2,l:40,c:i%2?'#b9f07a':'#ffe14d'})}
+    else{GM.lives--;GM.combo=0;GM.flash=18;GM.wrong={txt:GM.q.o[GM.q.a],t:90}}
+    hud();setTimeout(()=>{if(!GM)return;if(GM.lives<=0)end();else newWave()},650)}}
+  /* tegn */
+  const W=GM.W,H=GM.H;const sky=c.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#ffe3ec');sky.addColorStop(.6,'#fff7e6');sky.addColorStop(1,'#cfe8c0');c.fillStyle=sky;c.fillRect(0,0,W,H);
+  c.fillStyle='#b5dca0';for(let i=0;i<6;i++){const x=((i*90-GM.t*.6)%(W+120)+W+120)%(W+120)-60;c.beginPath();c.moveTo(x,H);c.lineTo(x+60,H-70-(i%3)*20);c.lineTo(x+120,H);c.fill()}
+  c.fillStyle='rgba(255,192,217,.8)';for(let i=0;i<14;i++){const x=((i*53-GM.t*1.3)%W+W)%W,y=(i*37+GM.t*.4)%H;c.fillRect(x,y,3,2)}
+  if(GM.q&&!GM.over){const L='ABCD',n=GM.n,gh=(H-70)/n;for(let i=0;i<n;i++){const y=40+i*gh,oi=GM.ord[i],g=god()&&oi===GM.q.a;c.fillStyle=g?'rgba(31,157,69,.35)':'rgba(76,122,43,.18)';c.fillRect(GM.gx-14,y+4,28,gh-8);c.fillStyle=g?'#1f9d45':'#d8361b';c.fillRect(GM.gx-18,y+2,6,gh-4);c.fillRect(GM.gx+12,y+2,6,gh-4);c.fillStyle='#1d1b33';c.fillRect(GM.gx-22,y,44,5);c.font='bold 20px Inter,sans-serif';c.textAlign='center';c.fillStyle='#1d1b33';c.fillText(L[i],GM.gx,y+gh/2+7)}}
+  /* drage */
+  const Gd=window.PMDRAGON_GRID;if(Gd){const sz=2.3,ox=46,oy=GM.y-26+Math.sin(GM.t*.15)*2;const flap=Math.sin(GM.t*.35);
+   const paint=(rows,dy,sy)=>rows.forEach((r,y)=>[...r].forEach((ch,x)=>{if(ch==='.')return;c.fillStyle=Gd.C[ch]||'#1d1b33';c.fillRect(ox+x*sz,oy+(dy+(y-6)*sy+6)*sz,sz+.3,sz*Math.abs(sy)+.3)}));
+   paint(Gd.WING,0,.6+.4*flap);paint(Gd.BODY,0,1);c.fillStyle='rgba(232,255,216,.8)';c.beginPath();c.arc(ox+60+Math.sin(GM.t*.3)*2,oy+15,3+Math.abs(flap)*2,0,7);c.fill()}
+  GM.parts=GM.parts.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;c.fillStyle=p.c;c.fillRect(p.x,p.y,3,3);return p.l>0});
+  if(GM.flash>0){GM.flash-=dt;c.fillStyle=`rgba(216,54,27,${GM.flash/40})`;c.fillRect(0,0,W,H)}
+  if(GM.wrong&&GM.wrong.t>0){GM.wrong.t-=dt;c.fillStyle='rgba(29,27,51,.85)';c.fillRect(10,H-60,W-20,46);c.fillStyle='#fff';c.font='13px Inter,sans-serif';c.textAlign='left';c.fillText('Riktig var:',20,H-40);c.font='bold 13px Inter,sans-serif';c.fillText(String(GM.wrong.txt).slice(0,48),20,H-22)}
+  GM.raf=requestAnimationFrame(loop)}
+ function end(){GM.over=true;const df=DF();df.runs++;const rec=GM.score>df.best;if(rec)df.best=GM.score;F.saveS();const o=document.getElementById('dfOver');if(!o)return;
+  o.innerHTML=`<div class="dfcard"><h3>${rec?'Ny rekord!':'Dragen lander'}</h3><p class="big" style="margin:6px 0">${GM.score}</p><p>riktige svar · +${GM.earned} mynter${df.got>=DAYCAP?' (dagens tak er nådd)':''}</p><div class="row" style="justify-content:center"><button class="btn em" data-act="dfStart">Fly igjen</button><button class="btn ghost" data-act="dfClose">Ferdig</button></div></div>`;o.hidden=false;if(rec){try{F.burst()}catch(e){}}}
+ function close(){if(GM){cancelAnimationFrame(GM.raf);if(!GM.over&&GM.score){const df=DF();df.runs++;if(GM.score>df.best)df.best=GM.score}F.saveS()}GM=null;const d=document.getElementById('dfGame');if(d)d.remove();if(P.cur==='kart')F.render()}
+ A.dfOpen=()=>open();A.dfStart=()=>{if(GM)cancelAnimationFrame(GM.raf);start()};A.dfClose=()=>close();A.dfUp=()=>move(-1);A.dfDown=()=>move(1);
+ window.addEventListener('keydown',e=>{if(!document.getElementById('dfGame'))return;const k=e.key;if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();e.stopImmediatePropagation();move(-1)}else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();e.stopImmediatePropagation();move(1)}else if(k==='Escape'){close()}},true);
+ document.addEventListener('pointerdown',e=>{const cv=e.target.closest&&e.target.closest('#dfCv');if(!cv||!GM)return;const r=cv.getBoundingClientRect();move((e.clientY-r.top)<r.height/2?-1:1)});
+})();
+
+/* ===== Navnelapper med pil på kartet, og hvor alle andre er ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG)return;const REG=G.REG,F=P.fn;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const NS='http://www.w3.org/2000/svg';
+ const tag=(name,cx,top,me)=>{const t=String(name||'Trener').slice(0,16),w=Math.round(t.length*5.4+12);return`<g class="ntag${me?' me':''}" pointer-events="none"><rect x="${cx-w/2}" y="${top-13}" width="${w}" height="12" rx="6"/><path d="M${cx-4} ${top-1.5}L${cx} ${top+3.5}L${cx+4} ${top-1.5}Z"/><text x="${cx}" y="${top-4.2}" text-anchor="middle">${esc(t)}</text></g>`};
+ let PL={},at=0,busy=false;
+ async function load(){const db=P.db;if(!db||busy)return;busy=true;try{const s=await db.collection('profiles').get();const o={};s.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;at=Date.now()}catch(e){}busy=false;if(P.cur==='kart')paint()}
+ const online=o=>Date.now()-(+o.last||0)<120000;
+ function others(){const uid=P.uid;return Object.entries(PL).filter(([id,o])=>id!==uid&&online(o)).map(([id,o])=>{const r={id,name:String(o.name||'Trener').slice(0,16),reg:o.reg||'start',x:+o.px,y:+o.py,tab:String(o.tab||'')};const b=bldIn(r.reg,r.tab);r.inside=b;if(b){r.x=b.dx;r.y=b.dy}return r})}
+ const TABB={idag:'H',laer:'L',butikk:'S',sykehus:'C',online:'A',dex:'P',kort:'K',varianter:'G',arket:'F',drill:'T',lynrunde:'Y',sem:'M',plan:'N'};
+ const BN={H:'Hjem',L:'Lab',S:'Butikken',C:'Sykehuset',A:'Arenaen',P:'Monster-huset',K:'Kortbiblioteket',G:'Gymmet',F:'Formelboka',T:'Treningssenteret',Y:'Lyn-arenaen',M:'Sems tehus',N:'Planhuset'};
+ const walk=c=>c==='.'||c===','||c==='p'||c==='s'||/[1-9]/.test(c);
+ function bldIn(rg,tab){const L=TABB[tab];const R_=REG[rg];if(!L||!R_)return null;let x1=99,x2=-1,y2=-1;R_.map.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]===L){x1=Math.min(x1,x);x2=Math.max(x2,x);y2=Math.max(y2,y)}});if(x2<0)return null;const cx=Math.floor((x1+x2)/2);let dx=cx,dy=y2+1;const t=(R_.map[dy]||'')[dx]||'t';if(!walk(t)){dy=y2;}return{L,n:BN[L],x1,x2,y2,dx,dy:Math.min(9,dy),bx:(x1+x2+1)/2}}
+ function paint(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const S=P.S||{};
+  /* andre spillere: bytt navneteksten med en lapp og pil */
+  svg.querySelectorAll('#others .oth').forEach(g=>{if(g.querySelector('.ntag'))return;const nm=g.querySelector('text.m-nm');const name=nm?nm.textContent:'';if(nm)nm.style.display='none';g.insertAdjacentHTML('beforeend',tag(name,13,-3,0))});
+  /* deg selv */
+  const trn=svg.querySelector('#trn');if(trn&&!trn.querySelector('.ntag')){const rid=!!trn.querySelector('.rider');trn.insertAdjacentHTML('beforeend',tag(S.name?S.name+' (deg)':'Deg',rid?22:13,rid?-10:-3,1))}
+  /* spillere i andre regioner: lapp ved utgangen som leder mot dem */
+  svg.querySelectorAll('.exitppl').forEach(e=>e.remove());const cur=S.reg||'start',R_=REG[cur];if(!R_||!R_.ex)return;const os=others().filter(o=>o.reg!==cur);if(!os.length)return;
+  const route=to=>routeFrom(cur,to);
+  const by={};os.forEach(o=>{const c=route(o.reg);if(c)(by[c]=by[c]||[]).push(o)});
+  Object.entries(by).forEach(([c,list])=>{let ex=null;R_.map.forEach((row,y)=>{const x=row.indexOf(c);if(x>=0&&!ex)ex={x,y}});if(!ex)return;const names=list.map(o=>o.name),txt=(names.length>2?names.slice(0,2).join(', ')+' +'+(names.length-2):names.join(', '));
+   const arrow={'<':'◀','>':'▶','^':'▲','_':'▼'}[c];const w=Math.round(txt.length*5.4+30);let cx=ex.x*32+16,cy=ex.y*32+16;if(c==='<')cx+=w/2+14;if(c==='>')cx-=w/2+14;if(c==='^')cy+=30;if(c==='_')cy-=30;
+   const g=document.createElementNS(NS,'g');g.setAttribute('class','exitppl');g.setAttribute('pointer-events','none');g.innerHTML=`<rect x="${cx-w/2}" y="${cy-9}" width="${w}" height="18" rx="9"/><text x="${cx}" y="${cy+3.5}" text-anchor="middle">${c==='<'||c==='^'?arrow+' ':''}${esc(txt)}${c==='>'||c==='_'?' '+arrow:''}</text>`;svg.appendChild(g)})}
+ function routeFrom(cur,to){/* første utgang på korteste vei til regionen */const q=[[cur,null]],seen={[cur]:1};while(q.length){const[r,first]=q.shift();if(r===to)return first;const ex=(REG[r]||{}).ex||{};for(const[c,e]of Object.entries(ex)){if(!REG[e[0]]||seen[e[0]])continue;seen[e[0]]=1;q.push([e[0],first||c])}}return null}
+ function dirTo(o){const S=P.S||{},cur=S.reg||'start';if(o.reg!==cur){const c=routeFrom(cur,o.reg);return{'<':'←','>':'→','^':'↑','_':'↓'}[c]||'•'}const p=S.pos||{x:8,y:5},dx=o.x-(+p.x),dy=o.y-(+p.y);if(!dx&&!dy)return'•';const a=Math.atan2(dy,dx),i=Math.round(((a+Math.PI)/(Math.PI/4)))%8;return['←','↖','↑','↗','→','↘','↓','↙'][i]}
+ /* admin: teleporter spillere til deg */
+ const isAdmT=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ async function tpSend(ids){const db=P.db,uid=P.uid,S=P.S||{};if(!db||!uid||!isAdmT())return 0;const p=S.pos||{x:8,y:5},reg=S.reg||'start';let n=0;for(const id of ids){try{await db.doc('tp/'+id).set({from:uid,name:String(S.name||'Admin').slice(0,16),reg,x:+p.x,y:+p.y,at:Date.now()});n++}catch(e){}}return n}
+ P.ACT.whoTp=async b=>{const o=find(b.dataset.id);if(!o)return;b.disabled=true;const n=await tpSend([o.id]);F.toast(n?`✨ ${o.name} blir teleportert til deg.`:'Kunne ikke teleportere.');setTimeout(()=>{b.disabled=false},1500)};
+ P.ACT.whoTpAll=async b=>{const ids=others().map(o=>o.id);if(!ids.length)return;b.disabled=true;const n=await tpSend(ids);F.toast(`✨ ${n} spiller${n===1?'':'e'} blir teleportert til deg.`);setTimeout(()=>{b.disabled=false},2000)};
+ /* spiller: ta imot teleportering, bare fra en admin */
+ let ADM=null,admAt=0,tpSeen=0;try{tpSeen=+localStorage.getItem('pm-tp-seen')||0}catch(e){}
+ async function admins(){if(ADM&&Date.now()-admAt<60000)return ADM;const db=P.db;const out=[];try{const [a,g]=await Promise.all([db.doc('config/admins').get(),db.doc('global/admins').get()]);[a,g].forEach(x=>{if(x&&x.exists){const d=x.data()||{};if(Array.isArray(d.uids))out.push(...d.uids);if(typeof d.owner==='string')out.push(d.owner)}})}catch(e){}ADM=out;admAt=Date.now();return ADM}
+ async function tpPoll(){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;let d;try{const x=await db.doc('tp/'+uid).get();if(!x.exists)return;d=x.data()||{}}catch(e){return}const at=+d.at||0;if(at<=tpSeen)return;tpSeen=at;try{localStorage.setItem('pm-tp-seen',String(at))}catch(e){}
+  if(Date.now()-at>120000)return;const ad=await admins();if(!ad.includes(d.from))return;const R_=REG[d.reg];if(!R_)return;const ok=(x,y)=>walk((R_.map[y]||'')[x]||'t');let tx=+d.x,ty=+d.y;
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1]]){if(ok(tx+dx,ty+dy)){tx+=dx;ty+=dy;break}}
+  const S=P.S;S.reg=d.reg;S.pos={x:tx,y:ty};F.saveS();F.go('kart');F.render();window.scrollTo(0,0);
+  tpFx(String(d.name||'Admin').slice(0,16))}
+ function tpFx(who){const w=document.createElement('div');w.className='tpfx';w.setAttribute('role','alert');w.innerHTML=`<div class="tpbox"><div class="tpstar" aria-hidden="true">✨</div><b>Du ble teleportert!</b><span>${esc(who)} hentet deg til seg.</span></div>`;document.body.appendChild(w);setTimeout(()=>{w.classList.add('out');setTimeout(()=>w.remove(),400)},3000);
+  setTimeout(()=>{const t=document.getElementById('trn');if(t){t.classList.remove('tparr');void t.getBoundingClientRect();t.classList.add('tparr');setTimeout(()=>t.classList.remove('tparr'),1200)}},350)}
+ setInterval(tpPoll,3000);setTimeout(tpPoll,5000);
+ /* liste under kartet: hvem er hvor */
+ function list(){const v=document.getElementById('v-kart');if(!v)return;let box=v.querySelector('#whoBox');const os=others(),cur=(P.S||{}).reg||'start';
+  const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
+  if(!box){const mw=v.querySelector('.mapwrap');if(!mw)return;mw.insertAdjacentHTML('afterend',`<div class="box gbw whobox" id="whoBox"></div>`);box=v.querySelector('#whoBox')}if(box.dataset.h!==html){box.innerHTML=html;box.dataset.h=html}}
+ /* spillere som er inne i et hus: lapp på huset som du kan trykke på */
+ function inside(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('.inbld').forEach(e=>e.remove());const cur=(P.S||{}).reg||'start';const by={};others().filter(o=>o.reg===cur&&o.inside).forEach(o=>{(by[o.inside.L]=by[o.inside.L]||{b:o.inside,list:[]}).list.push(o)});
+  Object.values(by).forEach(({b,list})=>{const cx=b.bx*32,cy=b.y2*32+30,txt=list.length>1?list.length+' inne':list[0].name+' er inne',w=Math.round(txt.length*5.4+26);const g=document.createElementNS(NS,'g');g.setAttribute('class','inbld');g.setAttribute('data-act','whoGo');g.setAttribute('data-id',list[0].id);g.innerHTML=`<rect x="${cx-w/2}" y="${cy-8}" width="${w}" height="16" rx="8"/><circle cx="${cx-w/2+9}" cy="${cy}" r="3.2"/><text x="${cx+5}" y="${cy+3.2}" text-anchor="middle">${esc(txt)}</text>`;svg.appendChild(g)})}
+ /* pil som viser hvor en spiller er, i ett sekund */
+ function ping(o){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const cur=(P.S||{}).reg||'start';svg.querySelectorAll('.whoping').forEach(e=>e.remove());const g=document.createElementNS(NS,'g');g.setAttribute('class','whoping');g.setAttribute('pointer-events','none');
+  if(o.reg===cur){const cx=o.x*32+16,cy=o.y*32;g.innerHTML=`<circle class="wpr" cx="${cx}" cy="${cy+16}" r="14"/><circle class="wpr" cx="${cx}" cy="${cy+16}" r="14" style="animation-delay:.25s"/><g class="wpa"><path d="M${cx-9} ${cy-30}h18v12h9l-18 18-18-18h9z"/></g><text x="${cx}" y="${cy-36}" text-anchor="middle">${esc(o.name)}</text>`}
+  else{const c=routeFrom(cur,o.reg),R_=REG[cur];let ex=null;if(c)R_.map.forEach((row,y)=>{const x=row.indexOf(c);if(x>=0&&!ex)ex={x,y}});if(!ex){F.toast(o.name+' er i '+((REG[o.reg]||{}).n||o.reg)+'.');return}
+   const rot={'<':90,'>':-90,'^':180,'_':0}[c],cx=ex.x*32+16+({'<':40,'>':-40}[c]||0),cy=ex.y*32+16+({'^':40,'_':-40}[c]||0);g.innerHTML=`<g class="wpa" transform="translate(${cx} ${cy}) rotate(${rot})"><path d="M-9 -24h18v12h9l-18 18-18-18h9z"/></g><text x="${cx}" y="${cy+(c==='_'?-30:34)}" text-anchor="middle">${esc(o.name)} · ${esc((REG[o.reg]||{}).n||'')}</text>`}
+  svg.appendChild(g);setTimeout(()=>g.remove(),1000)}
+ const find=id=>others().find(o=>o.id===id);
+ P.ACT.whoPing=b=>{const o=find(b.dataset.id);if(!o)return;if(P.cur!=='kart'){F.go('kart');setTimeout(()=>ping(o),250)}else ping(o)};
+ P.ACT.whoGo=b=>{const o=find(b.dataset.id);if(!o)return;const s=P.S;const R_=REG[o.reg];if(!R_)return;let tx=o.x,ty=o.y;const ok=(x,y)=>walk((R_.map[y]||'')[x]||'t');
+  for(const[dx,dy]of[[0,1],[-1,0],[1,0],[0,-1],[-1,1],[1,1]]){if(ok(o.x+dx,o.y+dy)){tx=o.x+dx;ty=o.y+dy;break}}
+  s.reg=o.reg;s.pos={x:tx,y:ty};F.saveS();F.go('kart');F.render();window.scrollTo(0,0);setTimeout(()=>{ping(o);F.toast(o.inside?`Du står utenfor ${o.inside.n}. ${o.name} er der inne.`:`Du er hos ${o.name}.`)},300)};
+ {const o=P.R.kart;P.R.kart=()=>{o&&o();try{paint();list();inside();if(Date.now()-at>4000)load()}catch(e){console.error(e)}}}
+ let q=0;new MutationObserver(()=>{if(q||P.cur!=='kart')return;q=requestAnimationFrame(()=>{q=0;try{paint()}catch(e){}})}).observe(document.getElementById('v-kart')||document.body,{childList:true,subtree:true});
+ setInterval(()=>{if(P.cur==='kart'&&document.visibilityState==='visible')load().then(()=>{list();inside()})},5000);
+})();
+
+/* ===== Kulere klær: tegner treneren på nytt i dobbel oppløsning med detaljer ===== */
+(function(){
+ const G=window.PM&&window.PM._;if(!G||!G.trainer)return;
+ const hx=c=>{c=String(c||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null};
+ const mix=(c,t,f)=>{c=hx(c)||'#888888';t=hx(t)||'#000000';const a=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),b=[1,3,5].map(i=>parseInt(t.slice(i,i+2),16));return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*f).toString(16).padStart(2,'0')).join('')};
+ const dk=(c,f)=>mix(c,'#000000',f||.28),lt=(c,f)=>mix(c,'#ffffff',f||.3);
+ const SHIRT={'#c0392b':'hood','#ff8fb5':'hood','#ff3fa4':'drip','#2a2a38':'suit','#f4f4f4':'suit','#e0b400':'suit','#f2c200':'rain','#7a2bd1':'track','#ff8a2a':'sweater','#f4f6ff':'angel','#8a6a4a':'fur','#f2f2f2':'tee'};
+ const HAT={'#d9c79a':'bucket','#8a94a8':'helmet','#e0a800':'helmet','#15151c':'durag','#b3121d':'durag'};
+ /* les antrekket ut av den gamle figuren */
+ function decode(sv){const vb=(sv.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(vb[2]!==14)return null;const N=vb[3]-2;if(N!==14&&N!==17)return null;const m={};for(const r of sv.children){if(r.tagName!=='rect')return null;m[(+r.getAttribute('x')-1)+','+(+r.getAttribute('y')-1)]=hx(r.getAttribute('fill'))}
+  const yo=N===17?3:0,at=(x,y)=>m[x+','+(y+yo)]||null;if(at(3,13)!=='#3a2a1a'||at(3,11)!=='#2b3a67')return null;
+  const E=v=>v&&v!=='#1d1b33'?v:null;const o={halo:!!yo};const r0=[E(at(2,0)),E(at(3,0)),E(at(4,0))];o.skin=at(3,3)||'#f1c27d';
+  if(at(4,0)==='#4a2e1a'&&at(3,1)==='#4a2e1a')o.hat='bare';else if(r0[0]&&!r0[1])o.hat='crown';else if(!r0[1]&&r0[2])o.hat='beanie';else o.hat='cap';
+  o.hc=at(5,1)||at(5,2)||'#d8361b';if(o.hat==='crown')o.hc=at(4,1)||'#ffc92e';if(HAT[o.hc]&&o.hat!=='bare'&&o.hat!=='crown')o.hat=HAT[o.hc];
+  const g=at(3,4);o.glasses=g&&g!==o.skin&&g!=='#4a2e1a'?g:null;const gr=at(4,5);o.grill=gr&&gr!==o.skin?gr:null;const sc=E(at(3,6));o.scarf=sc&&sc!==o.skin?sc:null;
+  o.shirt=at(2,7)||'#3b5bdb';const ch=at(3,7);o.chain=ch&&ch!==o.shirt?ch:null;const cp=E(at(0,8))||(at(0,8)==='#1d1b33'&&at(11,8)==='#1d1b33'&&at(0,9)==='#1d1b33'&&at(1,9)!=='#1d1b33'&&false?'#22222e':null);o.cape=cp&&cp!==o.skin&&cp!=='#dfe9ff'?cp:null;o.wings=at(0,8)==='#dfe9ff';
+  o.kind=SHIRT[o.shirt]||'jacket';return o}
+ /* tegn den nye figuren: 26 x 30 ruter (+6 med glorie) */
+ function draw(o){const XK=o.hat==='crown'&&o.hc==='#b26bff',W=26,TOP=(o.halo?6:0)+(XK?8:0),H=30+TOP,g=Array.from({length:H},()=>Array(W).fill(null));
+  let HL=0,YO=0;const HLS=new Set(),SPK=[];const P=(x,y,c)=>{y+=TOP+YO;if(x>=0&&x<W&&y>=0&&y<H&&c){g[y][x]=c;if(HL)HLS.add(x+','+y)}},R=(x,y,w,h,c)=>{for(let j=0;j<h;j++)for(let i=0;i<w;i++)P(x+i,y+j,c)};
+  const sk=o.skin,skd=dk(sk,.18),hair='#3b2414',sh=o.shirt,shd=dk(sh,.22),shl=lt(sh,.25),pant='#2b3a67',pantd='#1f2a4d',shoe='#3a2a1a';
+  if(o.halo){HL=1;YO=XK?1-TOP:0;R(9,0,8,1,'#ffe98a');R(7,1,2,1,'#ffd23f');R(17,1,2,1,'#ffd23f');P(6,2,'#ffd23f');P(19,2,'#ffd23f');R(7,3,2,1,'#e0a800');R(17,3,2,1,'#e0a800');R(9,4,8,1,'#e0a800');P(10,0,'#ffffff');P(8,1,'#fff6c2');HL=0;YO=0}
+  /* vinger og kappe bak kroppen */
+  if(o.wings){for(let i=0;i<6;i++){R(4-i,12+i,2+i,2,i%2?'#ffffff':'#dfe9ff');R(20,12+i,2+i,2,i%2?'#ffffff':'#dfe9ff')}R(0,18,4,3,'#c9d6f5');R(22,18,4,3,'#c9d6f5')}
+  if(o.cape){const c=o.cape;R(1,15,24,13,c);R(2,14,22,1,c);for(let y=16;y<28;y+=2){P(1,y,dk(c,.2));P(24,y,dk(c,.2));P(12,y+0,dk(c,.12))}R(1,27,24,1,dk(c,.3));if(c==='#ffc92e'){P(2,26,'#fff6c2');P(23,26,'#fff6c2')}}
+  /* sko og bein */
+  R(5,28,7,2,shoe);R(14,28,7,2,shoe);R(5,29,7,1,'#e8e0d0');R(14,29,7,1,'#e8e0d0');P(6,28,lt(shoe,.25));P(15,28,lt(shoe,.25));
+  R(6,24,5,4,pant);R(15,24,5,4,pant);R(10,24,1,4,pantd);R(15,24,1,4,pantd);P(7,25,lt(pant,.15));P(16,25,lt(pant,.15));
+  /* belte */
+  R(6,23,14,1,'#1d1b33');R(12,23,2,1,'#ffc92e');
+  /* overkropp og armer */
+  R(6,15,14,8,sh);R(3,16,3,6,sh);R(20,16,3,6,sh);R(4,15,2,1,sh);R(20,15,2,1,sh);
+  R(17,16,3,7,shd);R(21,16,2,6,shd);R(7,16,2,3,shl);R(3,16,1,5,shl);
+  R(3,22,3,2,sk);R(20,22,3,2,sk);P(5,23,skd);P(20,23,skd);
+  const k=o.kind;
+  if(k==='jacket'||k==='track'){R(12,15,2,8,'#d9dde6');P(12,17,'#9aa3bd');P(12,20,'#9aa3bd');R(9,15,2,1,shd);R(15,15,2,1,shd);R(7,20,3,1,shd);R(16,20,3,1,shd);if(k==='track'){R(3,16,1,6,'#ffffff');R(22,16,1,6,'#ffffff');R(6,15,1,8,'#ffffff');R(19,15,1,8,'#ffffff')}}
+  if(k==='hood'||k==='drip'){R(7,14,12,2,shd);P(10,16,'#ffffff');P(10,17,'#ffffff');P(15,16,'#ffffff');P(15,17,'#ffffff');R(9,19,8,3,shd);R(9,19,8,1,dk(sh,.32));if(k==='drip'){R(11,17,4,1,'#ffd23f');P(10,17,'#ffd23f');P(15,17,'#ffd23f');R(8,21,1,1,'#7af0ff');R(17,18,1,1,'#7af0ff')}}
+  if(k==='suit'){R(11,15,4,4,'#ffffff');R(12,16,2,5,sh==='#e0b400'?'#1d1b33':'#d8361b');R(12,16,2,1,sh==='#e0b400'?'#3a3a4a':'#a8241a');R(9,15,2,4,shd);R(15,15,2,4,shd);P(9,20,dk(sh,.4));P(16,20,dk(sh,.4));if(sh==='#e0b400'){R(7,16,1,6,'#fff3a0')}}
+  if(k==='rain'){R(12,16,1,1,'#1d1b33');R(12,18,1,1,'#1d1b33');R(12,20,1,1,'#1d1b33');R(6,22,14,1,dk(sh,.15));R(8,14,10,2,shd)}
+  if(k==='sweater'){R(6,22,14,1,shd);for(let x=6;x<20;x+=2)P(x,22,dk(sh,.35));R(6,18,14,1,lt(sh,.35));for(let x=7;x<20;x+=3)P(x,18,'#ffffff');R(10,15,6,1,shd)}
+  if(k==='tee'){R(3,16,3,2,sh);R(3,18,3,4,sk);R(20,18,3,4,sk);R(20,16,3,2,sh);R(10,15,6,1,'#d9dde6');R(11,18,4,2,'#d8361b')}
+  if(k==='fur'){for(let y=15;y<23;y++)for(let x=(y%2?6:7);x<20;x+=2)P(x,y,lt(sh,.22));R(7,14,12,2,'#e8dcc8');R(12,16,2,6,dk(sh,.4))}
+  if(k==='angel'){R(6,15,14,13,'#ffffff');R(6,15,14,1,'#ffd23f');R(6,27,14,1,'#ffd23f');R(12,16,2,11,'#e6ecff')}
+  /* nakke og hode */
+  R(10,13,6,2,sk);R(10,14,6,1,skd);
+  R(7,5,12,8,sk);R(8,4,10,1,sk);R(8,13,10,1,sk);P(6,8,skd);P(6,9,skd);P(19,8,skd);P(19,9,skd);
+  R(8,12,10,1,skd);
+  /* øyne, bryn, kinn, munn */
+  R(9,7,2,1,hair);R(15,7,2,1,hair);R(9,8,2,2,'#ffffff');R(15,8,2,2,'#ffffff');R(10,8,1,2,'#1d1b33');R(16,8,1,2,'#1d1b33');
+  P(8,10,'#f3a3a3');P(17,10,'#f3a3a3');
+  if(o.grill){R(11,11,4,1,o.grill);P(11,11,'#ffffff');P(10,11,'#1d1b33');P(15,11,'#1d1b33')}else{R(11,11,4,1,'#7a2030');P(10,10,'#7a2030');P(15,10,'#7a2030')}
+  if(o.glasses){const c=o.glasses;R(8,8,4,2,c);R(14,8,4,2,c);R(12,8,2,1,c);P(7,8,c);P(18,8,c);P(9,8,'#ffffff');P(15,8,'#ffffff')}
+  if(o.scarf){const c=o.scarf;R(8,13,10,2,c);R(15,15,2,4,c);for(let x=8;x<18;x+=3)P(x,14,dk(c,.25));P(15,18,lt(c,.3));P(16,18,lt(c,.3))}
+  if(o.chain){const c=o.chain;for(let i=0;i<4;i++){P(8+i,15+i,c);P(17-i,15+i,c)}R(12,18,2,2,c);P(12,18,'#ffffff')}
+  /* hodeplagg */
+  const hc=o.hc,hd=dk(hc,.25),hl=lt(hc,.3);
+  if(o.hat==='bare'){R(7,2,12,4,hair);R(6,4,2,4,hair);R(18,4,2,4,hair);R(8,6,3,1,hair);R(14,6,4,1,hair);P(9,3,'#5a3a22');P(10,2,'#5a3a22');P(13,3,'#5a3a22')}
+  else if(XK){/* Aurakronen: bred, utsmykket gullkrone med buer, gnistrende spisser og gravert bånd med edelsteiner */
+   const CR=['........WW........','.W...W..GG..W...W.','.G...G.GLLG.G...G.','GLG.GLGGDDGGLG.GLG','.G...G.GLLG.G...G.','.GD..GDGGGGDG..DG.','DLLLLLLLLLLLLLLLLD','GGEGGEGGEEGGEGGEGG','GNGGRGGGVVGGGRGGNG','GGEGGEGGEEGGEGGEGG','DDDDDDDDDDDDDDDDDD'];
+   const CC={G:'#ffc92e',D:'#b07400',L:'#fff1a0',E:'#7a4a00',N:'#2fd06f',R:'#e3350d',V:'#b26bff'};
+   CR.forEach((row,j)=>{for(let i=0;i<row.length;i++){const ch=row[i],x=4+i,y=j-7;if(ch==='W'){SPK.push([x,y]);continue}if(CC[ch])P(x,y,CC[ch])}});
+   P(12,1,'#e9d4ff');P(8,1,'#ffb0a0');P(17,1,'#ffb0a0');R(6,4,1,3,hair);R(19,4,1,3,hair)}
+  else if(o.hat==='crown'){R(7,3,12,3,hc);R(7,1,2,2,hc);R(12,0,2,3,hc);R(17,1,2,2,hc);R(7,5,12,1,hd);P(12,4,'#e3350d');P(13,4,'#e3350d');P(9,4,'#2f6fd0');P(16,4,'#2f6fd0');P(7,1,hl);P(12,0,hl);P(17,1,hl);R(6,6,1,2,hair);R(19,6,1,2,hair)}
+  else if(o.hat==='beanie'){R(7,1,12,5,hc);R(8,0,10,1,hc);R(6,5,14,2,hd);for(let x=7;x<20;x+=2)P(x,5,hl);R(11,-0,4,1,hc);P(9,1,hl);P(10,2,hl);R(11,0,4,1,lt(hc,.55))}
+  else if(o.hat==='helmet'){R(7,1,12,6,hc);R(8,0,10,1,hc);R(6,6,14,1,hd);R(12,0,2,6,hl);P(9,2,'#ffffff');R(18,7,2,2,hd)}
+  else if(o.hat==='durag'){R(7,1,12,6,hc);R(8,0,10,1,hc);P(9,2,hl);P(10,1,hl);R(6,6,14,1,hd);R(19,5,4,1,hc);R(21,6,3,1,hc);R(22,7,2,1,hd)}
+  else if(o.hat==='bucket'){R(8,0,10,4,hc);R(5,4,16,2,hd);R(8,3,10,1,dk(hc,.15));P(10,1,hl);P(11,1,hl)}
+  else{/* caps */R(7,1,12,5,hc);R(8,0,10,1,hc);R(18,5,5,2,hd);R(18,5,5,1,dk(hc,.4));P(9,1,hl);P(10,1,hl);R(12,2,2,2,'#ffffff');P(13,3,hl);R(6,6,2,2,hair)}
+  /* omriss */
+  let s='';for(let y=-1;y<=H;y++)for(let x=-1;x<=W;x++){const c=(g[y]||[])[x];if(c)s+=`<rect x="${x+1}" y="${y+1}" width="1.02" height="1.02" fill="${c}"${HLS.has(x+','+y)?' class="hl"':''}/>`;else if(((g[y]||[])[x-1])||((g[y]||[])[x+1])||((g[y-1]||[])[x])||((g[y+1]||[])[x]))s+=`<rect x="${x+1}" y="${y+1}" width="1.02" height="1.02" fill="#1d1b33"/>`}
+  if(XK){const cx=(W+2)/2,cy=(H+2)/2+1;s=`<g class="kaura"><ellipse cx="${cx}" cy="${cy}" rx="${cx}" ry="${cy-1}" fill="#b26bff" opacity=".16"/><ellipse cx="${cx}" cy="${cy}" rx="${cx-3}" ry="${cy-4}" fill="#ffd23f" opacity=".13"/><ellipse cx="${cx}" cy="${TOP-2}" rx="11" ry="5" fill="#ffe98a" opacity=".18"/></g><g class="ksp"><path d="M2 6l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4L-1.4 9.4 1 8.4z" fill="#fff3a0"/><path d="M25 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#e9d4ff"/><path d="M3 ${H-6}l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" fill="#ff7af0"/></g>`+s+SPK.map(([x,y],k)=>`<g class="kl" style="animation-delay:${(k*0.23).toFixed(2)}s"><path d="M${x+1.5} ${y+TOP-.6}v4.2M${x-.6} ${y+TOP+1.5}h4.2" stroke="#fff6c2" stroke-width=".45" opacity=".8"/><rect x="${x+1}" y="${y+TOP+1}" width="1.02" height="1.02" fill="#fffbe0"/></g>`).join('')}
+  return{s,w:W+2,h:H+2,x:XK}}
+ const cache=new Map();
+ function swap(sv){const o=decode(sv);if(!o){sv.classList.add('tr0');return}const key=JSON.stringify(o);let d=cache.get(key);if(!d){d=draw(o);cache.set(key,d)}
+  sv.setAttribute('viewBox',`0 0 ${d.w} ${d.h}`);sv.innerHTML=d.s;sv.classList.add('tr2');sv.classList.toggle('krx',!!d.x)}
+ const run=root=>{(root||document).querySelectorAll('svg[viewBox^="0 0 14 "]:not(.tr2):not(.tr0)').forEach(sv=>{try{swap(sv)}catch(e){sv.classList.add('tr0')}})};
+ let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;run(document)})}).observe(document.body,{childList:true,subtree:true});run(document);
+ window.PMTRAINER2={decode,draw};
+})();
+
+/* ===== Sikkerhetsnett for Sems matcha drage + admin kan gi den tilbake ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const F=P.fn;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const mk=id=>({id:id||('mt'+Date.now().toString(36)),k:'mt',lv:50,xp:0,ev:2,from:'matcha',s:0});
+ /* husk dragene du eier, og legg dem tilbake hvis de forsvant uten at Sem tok dem */
+ function guard(){const s=P.S;if(!s||(P.db&&!P.ready))return;s.mons=Array.isArray(s.mons)?s.mons:[];const own=s.mons.filter(m=>m&&m.k==='mt').map(m=>m.id);
+  if(!Array.isArray(s.mtVault)){if(own.length){s.mtVault=own;F.saveS()}return}
+  if(Array.isArray(GONE)&&GONE.length){const before=s.mtVault.length;s.mtVault=s.mtVault.filter(id=>!GONE.includes(id));if(s.mtVault.length!==before)F.saveS()}
+  const miss=s.mtVault.filter(id=>!own.includes(id));if(miss.length){miss.forEach(id=>s.mons.push(mk(id)));F.saveS();F.toast('Sems matcha drage var borte på grunn av en feil, men er lagt tilbake i laget ditt.');try{F.render()}catch(e){}}
+  const add=own.filter(id=>!s.mtVault.includes(id));if(add.length){s.mtVault=[...s.mtVault,...add];F.saveS()}}
+ /* drager admin har tatt med vilje skal ikke komme tilbake */
+ let GONE=[];async function gone(){const db=P.db,uid=P.uid;if(!db||!uid)return;try{const d=await db.doc('mtgone/'+uid).get();GONE=d.exists&&Array.isArray((d.data()||{}).ids)?d.data().ids:[]}catch(e){}}
+ setTimeout(()=>gone().then(guard),2500);setInterval(()=>gone().then(guard),8000);
+ /* admin: gi dragen tilbake til noen som mistet den på grunn av feil */
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ let PL={};
+ async function load(){const db=P.db;if(!db)return;try{const r=await db.collection('profiles').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});PL=o}catch(e){}}
+ function box(){const uid=P.uid;const ids=Object.keys(PL).filter(id=>id!==uid).sort((a,b)=>String(PL[a].name||'').localeCompare(String(PL[b].name||''),'nb'));
+  return`<div class="box gbw" id="mtRestore" style="margin-top:16px"><h3>Gi tilbake Sems matcha drage</h3><p class="muted" style="margin-top:0">Bruk denne hvis noen har mistet dragen på grunn av en feil i spillet. Dragen kommer på nivå 50.</p><div class="row"><select id="mtTo" aria-label="Hvem skal få dragen"><option value="me">Meg selv</option>${ids.map(id=>`<option value="${esc(id)}">${esc(String(PL[id].name||'Trener').slice(0,16))}</option>`).join('')}</select><button class="btn em" data-act="mtGive">Gi dragen</button></div></div>`}
+ P.ACT.mtGive=async()=>{const v=(document.getElementById('mtTo')||{}).value;if(!v||!isAdm())return;if(v==='me'){const s=P.S;const m=mk();s.mons=s.mons||[];s.mons.push(m);s.mtVault=[...(s.mtVault||[]),m.id];if(Array.isArray(s.party)&&s.party.length<6)s.party.push(m.id);F.saveS();F.toast('Du har fått Sems matcha drage tilbake.');F.render();return}
+  try{await P.db.collection('gifts/'+v+'/g').add({kind:'mon',id:'mt',lv:50,n:50,from:P.uid,note:'Sems matcha drage, gitt tilbake etter en feil.',at:Date.now()});F.toast('Dragen er sendt til '+String((PL[v]||{}).name||'spilleren')+'.')}catch(e){F.toast('Kunne ikke sende.')}};
+ const o=P.R.admin;if(o)P.R.admin=()=>{o();try{if(!isAdm())return;const v=document.getElementById('v-admin');if(v&&!v.querySelector('#mtRestore')){v.insertAdjacentHTML('beforeend',box());load().then(()=>{const b=document.getElementById('mtRestore');if(b)b.outerHTML=box()})}}catch(e){}};
+})();
+
+/* ===== Monsterdex: riktig tekst for norrøne monstre ===== */
+(function(){const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.SP)return;const SP=G.SP,TOP=P.TOP;
+ const names={};Object.keys(SP).forEach(k=>{if(SP[k].norse)SP[k].n.forEach(n=>names[n]=k)});
+ function fix(){document.querySelectorAll('#v-dex .dexc').forEach(c=>{const b=c.querySelector('b.px');const k=b&&names[b.textContent.trim()];if(!k)return;const sp=SP[k];c.classList.add('norse');c.querySelectorAll('.muted').forEach(m=>{if(/Finnes i butikken/.test(m.textContent))m.textContent=(sp.leg?'Legendarisk, svært sjelden':'Sjelden')+' i gresset: '+(TOP[sp.t2]?TOP[sp.t2].n:'')})})}
+ const o=P.R.dex;if(o)P.R.dex=()=>{o();try{fix()}catch(e){}};
+ let q=0;new MutationObserver(()=>{if(q||P.cur!=='dex')return;q=requestAnimationFrame(()=>{q=0;try{fix()}catch(e){}})}).observe(document.getElementById('v-dex')||document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Sanntid på kartet: send din posisjon raskt og flytt andre spillere jevnt ===== */
+(function(){
+ const P=window.PMB;if(!P)return;
+ let last='',sentAt=0,pend=null;
+ const S=()=>P.S||{};
+ /* send egen posisjon når du flytter deg (gå eller ri) */
+ function push(force){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;const s=S(),p=s.pos||{};const ride=s.ride&&(s.mons||[]).some(m=>m&&m.k==='mt')?1:0;const key=[s.reg||'start',p.x,p.y,ride].join('|');if(key===last&&!force)return;
+  const now=Date.now();if(now-sentAt<220){clearTimeout(pend);pend=setTimeout(()=>push(),230);return}sentAt=now;last=key;
+  try{db.doc('profiles/'+uid).update({reg:s.reg||'start',px:+p.x,py:+p.y,ride,mv:now,last:now})}catch(e){}}
+ setInterval(()=>{if(P.cur==='kart'&&document.visibilityState==='visible')push()},150);
+ /* lytt på alle profiler i sanntid */
+ let sub=null,PL={};
+ function start(){const db=P.db;if(!db||sub||!P.ready||!db.collection('profiles').onSnapshot)return;sub=db.collection('profiles').onSnapshot(sn=>{const o={};sn.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;apply()},()=>{sub=null})}
+ setInterval(start,3000);setTimeout(start,3500);
+ const dragon=()=>window.PMDRAGON_INNER?`<g class="othdr" transform="translate(-9,5)"><svg width="44" height="40.6" viewBox="0 0 26 24" class="mtdr" shape-rendering="crispEdges">${window.PMDRAGON_INNER}</svg></g>`:'';
+ function apply(){if(P.cur!=='kart')return;try{ghosts()}catch(e){}const g=document.getElementById('others');if(!g)return;const cur=S().reg||'start';
+  g.querySelectorAll('.oth').forEach(el=>{const o=PL[el.dataset.id];if(!o)return;if((o.reg||'start')!==cur){el.style.opacity='0';return}el.style.opacity='';
+   const x=(+o.px||0)*32+3,y=(+o.py||0)*32+1,tr=`translate(${x}px,${y}px)`;if(el.style.transform!==tr){el.classList.add('live');el.style.transform=tr;clearTimeout(el._t);el.classList.add('walking');el._t=setTimeout(()=>el.classList.remove('walking'),420)}
+   const has=el.querySelector('.othdr');if(o.ride&&!has){el.insertAdjacentHTML('afterbegin',dragon());el.classList.add('riding')}else if(!o.ride&&has){has.remove();el.classList.remove('riding')}})}
+ /* spillere som har gått til menyen eller lagt bort telefonen: vis dem videre der de stod, litt gjennomsiktige */
+ const IDLE=30*60000,esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function ghosts(){if(P.cur!=='kart')return;const g=document.getElementById('others');if(!g)return;const uid=P.uid,cur=S().reg||'start',now=Date.now(),want={};
+  Object.entries(PL).forEach(([id,o])=>{if(id===uid)return;const age=now-(+o.last||0);if(age<115000||age>IDLE||(o.reg||'start')!==cur||!Number.isFinite(+o.px))return;want[id]=o});
+  g.querySelectorAll('.oth.idle').forEach(el=>{if(!want[el.dataset.id])el.remove()});
+  Object.entries(want).forEach(([id,o])=>{if(g.querySelector(`.oth[data-id="${CSS.escape(id)}"]:not(.idle)`))return;let el=g.querySelector(`.oth.idle[data-id="${CSS.escape(id)}"]`);const tr=`translate(${(+o.px||0)*32+3}px,${(+o.py||0)*32+1}px)`;
+   if(!el){let t='';try{t=window.PM._.trainer(1.9,o.o)}catch(e){}const mins=Math.max(2,Math.round((now-(+o.last||0))/60000));g.insertAdjacentHTML('beforeend',`<g class="oth idle" data-act="othTap" data-id="${esc(id)}" style="transform:${tr}"><ellipse cx="13" cy="27" rx="10" ry="3" fill="rgb(0 0 0/.18)"/>${o.ride?dragon():''}<g>${t}</g><text class="m-nm" x="13" y="-2" text-anchor="middle">💤 ${esc(String(o.name||'Trener').slice(0,16))}</text><title>Borte i ${mins} min</title></g>`)}else el.style.transform=tr})}
+ setInterval(()=>{try{ghosts()}catch(e){}},5000);
+ /* når kartet tegnes på nytt, legg på sanntidsdata med en gang */
+ const o=P.R.kart;if(o)P.R.kart=()=>{o();try{apply();push(true)}catch(e){}};
+ new MutationObserver(()=>{try{apply()}catch(e){}}).observe(document.getElementById('v-kart')||document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Styring: piltaster på PC, trykk på skjermen på mobil ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG)return;const A=P.ACT,F=P.fn,REG=G.REG;
+ const mq=matchMedia('(hover:none) and (pointer:coarse)');const touch=()=>mq.matches;
+ const setCls=()=>document.documentElement.classList.toggle('pc-input',!touch());setCls();try{mq.addEventListener('change',setCls)}catch(e){}
+ const tile=(x,y)=>{const s=P.S||{};return((REG[s.reg||'start']||REG.start).map[y]||'')[x]||'t'};
+ let warned=0;
+ {const o=A.mapClick;A.mapClick=(b,e,...r)=>{if(touch())return o&&o(b,e,...r);
+  /* PC: klikk på hus og piler er lov, men ikke å flytte seg ved å klikke */
+  const rc=b.getBoundingClientRect(),x=Math.floor((e.clientX-rc.left)/rc.width*16),y=Math.floor((e.clientY-rc.top)/rc.height*10),c=tile(x,y);
+  if(/[A-Z]/.test(c)&&c!=='W'||'<>^_&'.includes(c))return o&&o(b,e,...r);
+  /* innredning av eget hus: klikk i rommet for å sette ut eller fjerne møbler */
+  if(document.querySelector('#v-kart .housebox [data-act="hDone"]'))return o&&o(b,e,...r);
+  if(Date.now()-warned>4000){warned=Date.now();F.toast('På PC går du med piltastene (eller WASD).')}}}
+ {const o=A.mv;A.mv=(b,...r)=>{if(!touch())return;return o&&o(b,...r)}}
+ /* riktig hjelpetekst for enheten */
+ function help(){const v=document.getElementById('v-kart');if(!v)return;v.querySelectorAll('.box.gbw p').forEach(p=>{if(/^Gå med piltastene/.test(p.textContent)&&!p.dataset.fx){p.dataset.fx=1;p.textContent=(touch()?'Trykk på kartet der du vil gå, eller bruk pilknappene. ':'Gå med piltastene (eller WASD). ')+'Monstrene gjemmer seg i det høye gresset. Gå inn i et hus, eller trykk på det, for å bytte modus. Pilene i kanten tar deg til andre regioner. Andre spillere som er pålogget, ser du på kartet. Trykk på dem for å se hva de har.'}})}
+ const o=P.R.kart;if(o)P.R.kart=()=>{o();try{help()}catch(e){}};
+ new MutationObserver(()=>{if(P.cur==='kart')try{help()}catch(e){}}).observe(document.getElementById('v-kart')||document.body,{childList:true,subtree:true});
+})();
+
+/* ===== Admin: kurv med flere handlinger på en gang, og bare ta det spilleren faktisk har ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G)return;const F=P.fn,A=P.ACT,SP=G.SP||{};
+ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ /* 1) hver spiller deler hva de har, så admin bare kan ta ting som finnes */
+ let invKey='';function pubInv(){const db=P.db,uid=P.uid,s=P.S;if(!db||!uid||!P.ready||!s)return;const d={w:Array.isArray(s.wardrobe)?s.wardrobe.slice(0,200):[],cars:Array.isArray(s.cars)?s.cars.slice(0,50):[],items:s.items&&typeof s.items==='object'?s.items:{},mons:(Array.isArray(s.mons)?s.mons:[]).filter(m=>m&&m.k).slice(0,200).map(m=>({id:m.id,k:m.k,ev:m.ev|0,lv:m.lv|0,s:m.s?1:0,from:m.from||''})),name:String(s.name||'Trener').slice(0,16),o:(()=>{const o=s.outfit&&typeof s.outfit==='object'?s.outfit:{hat:'cap-r',shirt:'sk-b',acc:'none'};const r={};['hat','shirt','acc','mouth','bling'].forEach(t=>{if(typeof o[t]==='string')r[t]=o[t].slice(0,40)});return r})()};const k=JSON.stringify(d);if(k===invKey)return;invKey=k;try{db.doc('inv/'+uid).set({...d,at:Date.now()})}catch(e){}}
+ setInterval(pubInv,15000);setTimeout(pubInv,6000);
+ let INV={},invAt=0,invBusy=false;
+ async function loadInv(force){const db=P.db;if(!db||invBusy||(!force&&Date.now()-invAt<12000))return;invBusy=true;try{const r=await db.collection('inv').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});INV=o;invAt=Date.now()}catch(e){}invBusy=false;decorate()}
+ /* 2) kurven: samle handlinger fra alle fanene og utfør alt samtidig */
+ const CART=[];let TM=new Set();
+ const pname=id=>{const l=document.querySelector(`.abp input[data-abto="${CSS.escape(id)}"]`);const b=l&&l.closest('.abp').querySelector('b');return b?b.textContent.replace(' (deg)',''):(INV[id]&&INV[id].name)||'Spiller'};
+ function label(g,box){const t=k=>{const el=box&&box.querySelector(`.abtile[data-k="${CSS.escape(k)}"] b`);return el?el.textContent:k.split(':')[1]};const it=id=>{const el=box&&box.querySelector(`.abItN[data-id="${CSS.escape(id)}"]`);const b=el&&el.closest('.abit').querySelector('b');return b?b.textContent:id};
+  switch(g.kind){case'coins':return(g.n<0?'ta ':'gi ')+Math.abs(g.n)+' mynter';case'coinsSet':return'sett myntene til '+g.n;case'xp':return(g.n<0?'ta ':'gi ')+Math.abs(g.n)+' XP';case'xpSet':return'sett XP til '+g.n;case'mon':return'gi '+((SP[g.id]||{}).n||[g.id])[0]+' nv. '+g.n;case'cl':return'gi '+t('cl:'+g.id);case'clTake':return'ta '+t('cl:'+g.id);case'car':return'gi '+t('car:'+g.id);case'carTake':return'ta '+t('car:'+g.id);case'item':return'gi '+g.n+' × '+it(g.id);case'itemTake':return'ta '+g.n+' × '+it(g.id);case'itemsTake':return'ta alle gjenstandene';case'clTakeAll':return'ta alle klærne';case'monTake':return'ta beste monster';case'monTakeId':return'ta '+(g.nm||'monster');case'remind':return'påminnelse';default:return g.kind}}
+ /* «ta»-handlinger sendes bare til spillere som faktisk har tingen, og aldri mer enn de har */
+ const NOCL=['','hat-none','sk-none','none','mouth-none','bling-none'];
+ const worn=p=>{const o=(INV[p]||{}).o||{};return Object.values(o).filter(id=>typeof id==='string'&&!NOCL.includes(id)&&!/^hud-/.test(id))};
+ const ownsCl=(p,id)=>{const v=INV[p]||{};return(Array.isArray(v.w)&&v.w.includes(id))||worn(p).includes(id)};
+ /* gratis-/spesialklær som ikke står i rutenettet, men som noen kan ha på seg */
+ const XCL={'cap-r':['hat','Rød caps'],'sk-b':['shirt','Blå jakke'],'sk-angel':['shirt','Englekjortel (admin)'],'wings':['acc','Englevinger (admin)'],'kappe-champ':['acc','Mesterkappe (slo Sem)']};
+ const MIR={};
+ let SKIP=0;function adjust(pid,g){const v=INV[pid];if(!v)return g;const has=a=>Array.isArray(a)?a:[];const ms=has(v.mons).filter(m=>!m.s&&m.from!=='start');
+  switch(g.kind){case'clTake':return ownsCl(pid,g.id)?g:null;case'carTake':return has(v.cars).includes(g.id)?g:null;
+   case'itemTake':{const o=+((v.items||{})[g.id])||0;return o>0?{...g,n:Math.min(+g.n||0,o)}:null}
+   case'itemsTake':return Object.values(v.items||{}).some(n=>+n>0)?g:null;case'clTakeAll':return has(v.w).length||has(v.cars).length||worn(pid).length?g:null;
+   case'monTake':return ms.length?g:null;case'monTakeId':return ms.some(m=>m.id===g.mid)?g:null;default:return g}}
+ async function capture(box,fn,into){const db=P.db;if(!db)return 0;const orig=db.collection;let n=0;const tgt=into||CART;db.collection=function(path){if(typeof path==='string'&&path.startsWith('gifts/')){const pid=path.split('/')[1];return{add:async doc=>{let g={...doc};delete g.from;delete g.at;g=adjust(pid,g);if(!g){SKIP++;return{}}tgt.push({pid,g,label:label(g,box)});n++;return{}}}}return orig.apply(this,arguments)};try{await fn()}finally{db.collection=orig}return n}
+ const takeTab=box=>{const tab=((box.querySelector('.abtabs .btn.em')||{}).textContent||'').trim(),m=((box.querySelector('.abmode .btn.em')||{}).textContent||'').trim();return tab==='Ta bort'||((tab==='Klær og biler'||tab==='Gjenstander')&&/^Ta/.test(m))};
+ const skipMsg=()=>{const s=SKIP;SKIP=0;return s?` ${s} ble hoppet over fordi spilleren ikke har det.`:''};
+ A.cartAdd=async b=>{const sc=b.dataset.sc,box=document.querySelector(`.actbox[data-sc="${CSS.escape(sc)}"]`);if(!box)return;const go=box.querySelector('[data-act="abGo"]');let n=0;
+  const tab=(box.querySelector('.abtabs .btn.em')||{}).textContent||'';
+  if(tab.trim()==='Admin-rolle'){F.toast('Admin-rollen kan ikke legges i kurven. Bruk «Utfør» for den.');return}
+  SKIP=0;if(go&&!go.disabled)n+=await capture(box,()=>ORIG_GO(go));
+  n+=addTM();const sk=skipMsg();if(!n){F.toast(sk?'Ingen av de valgte spillerne har dette.':'Velg spiller og hva som skal skje først.');drawCart();return}setTimeout(()=>F.toast(`Lagt i kurven: ${n} handling${n===1?'':'er'}.${sk} Velg mer, eller trykk «Utfør alt».`),30);drawCart()};
+ /* vanlig «Utfør» på en ta-fane går også gjennom sjekken */
+ {const _s=A.abSel,_t=A.abTab;A.abSel=b=>{const sc=b.dataset.sc,k=b.dataset.k;const m=MIR[sc]=MIR[sc]||new Set();m.has(k)?m.delete(k):m.add(k);return _s(b)};A.abTab=b=>{delete MIR[b.dataset.sc];return _t(b)}}
+ const ORIG_GO0=A.abGo;const ORIG_GO=b=>{const sc=b.dataset.sc;return Promise.resolve(ORIG_GO0(b)).finally(()=>{delete MIR[sc]})};A.abGo=async b=>{const box=b.closest('.actbox');if(!box||!takeTab(box)||!P.db)return ORIG_GO(b);const tmp=[];SKIP=0;await capture(box,()=>ORIG_GO(b),tmp);const sk=skipMsg();if(!tmp.length){setTimeout(()=>F.toast('Ingen av de valgte spillerne har dette. Ingenting ble tatt.'),30);return}await runItems(tmp,sk)};
+ function addTM(){let n=0;TM.forEach(key=>{const[pid,mid]=key.split('|');const m=((INV[pid]||{}).mons||[]).find(x=>x.id===mid);if(!m)return;CART.push({pid,g:{kind:'monTakeId',mid,k:m.k,nm:((SP[m.k]||{}).n||[m.k])[m.ev|0]||m.k},label:'ta '+(((SP[m.k]||{}).n||[m.k])[m.ev|0]||m.k)+' nv. '+m.lv});n++});TM=new Set();return n}
+ A.cartDel=b=>{CART.splice(+b.dataset.i,1);drawCart()};A.cartClear=()=>{CART.length=0;drawCart()};
+ A.cartRun=async b=>{if(!CART.length)return;b.disabled=true;const list=CART.splice(0);await runItems(list)};
+ async function runItems(LIST,extra){const db=P.db,uid=P.uid;if(!db||!LIST.length)return;const note=(document.querySelector('.actbox .abMsg')||{}).value||'';let i=0,done=0;const gone={};
+  for(const it of LIST){try{await db.collection('gifts/'+it.pid+'/g').add({...it.g,note:(it.g.note||note).slice(0,200),from:uid,at:Date.now()+i++});done++;if(it.g.kind==='monTakeId'&&it.g.k==='mt')(gone[it.pid]=gone[it.pid]||[]).push(it.g.mid)}catch(e){}}
+  for(const[pid,ids]of Object.entries(gone)){try{const d=await db.doc('mtgone/'+pid).get();const old=d.exists&&Array.isArray((d.data()||{}).ids)?d.data().ids:[];await db.doc('mtgone/'+pid).set({ids:[...new Set([...old,...ids])].slice(-50),at:Date.now()})}catch(e){}}
+  const ppl=new Set(LIST.map(x=>x.pid)).size;setTimeout(()=>F.toast(`Utført: ${done} handling${done===1?'':'er'} for ${ppl} spiller${ppl===1?'':'e'}.${extra||''}`),30);drawCart();setTimeout(()=>loadInv(true),4000)};
+ function cartHtml(){if(!CART.length)return`<div class="cartbox empty"><b>🧺 Kurv</b><span class="muted">Velg noe i en fane og trykk «Legg i kurven». Bytt fane og legg til mer. Til slutt utfører du alt på én gang.</span></div>`;
+  const by={};CART.forEach((x,i)=>{(by[x.pid]=by[x.pid]||[]).push([x,i])});
+  return`<div class="cartbox"><div class="row" style="justify-content:space-between"><b>🧺 Kurv · ${CART.length} handling${CART.length===1?'':'er'}</b><span class="row"><button class="btn ghost" data-act="cartClear">Tøm</button><button class="btn em" data-act="cartRun">Utfør alt</button></span></div>${Object.entries(by).map(([pid,l])=>`<div class="cartp"><b>${esc(pname(pid))}</b><div class="cartl">${l.map(([x,i])=>`<span class="cartit">${esc(x.label)}<button data-act="cartDel" data-i="${i}" aria-label="Fjern">✕</button></span>`).join('')}</div></div>`).join('')}</div>`}
+ function drawCart(){document.querySelectorAll('.actbox').forEach(box=>{let c=box.querySelector('.cartwrap');if(!c){const go=box.querySelector('[data-act="abGo"]');if(!go)return;go.insertAdjacentHTML('afterend',`<button class="btn cartadd" data-act="cartAdd" data-sc="${esc(box.dataset.sc)}">➕ Legg i kurven</button><div class="cartwrap"></div>`);c=box.querySelector('.cartwrap')}c.innerHTML=cartHtml()})}
+ /* 3) vis bare det de valgte spillerne har når du skal ta noe */
+ const chosen=box=>[...box.querySelectorAll('.abp input[data-abto]:checked')].map(i=>i.dataset.abto);
+ function decorate(){document.querySelectorAll('.actbox').forEach(box=>{const ids=chosen(box);const modeTxt=((box.querySelector('.abmode .btn.em')||{}).textContent||'').trim();const tab=((box.querySelector('.abtabs .btn.em')||{}).textContent||'').trim();const body=box.querySelector('.abbody');if(!body)return;
+   body.querySelectorAll('.abhas,.abnone,.montake,.abx').forEach(e=>e.remove());body.querySelectorAll('.abtile.abhide').forEach(e=>e.classList.remove('abhide'));
+   const known=ids.filter(id=>INV[id]);
+   if(tab==='Klær og biler'&&/^Ta/.test(modeTxt)){if(!ids.length){body.insertAdjacentHTML('afterbegin','<p class="abnone">Velg spilleren(e) først, så ser du hva de har.</p>');return}
+    const grid=body.querySelector('.abgrid'),sc=box.dataset.sc,mir=MIR[sc]=MIR[sc]||new Set();
+    if(grid){const have=new Set([...grid.querySelectorAll('.abtile[data-k]')].map(t=>t.dataset.k));const extra=[...new Set(known.flatMap(worn))].filter(id=>!have.has('cl:'+id));
+     grid.insertAdjacentHTML('afterbegin',extra.map(id=>{const x=XCL[id]||['hat',id];let img='';try{img=G.trainer(2.6,{hat:'hat-none',shirt:'sk-none',acc:'none',[x[0]]:id})}catch(e){}return`<button class="abtile abx${mir.has('cl:'+id)?' on':''}" data-act="abSel" data-k="cl:${esc(id)}" data-sc="${esc(sc)}"><span class="spr">${img}</span><b>${esc(x[1])}</b><small>${x[0]==='hat'?'Hodeplagg':x[0]==='shirt'?'Overdel':'Tilbehør'}</small></button>`}).join(''))}
+    let shown=0;body.querySelectorAll('.abtile[data-k]').forEach(t=>{const[k,id]=t.dataset.k.split(':');const who=known.filter(p=>k==='car'?(INV[p].cars||[]).includes(id):ownsCl(p,id));if(!who.length&&known.length===ids.length){t.classList.add('abhide');if(t.classList.contains('on')){const k_=t.dataset.k;setTimeout(()=>{const x=box.isConnected&&box.querySelector(`.abtile.on[data-k="${CSS.escape(k_)}"]`);if(x)x.click()},0)}}else{shown++;if(who.length){const on=who.filter(p=>k!=='car'&&worn(p).includes(id));t.insertAdjacentHTML('beforeend',`<small class="abhas">har: ${esc(who.map(p=>pname(p)+(on.includes(p)?' (på)':'')).join(', ').slice(0,48))}</small>`)}}});
+    if(!shown)body.insertAdjacentHTML('afterbegin','<p class="abnone">De valgte spillerne har ingen klær eller biler som kan tas.</p>');if(known.length<ids.length)body.insertAdjacentHTML('afterbegin','<p class="abnone">Henter hva noen av spillerne har …</p>')}
+   if(tab==='Gjenstander'&&/^Ta/.test(modeTxt))body.querySelectorAll('.abItN').forEach(inp=>{const id=inp.dataset.id;const tot=known.map(p=>+((INV[p].items||{})[id])||0);const mx=tot.length?Math.max(...tot):0;inp.max=String(mx);if(known.length===ids.length&&ids.length){inp.disabled=mx===0;if(+inp.value>mx){inp.value=String(mx);inp.dispatchEvent(new Event('input',{bubbles:true}))}}inp.closest('.abit').insertAdjacentHTML('beforeend',`<small class="abhas">${known.length?'har: '+known.map(p=>pname(p)+' '+(+((INV[p].items||{})[id])||0)).join(', '):'velg spiller'}</small>`)});
+   if(tab==='Ta bort'){if(!ids.length){body.insertAdjacentHTML('beforeend','<div class="montake"><p class="abnone">Velg spilleren(e) for å se monstrene de har.</p></div>');return}
+    const html=known.map(p=>{const ms=(INV[p].mons||[]).filter(m=>!m.s&&m.from!=='start');return`<div class="mtp"><b>${esc(pname(p))}</b>${ms.length?`<div class="abgrid">${ms.map(m=>{const key=p+'|'+m.id,nm=((SP[m.k]||{}).n||[m.k])[m.ev|0]||m.k;let img='';try{img=G.sprite(m.k,m.ev|0,2.4)}catch(e){}return`<button class="abtile${TM.has(key)?' on':''}" data-act="tmSel" data-key="${esc(key)}"><span class="spr">${img}</span><b>${esc(nm)}</b><small>nv. ${m.lv|0}</small></button>`}).join('')}</div>`:'<p class="muted">Ingen monstre som kan tas (startmonsteret er alltid trygt).</p>'}</div>`}).join('');
+    body.insertAdjacentHTML('beforeend',`<div class="montake"><p class="abh">Ta bestemte monstre</p>${html||'<p class="abnone">Henter monstrene …</p>'}${TM.size?`<div class="row"><button class="btn em" data-act="tmNow">Ta ${TM.size} valgte nå</button><span class="muted">eller «Legg i kurven» under</span></div>`:''}</div>`)}})}
+ A.tmSel=b=>{const k=b.dataset.key;TM.has(k)?TM.delete(k):TM.add(k);b.classList.toggle('on',TM.has(k));decorate()};
+ A.tmNow=async b=>{const at=CART.length;const n=addTM();if(!n)return;b.disabled=true;const list=CART.splice(at,n);drawCart();await runItems(list)};
+ /* 4) koble til fanene */
+ function hook(){if(!isAdm())return;loadInv();drawCart();decorate()}
+ ['admin','spiller'].forEach(k=>{const o=P.R[k];if(o)P.R[k]=()=>{o();try{hook()}catch(e){console.error(e)}}});
+ document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('.abp input[data-abto]'))setTimeout(()=>{loadInv(true)},50)});
+ document.addEventListener('input',e=>{const t=e.target;if(!t.matches||!t.matches('.abItN')||t.max===''||t.max==='50')return;const box=t.closest('.actbox');if(!box||!takeTab(box))return;const mx=+t.max;if(+t.value>mx)t.value=String(mx);if(+t.value<0)t.value='0'},true);
+})();
+
+/* ===== Kontoret: «Månedens ansatt» er alltid nr. 1 på topplisten ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const G=()=>(window.PM&&window.PM._)||{};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const inOffice=()=>P.cur==='kart'&&((P.S||{}).reg||'start')==='kontor';
+ let key='';
+ function put(){if(!inOffice())return;const T=window.PMTOP;if(!T)return;if(!T.at||Date.now()-T.at>60000){T.load();if(!T.at)return}
+  const r=T.top();const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('text').forEach(t=>{if(!t.closest('.motm')&&/Månedens ansatt/.test(t.textContent))t.style.display='none'});
+  const nm=r?r.name:'Ingen ennå',k=JSON.stringify([nm,r&&r.o,r&&r.pts]);let g=svg.querySelector('.motm');
+  if(g&&g.dataset.k===k)return;if(g)g.remove();
+  let tr='';try{tr=r&&G().trainer?G().trainer(1,r.o):''}catch(e){}tr=tr.replace('<svg','<svg x="214" y="5" width="20" height="23"');
+  const short=nm.length>10?nm.slice(0,9)+'…':nm;
+  svg.insertAdjacentHTML('beforeend',`<g class="motm" data-k="${esc(k)}" pointer-events="none"><rect x="207" y="1" width="66" height="30" rx="2" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/><rect x="210" y="4" width="60" height="24" fill="#2a2d44"/><rect x="211" y="5" width="26" height="22" fill="#f4e7c4"/>${tr}<text x="254" y="11" font-size="4.2" text-anchor="middle" fill="#ffd23f" font-family="'Press Start 2P',monospace">MÅNEDENS</text><text x="254" y="16.5" font-size="4.2" text-anchor="middle" fill="#ffd23f" font-family="'Press Start 2P',monospace">ANSATT</text><text x="254" y="24" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700" font-family="Inter,sans-serif">${esc(short)}</text><path class="motmstar" d="M240 2.5l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff6c2" stroke="#1d1b33" stroke-width=".5"/></g>`);
+  const box=document.querySelector('#v-kart .kontorbox');let line=document.querySelector('#v-kart .motmline');
+  const txt=r?`🏆 Månedens ansatt: <b>${esc(nm)}</b>, nr. 1 på topplisten${r.me?' (det er deg!)':''}.`:'🏆 Månedens ansatt: ingen ennå. Svar riktig for å komme øverst på topplisten.';
+  if(box){if(!line){box.insertAdjacentHTML('afterend','<p class="motmline"></p>');line=document.querySelector('#v-kart .motmline')}line.innerHTML=txt}}
+ {const o=P.R.kart;if(o)P.R.kart=(...a)=>{const r=o(...a);try{put()}catch(e){}return r}}
+ window.addEventListener('pmtop',()=>{try{put()}catch(e){}});
+ setInterval(()=>{if(inOffice()&&!document.querySelector('#v-kart svg.mp .motm'))try{put()}catch(e){}},1000);
+})();
+
+/* ===== Rabalder: tydelig barmeny + VIP-avdeling (nr. 1 på topplisten bestemmer gjestelisten, admin kommer alltid inn) ===== */
+(function(){
+ const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG||!G.REG.rabalder)return;const F=P.fn,R0=G.REG.rabalder;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>!!document.querySelector('#tabs [data-tab="admin"]');
+ const here=()=>P.cur==='kart'&&((P.S||{}).reg||'start')==='rabalder';
+ const pos=()=>{const p=(P.S||{}).pos;return p?{x:+p.x,y:+p.y}:{x:7,y:8}};
+ const VIPT=[[12,1],[12,2],[13,2],[14,2]],inVip=(x,y)=>x>=12&&x<=14&&y>=1&&y<=2;
+ const ORIG=R0.map.slice();let VIP={uids:[]},vipAt=0;
+ const top=()=>{try{return window.PMTOP&&window.PMTOP.top()}catch(e){return null}};
+ const amTop=()=>{const t=top();return !!(t&&t.me)};
+ const allowed=()=>isAdm()||amTop()||VIP.uids.includes(P.uid);
+ /* for dem som ikke står på listen er VIP-rutene stengt (kan ikke gås på) */
+ function walk(){const ok=allowed();const rows=ORIG.slice();if(!ok)VIPT.forEach(([x,y])=>{rows[y]=rows[y].slice(0,x)+'v'+rows[y].slice(x+1)});for(let y=0;y<rows.length;y++)R0.map[y]=rows[y];
+  const p=pos();if(!ok&&inVip(p.x,p.y)&&((P.S||{}).reg)==='rabalder'){P.S.pos={x:12,y:3};F.saveS();F.toast('Du står ikke lenger på VIP-listen og ble fulgt ut.');window.__pmAct=Date.now();F.render()}}
+ async function loadVip(){const db=P.db;if(!db)return;try{const d=await db.doc('vip/list').get();const v=d.exists?d.data()||{}:{};VIP={uids:Array.isArray(v.uids)?v.uids.filter(x=>typeof x==='string').slice(0,60):[],by:v.by,at:v.at}}catch(e){}vipAt=Date.now();walk();draw()}
+ async function setVip(id,on){const db=P.db;if(!db||!(amTop()))return;const s=new Set(VIP.uids);on?s.add(id):s.delete(id);VIP.uids=[...s];try{await db.doc('vip/list').set({uids:VIP.uids,by:P.uid,at:Date.now()})}catch(e){F.toast('Kunne ikke lagre gjestelisten.')}draw()}
+ P.ACT.vipSet=b=>setVip(b.dataset.id,b.dataset.on==='1');
+ /* tegning av VIP-hjørnet på kartet */
+ function art(svg){if(svg.querySelector('.vipzone'))return;const T=32;
+  let o=`<g class="vipzone" pointer-events="none"><rect x="${12*T}" y="${T}" width="${3*T}" height="${2*T}" fill="#3a0f2e"/><rect x="${12*T+3}" y="${T+3}" width="${3*T-6}" height="${2*T-6}" fill="none" stroke="#ffc92e" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  for(let i=0;i<3;i++)o+=`<rect x="${(12+i)*T+2}" y="${2*T+2}" width="${T-4}" height="${T-4}" fill="${i%2?'#4a1640':'#55194a'}"/>`;
+  o+=`<rect x="${13*T+2}" y="${T+6}" width="${2*T-4}" height="20" rx="5" fill="#7a1f5a" stroke="#1d1b33" stroke-width="2"/><rect x="${13*T+2}" y="${T+6}" width="${2*T-4}" height="7" rx="3" fill="#a8327e"/>`;
+  o+=`<rect x="${12*T+4}" y="${T+8}" width="${T-8}" height="18" fill="#2a1a10" stroke="#1d1b33" stroke-width="2"/><rect x="${12*T+4}" y="${T+8}" width="${T-8}" height="4" fill="#ffc92e"/><rect x="${12*T+9}" y="${T+1}" width="3" height="8" fill="#3e9a43"/><rect x="${12*T+15}" y="${T}" width="3" height="9" fill="#e0a800"/><rect x="${12*T+21}" y="${T+2}" width="3" height="7" fill="#c43b4b"/>`;
+  /* tau og stolper */
+  const post=(x,y)=>`<rect x="${x-2}" y="${y-10}" width="4" height="12" fill="#ffc92e" stroke="#1d1b33" stroke-width="1"/><circle cx="${x}" cy="${y-11}" r="3" fill="#ffe98a" stroke="#1d1b33" stroke-width="1"/>`;
+  o+=`<path d="M${12*T} ${3*T-2} Q ${13.5*T} ${3*T+8} ${15*T-2} ${3*T-2}" fill="none" stroke="#c2185b" stroke-width="3"/><path d="M${12*T} ${T+4} Q ${12*T-6} ${2*T} ${12*T} ${3*T-2}" fill="none" stroke="#c2185b" stroke-width="3"/>`+post(12*T,3*T)+post(15*T-2,3*T)+post(12*T,T+6);
+  o+=`<rect x="${12*T+14}" y="${3*T+6}" width="44" height="12" rx="3" fill="#1d1b33" stroke="#ffc92e" stroke-width="1.5"/><text x="${12*T+36}" y="${3*T+15}" font-size="7" text-anchor="middle" fill="#ffd23f" font-family="'Press Start 2P',monospace">VIP</text></g>`;
+  const others=svg.querySelector('#others')||svg.querySelector('#trn');if(others)others.insertAdjacentHTML('beforebegin',o);else svg.insertAdjacentHTML('beforeend',o)}
+ /* barmeny som spretter opp over kartet når du står ved disken */
+ function sheet(){const wrap=document.querySelector('#v-kart .mapwrap');let sh=document.getElementById('barSheet');const src=document.querySelector('#v-kart .rabbox .drinks');
+  if(!here()||!wrap||!src){if(sh)sh.remove();return}
+  const p=pos(),vip=inVip(p.x,p.y);if(!sh){wrap.style.position='relative';wrap.insertAdjacentHTML('beforeend',`<div id="barSheet" class="barsheet" role="dialog" aria-label="Barmeny"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b class="bsT"></b><button class="btn ghost bsX" aria-label="Lukk">✕</button></div><div class="bsD drinks"></div></div>`);sh=document.getElementById('barSheet');sh.querySelector('.bsX').onclick=()=>{sh.dataset.closed=String(p.x)+','+p.y;sh.hidden=true}}
+  const key=p.x+','+p.y;if(sh.dataset.closed&&sh.dataset.closed!==key){delete sh.dataset.closed;sh.hidden=false}if(sh.dataset.closed===key)return;
+  sh.querySelector('.bsT').textContent=vip?'🍸 VIP-baren · hva skal det være?':'🍹 Bartenderen: «Hva skal det være?»';const h=src.innerHTML;if(sh.querySelector('.bsD').innerHTML!==h)sh.querySelector('.bsD').innerHTML=h}
+ /* VIP-boks i Rabalder-panelet */
+ function draw(){if(!here())return;const box=document.querySelector('#v-kart .rabbox');if(!box)return;let v=document.querySelector('#v-kart .vipbox');if(!v){box.insertAdjacentHTML('afterend','<div class="vipbox"></div>');v=document.querySelector('#v-kart .vipbox')}
+  const t=top(),me=P.uid,mine=amTop();let h=`<b>👑 VIP-avdelingen</b><p class="muted" style="margin:4px 0">Oppe til høyre bak tauet, med egen bar. ${t?`<b>${esc(t.name)}</b> er nr. 1 på topplisten og bestemmer hvem som kommer inn.`:'Nr. 1 på topplisten bestemmer hvem som kommer inn.'} Admin kommer alltid inn.</p>`;
+  h+=allowed()?`<p style="margin:4px 0" class="okc">✓ Du har tilgang til VIP.${isAdm()&&!mine&&!VIP.uids.includes(me)?' (admin)':''}</p>`:`<p style="margin:4px 0" class="noc">Du står ikke på gjestelisten.</p>`;
+  if(mine){let rs=[];try{rs=(window.PMTOP.rows&&window.PMTOP.rows())||[]}catch(e){}rs=rs.filter(r=>!r.me);
+   h+=`<p style="margin:8px 0 4px"><b>Du er nr. 1, så du styrer gjestelisten:</b></p><div class="viplist">${rs.length?rs.map(r=>{const on=VIP.uids.includes(r.id);return`<div class="vipp"><span>${esc(r.name)}${on?' <span class="okc">· på listen</span>':''}</span><button class="btn${on?' ghost':' em'}" data-act="vipSet" data-id="${esc(r.id)}" data-on="${on?0:1}">${on?'Kast ut':'Slipp inn'}</button></div>`}).join(''):'<p class="muted">Ingen andre spillere ennå.</p>'}</div>`}
+  if(v.innerHTML!==h)v.innerHTML=h}
+ /* forsøk på å gå inn uten tilgang */
+ const deny=()=>{const t=top();F.toast(`Vekteren: «VIP er bare for gjestelisten.${t?' Spør '+t.name+' (nr. 1 på topplisten).':''}»`)};
+ document.addEventListener('keydown',e=>{if(!here()||allowed())return;const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]}[e.key];if(!D)return;const p=pos();if(inVip(p.x+D[0],p.y+D[1]))deny()},true);
+ document.addEventListener('click',e=>{if(!here()||allowed())return;const svg=e.target.closest&&e.target.closest('#v-kart svg.mp');if(!svg)return;const r=svg.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*16),y=Math.floor((e.clientY-r.top)/r.height*10);if(inVip(x,y))deny()},true);
+ {const o=P.R.kart;if(o)P.R.kart=(...a)=>{walk();const r=o(...a);try{if(((P.S||{}).reg)==='rabalder'){const svg=document.querySelector('#v-kart svg.mp');if(svg)art(svg);draw();sheet()}}catch(e){}return r}}
+ setInterval(()=>{if(!here()){const sh=document.getElementById('barSheet');if(sh)sh.remove();return}const svg=document.querySelector('#v-kart svg.mp');if(svg)art(svg);sheet();draw();if(Date.now()-vipAt>5000)loadVip();if(window.PMTOP&&(!window.PMTOP.at||Date.now()-window.PMTOP.at>60000))window.PMTOP.load()},500);
+ window.addEventListener('pmtop',()=>{walk();draw()});
+ loadVip();
+})();
