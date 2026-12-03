@@ -39,6 +39,24 @@
     return m ? 'Noe gikk galt: ' + m : 'Noe gikk galt. Prøv igjen.';
   }
 
+  function hsh(s){ var x = 2166136261; for (var i = 0; i < s.length; i++){ x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; } return x.toString(36); }
+  async function importCode(raw){
+    var c = String(raw || '').replace(/\s+/g, '');
+    var m = c.match(/^PM1\.([0-9a-z]+)\.([A-Za-z0-9+\/=]+)$/);
+    if (!m) throw new Error('Det ser ikke ut som en flyttekode. Kopier hele koden på nytt.');
+    var bin = atob(m[2]), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    var body = new TextDecoder().decode(u);
+    if (hsh('pm510|' + body) !== m[1]) throw new Error('Koden er ødelagt eller endret. Lag en ny i Claude-versjonen.');
+    var o = JSON.parse(body); if (!o || o.v !== 1 || !o.docs || !o.docs.state) throw new Error('Koden mangler spillerdata.');
+    var db = await window.claude.use('db'), uid = await (await window.claude.use('user')).id();
+    var old = await db.collection('data/users/' + uid).get();
+    for (var j = 0; j < old.docs.length; j++) { if (!o.docs[old.docs[j].id]) await old.docs[j].ref.delete(); }
+    var ids = Object.keys(o.docs);
+    for (var k = 0; k < ids.length; k++) await db.collection('data/users/' + uid).doc(ids[k]).set(o.docs[ids[k]]);
+    window.PM_LOCK = true;
+    return ids.length;
+  }
+
   var btn = document.createElement('button');
   btn.type = 'button'; btn.className = 'pmacc'; btn.id = 'pmAcc';
   btn.textContent = '🔐 Lag konto';
@@ -70,10 +88,10 @@
     }
     var mode = 'new';
     d.innerHTML = '<div class="pmaccbox" role="dialog" aria-modal="true"><h3>Konto</h3>\
-<div class="pmacctabs"><button type="button" data-m="new" class="on">Lag konto</button><button type="button" data-m="in">Logg inn</button></div>\
+<div class="pmacctabs"><button type="button" data-m="new" class="on">Lag konto</button><button type="button" data-m="in">Logg inn</button><button type="button" data-m="mv">Hent fra Claude</button></div>\
 <p class="pmacctxt"></p>\
-<label for="pmAccE">E-post</label><input id="pmAccE" type="email" autocomplete="email" inputmode="email" placeholder="navn@eksempel.no">\
-<label for="pmAccP">Passord</label><input id="pmAccP" type="password" autocomplete="new-password" placeholder="Minst 6 tegn">\
+<textarea id="pmAccC" placeholder="Lim inn flyttekoden her" style="display:none;width:100%;box-sizing:border-box;height:90px;font:12px ui-monospace,monospace;border:2px solid #1d1b33;border-radius:8px;padding:8px"></textarea><div class="pmaccf"><label for="pmAccE">E-post</label><input id="pmAccE" type="email" autocomplete="email" inputmode="email" placeholder="navn@eksempel.no">\
+<label for="pmAccP">Passord</label><input id="pmAccP" type="password" autocomplete="new-password" placeholder="Minst 6 tegn"></div>\
 <div class="pmaccrow"><button type="button" data-a="x">Avbryt</button><button type="button" class="go" data-a="go">Lag konto</button></div>\
 <div class="pmaccmsg" aria-live="polite"></div><div class="pmaccnote"></div></div>';
     document.body.appendChild(d);
@@ -82,7 +100,10 @@
       mode = m;
       d.querySelectorAll('[data-m]').forEach(function(b){ b.classList.toggle('on', b.dataset.m === m); });
       if (m === 'new') { txt.textContent = 'Lagre spilleren din på en konto. Alt du har gjort til nå blir med, og du kan logge inn på andre enheter.'; go.textContent = 'Lag konto'; pw.autocomplete = 'new-password'; note.textContent = 'Husk passordet. Det finnes ingen «glemt passord» ennå.'; }
-      else { txt.textContent = 'Har du allerede en konto? Logg inn for å hente spilleren din hit.'; go.textContent = 'Logg inn'; pw.autocomplete = 'current-password'; note.textContent = 'Spilleren som er på denne enheten nå, uten konto, blir byttet ut.'; }
+      else if (m === 'in') { txt.textContent = 'Har du allerede en konto? Logg inn for å hente spilleren din hit.'; go.textContent = 'Logg inn'; pw.autocomplete = 'current-password'; note.textContent = 'Spilleren som er på denne enheten nå, uten konto, blir byttet ut.'; }
+      else { txt.textContent = 'Spilte du i Claude-versjonen? Trykk «Flytt til appen» der, kopier koden og lim den inn her.'; go.textContent = 'Hent'; note.textContent = 'Spilleren på denne enheten blir byttet ut med den fra Claude. Lag konto etterpå så den er trygg.'; }
+      d.querySelector('.pmaccf').style.display = m === 'mv' ? 'none' : '';
+      d.querySelector('#pmAccC').style.display = m === 'mv' ? 'block' : 'none';
       msg.textContent = ''; msg.className = 'pmaccmsg';
     }
     setMode('new');
@@ -91,8 +112,14 @@
     setTimeout(function(){ var e = d.querySelector('#pmAccE'); e && e.focus(); }, 30);
     pw.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') go.click(); });
     go.onclick = async function(){
-      var email = d.querySelector('#pmAccE').value.trim().toLowerCase(), pass = pw.value;
       msg.className = 'pmaccmsg';
+      if (mode === 'mv') {
+        go.disabled = true; msg.textContent = 'Henter …';
+        try { var n = await importCode(d.querySelector('#pmAccC').value); msg.className = 'pmaccmsg okm'; msg.textContent = 'Hentet ' + n + ' lagringer! Laster spilleren …'; setTimeout(function(){ location.reload(); }, 900); }
+        catch (e) { msg.className = 'pmaccmsg err'; msg.textContent = (e && e.message) || 'Klarte ikke å hente.'; go.disabled = false; }
+        return;
+      }
+      var email = d.querySelector('#pmAccE').value.trim().toLowerCase(), pass = pw.value;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.className = 'pmaccmsg err'; msg.textContent = 'Skriv inn en gyldig e-post.'; return; }
       if (pass.length < 6) { msg.className = 'pmaccmsg err'; msg.textContent = 'Passordet må ha minst 6 tegn.'; return; }
       go.disabled = true; msg.textContent = mode === 'new' ? 'Lager konto …' : 'Logger inn …';

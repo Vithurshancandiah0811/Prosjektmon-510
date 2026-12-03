@@ -77,6 +77,7 @@
   DocRef.prototype.get = async function(){ return (await this._fetch()).snap; };
   DocRef.prototype.set = async function(data, opt){
     await init();
+    if (window.PM_LOCK && /^data\/users\//.test(this.path)) return;
     if (opt && opt.merge) {
       var cur = await this.get();
       data = Object.assign({}, cur.exists ? cur.data() : {}, data);
@@ -86,6 +87,7 @@
   };
   DocRef.prototype.update = async function(patch){
     await init();
+    if (window.PM_LOCK && /^data\/users\//.test(this.path)) return;
     var r = await sb.rpc('doc_merge', { p_path: this.path, p_parent: this._p.parent, p_id: this._p.id, p_patch: clone(patch) || {} });
     if (r.error) throw err('not-found', r.error.message);
   };
