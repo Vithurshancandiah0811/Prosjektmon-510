@@ -643,7 +643,7 @@
  setInterval(tpPoll,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tpPoll()});setTimeout(tpPoll,5000);
  /* liste under kartet: hvem er hvor */
  function list(){const v=document.getElementById('v-kart');if(!v)return;let box=v.querySelector('#whoBox');const os=others(),cur=(P.S||{}).reg||'start';
-  const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
+  const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button><button class="whonick" data-act="nickEdit" data-id="${esc(o.id)}" title="Gi ${esc(o.name)} et kallenavn som bare du ser" aria-label="Kallenavn">✏️</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
   if(!box){const mw=v.querySelector('.mapwrap');if(!mw)return;mw.insertAdjacentHTML('afterend',`<div class="box gbw whobox" id="whoBox"></div>`);box=v.querySelector('#whoBox')}if(box.dataset.h!==html){box.innerHTML=html;box.dataset.h=html}}
  /* spillere som er inne i et hus: lapp på huset som du kan trykke på */
  function inside(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('.inbld').forEach(e=>e.remove());const cur=(P.S||{}).reg||'start';const by={};others().filter(o=>o.reg===cur&&o.inside).forEach(o=>{(by[o.inside.L]=by[o.inside.L]||{b:o.inside,list:[]}).list.push(o)});
@@ -675,7 +675,7 @@
  /* les antrekket ut av den gamle figuren */
  function decode(sv){const vb=(sv.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(vb[2]!==14)return null;const N=vb[3]-2;if(N!==14&&N!==17)return null;const m={};for(const r of sv.children){if(r.tagName!=='rect')return null;m[(+r.getAttribute('x')-1)+','+(+r.getAttribute('y')-1)]=hx(r.getAttribute('fill'))}
   const yo=N===17?3:0,at=(x,y)=>m[x+','+(y+yo)]||null;if(at(3,13)!=='#3a2a1a'||at(3,11)!=='#2b3a67')return null;
-  const E=v=>v&&v!=='#1d1b33'?v:null;const o={halo:!!yo};const r0=[E(at(2,0)),E(at(3,0)),E(at(4,0))];o.skin=at(3,3)||'#f1c27d';
+  const E=v=>v&&v!=='#1d1b33'?v:null;const o={halo:!!yo};{const fh=E(at(0,13));if(fh&&fh!=='#3a2a1a')o.fem=fh}const r0=[E(at(2,0)),E(at(3,0)),E(at(4,0))];o.skin=at(3,3)||'#f1c27d';
   if(at(4,0)==='#4a2e1a'&&at(3,1)==='#4a2e1a')o.hat='bare';else if(r0[0]&&!r0[1])o.hat='crown';else if(!r0[1]&&r0[2])o.hat='beanie';else o.hat='cap';
   o.hc=at(5,1)||at(5,2)||'#d8361b';if(o.hat==='crown')o.hc=at(4,1)||'#ffc92e';if(HAT[o.hc]&&o.hat!=='bare'&&o.hat!=='crown')o.hat=HAT[o.hc];
   const g=at(3,4);o.glasses=g&&g!==o.skin&&g!=='#4a2e1a'?g:null;const gr=at(4,5);o.grill=gr&&gr!==o.skin?gr:null;const sc=E(at(3,6));o.scarf=sc&&sc!==o.skin?sc:null;
@@ -691,7 +691,8 @@
   if(o.cape){const c=o.cape;R(1,15,24,13,c);R(2,14,22,1,c);for(let y=16;y<28;y+=2){P(1,y,dk(c,.2));P(24,y,dk(c,.2));P(12,y+0,dk(c,.12))}R(1,27,24,1,dk(c,.3));if(c==='#ffc92e'){P(2,26,'#fff6c2');P(23,26,'#fff6c2')}}
   /* sko og bein */
   R(5,28,7,2,shoe);R(14,28,7,2,shoe);R(5,29,7,1,'#e8e0d0');R(14,29,7,1,'#e8e0d0');P(6,28,lt(shoe,.25));P(15,28,lt(shoe,.25));
-  R(6,24,5,4,pant);R(15,24,5,4,pant);R(10,24,1,4,pantd);R(15,24,1,4,pantd);P(7,25,lt(pant,.15));P(16,25,lt(pant,.15));
+  if(o.fem){R(7,26,4,2,sk);R(15,26,4,2,sk);P(10,26,skd);P(15,26,skd);R(6,24,14,2,pant);R(5,25,16,1,pant);R(5,25,16,1,pantd);for(let x=7;x<20;x+=3)P(x,24,lt(pant,.15))}
+  else{R(6,24,5,4,pant);R(15,24,5,4,pant);R(10,24,1,4,pantd);R(15,24,1,4,pantd);P(7,25,lt(pant,.15));P(16,25,lt(pant,.15))}
   /* belte */
   R(6,23,14,1,'#1d1b33');R(12,23,2,1,'#ffc92e');
   /* overkropp og armer */
@@ -714,13 +715,17 @@
   /* øyne, bryn, kinn, munn */
   R(9,7,2,1,hair);R(15,7,2,1,hair);R(9,8,2,2,'#ffffff');R(15,8,2,2,'#ffffff');R(10,8,1,2,'#1d1b33');R(16,8,1,2,'#1d1b33');
   P(8,10,'#f3a3a3');P(17,10,'#f3a3a3');
-  if(o.grill){R(11,11,4,1,o.grill);P(11,11,'#ffffff');P(10,11,'#1d1b33');P(15,11,'#1d1b33')}else{R(11,11,4,1,'#7a2030');P(10,10,'#7a2030');P(15,10,'#7a2030')}
+  if(o.grill){R(11,11,4,1,o.grill);P(11,11,'#ffffff');P(10,11,'#1d1b33');P(15,11,'#1d1b33')}else if(o.fem){R(11,11,4,1,'#d6336c');P(12,11,'#f06595');P(10,10,'#b02a5b');P(15,10,'#b02a5b')}else{R(11,11,4,1,'#7a2030');P(10,10,'#7a2030');P(15,10,'#7a2030')}
+  if(o.fem){P(8,7,'#1d1b33');P(17,7,'#1d1b33');P(9,6,'#1d1b33');P(16,6,'#1d1b33')}
   if(o.glasses){const c=o.glasses;R(8,8,4,2,c);R(14,8,4,2,c);R(12,8,2,1,c);P(7,8,c);P(18,8,c);P(9,8,'#ffffff');P(15,8,'#ffffff')}
   if(o.scarf){const c=o.scarf;R(8,13,10,2,c);R(15,15,2,4,c);for(let x=8;x<18;x+=3)P(x,14,dk(c,.25));P(15,18,lt(c,.3));P(16,18,lt(c,.3))}
   if(o.chain){const c=o.chain;for(let i=0;i<4;i++){P(8+i,15+i,c);P(17-i,15+i,c)}R(12,18,2,2,c);P(12,18,'#ffffff')}
+  /* langt hår for dame: henger ned langs sidene, bak skuldrene */
+  if(o.fem){const fh=o.fem,fd=dk(fh,.25),fl=lt(fh,.25);R(5,5,2,11,fh);R(19,5,2,11,fh);R(4,8,1,8,fd);R(21,8,1,8,fd);R(5,15,2,1,fd);R(19,15,2,1,fd);P(5,6,fl);P(20,6,fl);P(6,9,fl);P(19,9,fl)}
   /* hodeplagg */
   const hc=o.hc,hd=dk(hc,.25),hl=lt(hc,.3);
-  if(o.hat==='bare'){R(7,2,12,4,hair);R(6,4,2,4,hair);R(18,4,2,4,hair);R(8,6,3,1,hair);R(14,6,4,1,hair);P(9,3,'#5a3a22');P(10,2,'#5a3a22');P(13,3,'#5a3a22')}
+  if(o.hat==='bare'&&o.fem){const fh=o.fem,fl=lt(fh,.3);R(7,1,12,4,fh);R(8,0,10,1,fh);R(6,3,2,4,fh);R(18,3,2,4,fh);R(7,5,5,1,fh);R(15,5,3,1,fh);P(9,1,fl);P(10,1,fl);P(12,2,fl);R(13,5,1,1,fh)}
+  else if(o.hat==='bare'){R(7,2,12,4,hair);R(6,4,2,4,hair);R(18,4,2,4,hair);R(8,6,3,1,hair);R(14,6,4,1,hair);P(9,3,'#5a3a22');P(10,2,'#5a3a22');P(13,3,'#5a3a22')}
   else if(XK){/* Aurakronen: bred, utsmykket gullkrone med buer, gnistrende spisser og gravert bånd med edelsteiner */
    const CR=['........WW........','.W...W..GG..W...W.','.G...G.GLLG.G...G.','GLG.GLGGDDGGLG.GLG','.G...G.GLLG.G...G.','.GD..GDGGGGDG..DG.','DLLLLLLLLLLLLLLLLD','GGEGGEGGEEGGEGGEGG','GNGGRGGGVVGGGRGGNG','GGEGGEGGEEGGEGGEGG','DDDDDDDDDDDDDDDDDD'];
    const CC={G:'#ffc92e',D:'#b07400',L:'#fff1a0',E:'#7a4a00',N:'#2fd06f',R:'#e3350d',V:'#b26bff'};
@@ -967,4 +972,618 @@
  setInterval(()=>{if(!here()){const sh=document.getElementById('barSheet');if(sh)sh.remove();return}const svg=document.querySelector('#v-kart svg.mp');if(svg)art(svg);sheet();draw();if(Date.now()-vipAt>5000)loadVip();if(window.PMTOP&&(!window.PMTOP.at||Date.now()-window.PMTOP.at>60000))window.PMTOP.load()},500);
  window.addEventListener('pmtop',()=>{walk();draw()});
  loadVip();
+})();
+
+/* ===== Spørsmål til pålogget: nøyaktig antall, svakeste først, mynter + faste påminnelser ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,ACT=P.ACT,X=window.PM._,SOC=X.SOC;
+ const esc=F.esc,toast=F.toast;
+ const RQ={t:'alle',n:5,rw:25,ev:60,txt:'',busy:false};
+ const RW=[5,10,25,50,100,200];
+ const EV=[[5,'Hvert 5. minutt'],[10,'Hvert 10. minutt'],[15,'Hvert kvarter'],[30,'Hver halvtime'],[60,'Hver time'],[120,'Hver 2. time'],[180,'Hver 3. time'],[360,'Hver 6. time'],[1440,'Hvert døgn']];
+ let REM=null,remAt=0;
+ const isAdm=()=>{try{return X.admUid(P.uid)}catch(e){return false}};
+ const evTxt=m=>{const e=EV.find(x=>x[0]===m);return e?e[1].toLowerCase():'hvert '+m+'. minutt'};
+ const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
+ const clampN=v=>Math.max(1,Math.min(50,Math.round(+v)||1));
+ /* svakeste spørsmål først: feil flest ganger, så sist feil, så svakeste tema, så usette */
+ function pickWeak(qs,tp,n,topic){
+  const pool=P.MCQ.filter(q=>q&&q.id&&(topic==='alle'||q.t===topic));
+  const ta=k=>{const o=tp&&tp[k];return o&&+o.n>=3?(+o.ok||0)/(+o.n):.45};
+  const sc=q=>{const s=qs[q.id];const miss=s?Math.max(0,(+s.n||0)-(+s.ok||0)):0;const last=s&&s.l===0?1:0;
+   if(miss||last)return 1000+miss*20+last*15-(s&&+s.ok||0)*3+Math.random();
+   if(!s)return 200+(1-ta(q.t))*100+Math.random()*40;
+   return (1-ta(q.t))*100-(+s.ok||0)*5+Math.random()*20};
+  return pool.map(q=>[q,sc(q)]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+ async function statsOf(id){try{const d=await P.db.doc('stats/'+id).get();if(d.exists)return d.data()}catch(e){}return(SOC.stats||{})[id]||{}}
+ function qsFromStats(st){const o={};(Array.isArray(st.miss)?st.miss:[]).forEach(m=>{if(m&&m.id)o[m.id]={n:+m.n||0,ok:+m.ok||0,l:m.l}});return o}
+ async function sendTo(id,n,topic,rw,from){const st=await statsOf(id);const list=pickWeak(qsFromStats(st),st.tp||{},n,topic);let i=0;
+  for(const q of list){try{await P.db.collection('quiz/'+id+'/q').add({qid:q.id,from,rw,at:Date.now()+i});i++}catch(e){}}return i}
+ const online=()=>Object.keys(SOC.pl||{}).filter(id=>id!==P.uid&&X.isOnline(id));
+
+ /* ---- påminnelse-dokument ---- */
+ async function loadRem(){if(!P.db)return;try{const d=await P.db.doc('remind/cfg').get();const r=d.exists?d.data():null;REM=r&&r.on&&X.admUid(r.by)?r:null}catch(e){}remAt=Date.now()}
+ const nextAt=r=>{const per=r.every*6e4,k=Math.floor((Date.now()-r.set)/per)+1;return r.set+k*per};
+
+ /* ---- admin-boksen ---- */
+ function boxHtml(on){const TOP=P.TOP;
+  return`<h3>Til alle som er pålogget (${on.length})</h3>
+  <label class="sl2"><span>Spørsmål fra tema</span><select id="rqT"><option value="alle">Alle temaer</option>${Object.keys(TOP).map(k=>`<option value="${k}"${RQ.t===k?' selected':''}>${esc(TOP[k].n)}</option>`).join('')}</select></label>
+  <div class="rqrow"><label class="sl2"><span>Antall spørsmål</span><input type="number" id="rqN" min="1" max="50" step="1" inputmode="numeric" value="${RQ.n}"></label>
+  <label class="sl2"><span>Mynter per riktig svar</span><select id="rqRw">${RW.map(v=>`<option value="${v}"${RQ.rw===v?' selected':''}>${v} mynter</option>`).join('')}</select></label></div>
+  <button class="btn em" data-act="rqSend"${on.length&&!RQ.busy?'':' disabled'}>${RQ.busy?'Sender …':`Send ${RQ.n} spørsmål til alle pålogget`}</button>
+  <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne: de spørsmålene hen har svart dårligst på først, så de svakeste temaene. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
+  <h3 style="margin-top:18px">Fast påminnelse</h3>
+  ${(()=>{const r=X.remind&&X.remind();return r&&r.text&&r.every?`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff">Slå av tekstpåminnelsen</button></div></div>`:''})()}
+  ${REM?`<div class="rqon"><b>På:</b> ${REM.n} spørsmål ${evTxt(REM.every)}${REM.t&&REM.t!=='alle'&&P.TOP[REM.t]?' fra '+esc(P.SHORT[REM.t]||P.TOP[REM.t].n):''} · ${REM.rw} mynter per riktig<br><small>Satt kl. ${hm(REM.set)} · neste kl. ${hm(nextAt(REM))}${REM.txt?' · «'+esc(REM.txt)+'»':''}</small><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqRemDel">Fjern påminnelsen</button></div></div>`:'<p class="muted" style="margin:0 0 6px">Ingen fast påminnelse er på.</p>'}
+  <label class="sl2"><span>Hvor ofte</span><select id="rqEv">${EV.map(([v,n])=>`<option value="${v}"${RQ.ev===v?' selected':''}>${n}</option>`).join('')}</select></label>
+  <label class="sl2"><span>Melding (valgfri)</span><input type="text" id="rqTxt" maxlength="160" value="${esc(RQ.txt)}" placeholder="F.eks. Tid for en runde!"></label>
+  <button class="btn" data-act="rqRemSave">${REM?'Erstatt påminnelsen':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}</button>
+  <p class="muted" style="margin:8px 0 0">Bruker tema, antall og mynter fra over. Tiden regnes fra når du starter den. Bare spillere som er pålogget når tiden er inne, får spørsmålene.</p>`}
+ function inject(){if(!isAdm())return;const b=document.querySelector('#v-admin [data-act="admQuizAll"]');const box=b&&b.closest('.box');if(!box||box.contains(document.activeElement)&&box.dataset.rq)return;
+  box.dataset.rq=1;box.classList.add('rqbox');box.innerHTML=boxHtml(online())}
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{if(!box())inject();else refresh()}catch(e){console.error(e)}return r}}
+ const box=()=>document.querySelector('#v-admin .rqbox');
+ function refresh(){const bx=box();if(bx&&!bx.contains(document.activeElement))bx.innerHTML=boxHtml(online())}
+ document.addEventListener('input',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);const b=document.querySelector('[data-act="rqSend"]');if(b&&!RQ.busy)b.textContent=`Send ${RQ.n} spørsmål til alle pålogget`;const c=document.querySelector('[data-act="rqRemSave"]');if(c)c.textContent=`${REM?'Erstatt påminnelsen':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}`}else if(t.id==='rqTxt')RQ.txt=t.value},true);
+ document.addEventListener('change',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);t.value=RQ.n}else if(t.id==='rqT')RQ.t=t.value;else if(t.id==='rqRw')RQ.rw=+t.value||25;else if(t.id==='rqEv')RQ.ev=+t.value||60;else return;setTimeout(refresh,0)},true);
+ ACT.rqSend=async()=>{if(RQ.busy)return;const n=clampN((document.getElementById('rqN')||{}).value||RQ.n);RQ.n=n;const on=online();if(!on.length){toast('Ingen andre er pålogget nå.');return}
+  RQ.busy=true;refresh();let tot=0;try{for(const id of on)tot+=await sendTo(id,n,RQ.t,RQ.rw,P.uid)}finally{RQ.busy=false}refresh();toast(`${n} spørsmål sendt til ${on.length} pålogget (${RQ.rw} mynter per riktig)`)};
+ /* «Send spørsmål» på en enkelt spiller bruker samme valg */
+ ACT.admQuiz=async b=>{const id=b.dataset.id;const n=clampN(RQ.n);try{const k=await sendTo(id,n,RQ.t,RQ.rw,P.uid);toast(k+' spørsmål sendt til '+((SOC.pl[id]||{}).name||'spilleren'))}catch(e){toast('Kunne ikke sende.')}};
+ ACT.admQuizAll=ACT.rqSend;
+ ACT.rqRemSave=async()=>{const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
+  try{await P.db.doc('remind/cfg').set(r);REM=r;refresh();toast(`Påminnelse på: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
+ ACT.rqTxtOff=async()=>{try{await X.remOff();toast('Tekstpåminnelsen er slått av.')}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
+ ACT.rqRemDel=async()=>{try{await P.db.doc('remind/cfg').set({on:false,by:P.uid,at:Date.now()});REM=null;refresh();toast('Påminnelsen er fjernet.')}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
+
+ /* ---- spillersiden: få spørsmål når tiden er inne ---- */
+ async function tick(){if(!P.db||!P.uid)return;if(Date.now()-remAt>30000)await loadRem();const r=REM;if(!r||!SOC.init||isAdm()||document.querySelector('#tabs [data-tab="admin"]'))return;
+  const S=P.S;if(!S)return;const per=r.every*6e4,slot=Math.floor((Date.now()-r.set)/per);if(slot<1)return;
+  const st=S.remQ&&S.remQ.id===r.id?S.remQ:null;
+  if(!st){S.remQ={id:r.id,slot:Date.now()-(r.set+slot*per)<180000?slot-1:slot};F.saveS();if(S.remQ.slot===slot)return}
+  if(S.remQ.slot>=slot)return;
+  const late=Date.now()-(r.set+slot*per);S.remQ.slot=slot;F.saveS();
+  if(late>180000||document.visibilityState!=='visible'&&late>60000)return;/* bare til de som er pålogget når tiden er inne */
+  const list=pickWeak(S.q||{},S.tp||{},clampN(r.n),r.t||'alle');let i=0;
+  for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(5,Math.min(200,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
+  if(i)toast(`Fast påminnelse (${evTxt(r.every)}): ${i} spørsmål${r.txt?' · '+r.txt:''} (${r.rw} mynter per riktig)`)}
+ let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},15000);
+ /* nedtelling til neste faste påminnelse (vises de siste 15 minuttene) */
+ let pill=null;
+ setInterval(()=>{const r=REM;const show=r&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');let left=show?nextAt(r)-Date.now():Infinity;
+  if(!show||left>15*60000||left<0){if(pill){pill.remove();pill=null}return}
+  if(!pill){pill=document.createElement('div');pill.className='rqpill';pill.setAttribute('role','timer');document.body.appendChild(pill)}
+  const s=Math.ceil(left/1000),txt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+  pill.innerHTML=`⏰ Fast påminnelse <small>(${evTxt(r.every)})</small><br>${r.n} spørsmål om <b>${txt}</b>`;pill.classList.toggle('soon',left<60000);
+  pill.classList.toggle('up',!!document.querySelector('.lqmini'))},1000);
+ setTimeout(()=>{loadRem().then(()=>{try{tick()}catch(e){}})},4000);
+ window.__RQ={pickWeak,tick,loadRem,get REM(){return REM}};
+})();
+
+/* ===== «Melding til alle»: liten nedtrekksboks øverst, forsvinner etter 8 s, stopper ikke spillet ===== */
+(function(){
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let wrap=null;
+ window.PMBC=(b,name)=>{
+  if(!wrap){wrap=document.createElement('div');wrap.className='bcdrops';wrap.setAttribute('aria-live','polite');document.body.appendChild(wrap)}
+  const el=document.createElement('div');el.className='bcdrop';el.setAttribute('role','status');
+  el.innerHTML=`<div class="bcd-t"><b>📣 ${esc(name||'Admin')}</b><button type="button" class="bcd-x" aria-label="Lukk">✕</button></div><p>${esc(String(b.text||'').slice(0,400))}</p><i class="bcd-bar"></i>`;
+  const close=()=>{if(!el.isConnected)return;el.classList.add('out');setTimeout(()=>el.remove(),300)};
+  el.querySelector('.bcd-x').addEventListener('click',e=>{e.stopPropagation();close()});
+  wrap.appendChild(el);while(wrap.children.length>3)wrap.firstChild.remove();
+  requestAnimationFrame(()=>el.classList.add('in'));
+  setTimeout(close,8000);
+ };
+})();
+
+/* ===== Admin: tekst du skriver forsvinner ikke når siden oppdateres ===== */
+(function(){
+ const P=window.PMB;if(!P||!P.R.admin)return;
+ const typing=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&/^(text|number|search|)$/.test(el.type||'')));
+ const drafts={};
+ document.addEventListener('input',e=>{const t=e.target;if(t.id&&typing(t)&&t.closest('#v-admin'))drafts[t.id]=t.value},true);
+ /* når en melding sendes, tøm utkastet */
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(b&&b.closest('#v-admin')){const box=b.closest('.box');if(box)box.querySelectorAll('textarea[id],input[id]').forEach(el=>{if(typing(el))setTimeout(()=>{if(!el.isConnected||el.value==='')delete drafts[el.id]},1500)})}},true);
+ const o=P.R.admin;
+ P.R.admin=(...a)=>{const ae=document.activeElement;
+  /* ikke tegn admin på nytt mens du skriver i et felt der */
+  if(typing(ae)&&ae.closest('#v-admin')&&document.getElementById('v-admin').classList.contains('on'))return;
+  const r=o(...a);
+  try{Object.entries(drafts).forEach(([id,v])=>{const el=document.getElementById(id);if(el&&typing(el)&&el.value===''&&v)el.value=v})}catch(e){}
+  return r};
+ /* etter sending: fjern utkastet som ble sendt */
+ const A=P.ACT;['admBc'].forEach(k=>{const f=A[k];if(f)A[k]=async(...x)=>{const r=await f(...x);const el=document.getElementById(k);if(!el||el.value==='')delete drafts[k];return r}});
+})();
+
+/* ===== Chat på kartet: snakk med de som er i samme område ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,REG=window.PM._.REG||{};const NS='http://www.w3.org/2000/svg';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const MAXAGE=20*6e4,BUB=7000;let MSG=[],at=0,draft='',lastSend=0,seen=0,loading=false;
+ const reg=()=>(P.S||{}).reg||'start';
+ const here=()=>P.cur==='kart'&&document.getElementById('v-kart');
+ async function load(){if(!P.db||loading)return;loading=true;try{const s=await P.db.collection('mchat').orderBy('at','desc').limit(60).get();const now=Date.now();
+   MSG=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&typeof m.text==='string'&&now-(+m.at||0)<MAXAGE).sort((a,b)=>a.at-b.at);at=Date.now()}catch(e){}loading=false;draw()}
+ const mine=()=>MSG;const inReg=()=>MSG.filter(m=>(m.reg||'start')===reg());
+ const nm=m=>{const n=window.PMNICK&&window.PMNICK.of(m.uid);return n||String(m.name||'Trener').slice(0,16)};
+ function myPos(){const t=document.getElementById('trn');const mm=t&&/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(t.style.transform||'');if(mm)return{x:Math.round((+mm[1]-3)/32),y:Math.round((+mm[2]+1)/32)};const s=(P.S||{}).pos;return s&&isFinite(+s.x)?{x:+s.x,y:+s.y}:null}
+ function hm(t){return new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}
+ function draw(){const v=here();if(!v)return;const mw=v.querySelector('.mapwrap');if(!mw)return;let box=v.querySelector('#mchat');
+  if(!box){mw.insertAdjacentHTML('afterend',`<div class="box gbw mchat" id="mchat"><div class="mch-h"><b>💬 Chat</b><small class="muted" id="mchReg"></small></div><div class="mch-l" id="mchList" aria-live="polite"></div><form class="mch-f" id="mchForm" autocomplete="off"><input type="text" id="mchIn" maxlength="140" placeholder="Skriv til alle …" enterkeyhint="send"><button class="btn em" type="submit">Send</button></form></div>`);
+   box=v.querySelector('#mchat');const inp=box.querySelector('#mchIn');inp.value=draft;
+   inp.addEventListener('input',()=>{draft=inp.value});
+   inp.addEventListener('keydown',e=>e.stopPropagation());
+   box.querySelector('#mchForm').addEventListener('submit',e=>{e.preventDefault();send()});
+   if(draw.focus){inp.focus();try{inp.setSelectionRange(draft.length,draft.length)}catch(e){}draw.focus=false}}
+  const R_=REG[reg()]||{};box.querySelector('#mchReg').textContent='alle ser det, uansett hvor de er';
+  const list=box.querySelector('#mchList'),ms=mine().slice(-30),uid=P.uid;
+  const html=ms.length?ms.map(m=>`<div class="mch-m${m.uid===uid?' me':''}"><b>${esc(nm(m))}</b> <span>${esc(m.text)}</span> <small>${hm(m.at)}${(m.reg||'start')!==reg()&&REG[m.reg]?' · '+esc(REG[m.reg].n||m.reg):''}</small></div>`).join(''):'<p class="muted" style="margin:0">Ingen har sagt noe ennå. Si hei!</p>';
+  if(list.dataset.h!==html){const nearBottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;list.innerHTML=html;list.dataset.h=html;if(nearBottom||!list.dataset.s){list.scrollTop=list.scrollHeight;list.dataset.s=1}}
+  bubbles()}
+ /* snakkebobler over hodet på den som skrev */
+ function bubbles(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('.mbub').forEach(e=>e.remove());const now=Date.now(),me=P.uid,S=P.S||{};const last={};
+  inReg().filter(m=>now-m.at<BUB).forEach(m=>last[m.uid]=m);
+  Object.values(last).forEach(m=>{let x=+m.x,y=+m.y;if(m.uid===me){const q=myPos();if(q){x=q.x;y=q.y}}if(!isFinite(x)||!isFinite(y))return;
+   const t=m.text.length>34?m.text.slice(0,33)+'…':m.text,w=Math.max(40,Math.round(t.length*5.2+16)),cx=x*32+16,top=y*32-36;
+   const g=document.createElementNS(NS,'g');g.setAttribute('class','mbub');g.setAttribute('pointer-events','none');
+   g.innerHTML=`<rect x="${cx-w/2}" y="${top-14}" width="${w}" height="18" rx="6"/><path d="M${cx-4} ${top+4}l4 5 4-5z"/><text x="${cx}" y="${top-1.5}" text-anchor="middle">${esc(t)}</text>`;svg.appendChild(g)})}
+ async function send(){const inp=document.getElementById('mchIn');const t=(inp&&inp.value||'').replace(/\s+/g,' ').trim().slice(0,140);if(!t)return;
+  if(!P.db||!P.uid){F.toast('Du må være logget inn for å chatte.');return}
+  if(Date.now()-lastSend<1500){F.toast('Litt roligere …');return}lastSend=Date.now();
+  const S=P.S||{},p=myPos()||S.pos||{},m={uid:P.uid,name:String(S.name||'Trener').slice(0,16),reg:reg(),x:+p.x||0,y:+p.y||0,text:t,at:Date.now()};
+  inp.value='';draft='';MSG.push({id:'local'+m.at,...m});draw();
+  try{await P.db.collection('mchat').add(m)}catch(e){F.toast('Meldingen ble ikke sendt.')}setTimeout(load,600)}
+ {const o=P.R.kart;if(o)P.R.kart=(...a)=>{const ae=document.activeElement;draw.focus=!!(ae&&ae.id==='mchIn');const r=o(...a);try{draw()}catch(e){}return r}}
+ /* ny melding fra andre i området: lite varsel hvis du er et annet sted */
+ setInterval(()=>{if(document.visibilityState!=='visible')return;if(P.cur==='kart'||Date.now()-at>15000)load().then(()=>{const n=mine().filter(m=>m.uid!==P.uid&&m.at>seen);if(seen&&n.length&&P.cur!=='kart')F.toast('💬 '+nm(n[n.length-1])+': '+n[n.length-1].text.slice(0,60));if(MSG.length)seen=Math.max(seen,...MSG.map(m=>m.at))})},3000);
+ setInterval(()=>{if(P.cur==='kart')bubbles()},1000);
+ setTimeout(load,3000);
+})();
+
+
+/* ===== Kallenavn: gi andre spillere et navn som bare du ser ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const F=P.fn;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const NK=()=>{const s=P.S||{};if(!s.nick||typeof s.nick!=='object')s.nick={};return s.nick};
+ const REAL={};
+ const nickOf=id=>{if(!id||id===P.uid)return null;const n=NK()[id];return typeof n==='string'&&n.trim()?n.trim().slice(0,16):null};
+ window.PMNICK={of:nickOf,real:id=>REAL[id]||null,name:(id,fb)=>nickOf(id)||fb};
+ /* bytt navn i alt som leses fra databasen: profiler, statistikk, kamprom */
+ const fix=(id,v)=>{if(!v||typeof v!=='object'||typeof v.name!=='string')return v;REAL[id]=v.name;const n=nickOf(id);return n?{...v,name:n,realName:v.name}:v};
+ const isCol=p=>/^(profiles|stats|toppliste)$/.test(p)||/^rooms\/[^/]+\/p$/.test(p);
+ const isDoc=p=>/^(profiles|stats|inv|prog)\/[^/]+$/.test(p)||/^rooms\/[^/]+\/p\/[^/]+$/.test(p);
+ const wDoc=d=>d?{id:d.id,exists:d.exists,ref:d.ref,metadata:d.metadata,get:k=>{const v=wDoc(d).data();return v?v[k]:undefined},data:()=>fix(d.id,d.data())}:d;
+ const wSnap=s=>{if(!s||!Array.isArray(s.docs))return s;const docs=s.docs.map(wDoc);return{docs,size:s.size!=null?s.size:docs.length,empty:s.empty!=null?s.empty:!docs.length,metadata:s.metadata,query:s.query,forEach:f=>docs.forEach(f),docChanges:(...a)=>{try{return(s.docChanges?s.docChanges(...a):[]).map(c=>({...c,type:c.type,oldIndex:c.oldIndex,newIndex:c.newIndex,doc:wDoc(c.doc)}))}catch(e){return[]}}}};
+ const wQ=q=>new Proxy(q,{get(t,k){const v=t[k];if(typeof v!=='function')return v;
+  if(k==='get')return(...a)=>v.apply(t,a).then(wSnap);
+  if(k==='onSnapshot')return(...a)=>{const i=a.findIndex(x=>typeof x==='function');if(i>=0){const cb=a[i];a[i]=s=>cb(wSnap(s))}return v.apply(t,a)};
+  if(k==='where'||k==='orderBy'||k==='limit'||k==='limitToLast'||k==='startAfter')return(...a)=>wQ(v.apply(t,a));
+  if(k==='doc')return(...a)=>wD(v.apply(t,a));
+  return v.bind(t)}});
+ const wD=r=>r&&typeof r==='object'?new Proxy(r,{get(t,k){const v=t[k];if(typeof v!=='function')return v;
+  if(k==='get')return(...a)=>v.apply(t,a).then(wDoc);
+  if(k==='onSnapshot')return(...a)=>{const i=a.findIndex(x=>typeof x==='function');if(i>=0){const cb=a[i];a[i]=s=>cb(wDoc(s))}return v.apply(t,a)};
+  return v.bind(t)}}):r;
+ let done=false;
+ function hook(){const db=P.db;if(done||!db)return;done=true;try{const c0=db.collection.bind(db),d0=db.doc.bind(db);
+  db.collection=(p,...a)=>{const q=c0(p,...a);return isCol(String(p))?wQ(q):q};
+  db.doc=(p,...a)=>{const r=d0(p,...a);return isDoc(String(p))?wD(r):r}}catch(e){}}
+ hook();const ht=setInterval(()=>{hook();if(done)clearInterval(ht)},30);
+ /* redigering */
+ function open(id){if(!id||id===P.uid)return;const real=REAL[id]||'spilleren',cur=nickOf(id)||'';document.getElementById('nickDlg')?.remove();
+  const d=document.createElement('div');d.id='nickDlg';d.className='nickdlg';d.innerHTML=`<div class="box"><h3>Kallenavn</h3><p class="muted" style="margin-top:0">Ekte navn: <b>${esc(real)}</b>. Kallenavnet ser bare du. ${esc(real)} og alle andre ser det vanlige navnet.</p><input type="text" id="nickIn" maxlength="16" value="${esc(cur)}" placeholder="Skriv kallenavn …"><div class="row" style="margin-top:12px"><button class="btn em" type="button" data-nk="save">Lagre</button>${cur?'<button class="btn ghost" type="button" data-nk="del">Fjern kallenavn</button>':''}<button class="btn ghost" type="button" data-nk="x">Avbryt</button></div></div>`;
+  document.body.appendChild(d);const inp=d.querySelector('#nickIn');setTimeout(()=>{inp.focus();inp.select()},30);
+  const close=()=>d.remove();
+  const save=v=>{v=String(v||'').replace(/\s+/g,' ').trim().slice(0,16);const nk=NK();if(v&&v!==REAL[id])nk[id]=v;else delete nk[id];F.saveS();close();F.toast(v&&v!==REAL[id]?`${REAL[id]||'Spilleren'} heter nå «${v}» for deg.`:`Kallenavnet er fjernet.`);refresh()};
+  d.addEventListener('click',e=>{const b=e.target.closest('[data-nk]');if(!b){if(e.target===d)close();return}const k=b.dataset.nk;if(k==='save')save(inp.value);else if(k==='del')save('');else close()});
+  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();save(inp.value)}else if(e.key==='Escape')close()})}
+ /* oppdater navn som allerede er lastet inn */
+ function refresh(){try{const soc=window.PM&&window.PM._&&window.PM._.SOC;if(soc&&soc.pl)Object.keys(soc.pl).forEach(id=>{const p=soc.pl[id];if(!p)return;const real=p.realName||p.name;REAL[id]=REAL[id]||real;const n=nickOf(id);soc.pl[id]={...p,name:n||REAL[id]||real,realName:n?REAL[id]||real:undefined}})}catch(e){}
+  document.querySelectorAll('#whoBox').forEach(b=>{b.dataset.h=''});try{F.render()}catch(e){}}
+ P.ACT.nickEdit=b=>open(b.dataset.id);
+ window.PMNICK.open=open;
+ /* reserve: hvis databasen ikke lot seg pakke inn, bytt navnene direkte på kartet og i listene */
+ function hooked(){const db=P.db;try{return!!db&&String(db.collection).includes('isCol')}catch(e){return false}}
+ function sweep(){const nk=NK(),ids=Object.keys(nk).filter(id=>nickOf(id));if(!ids.length)return;
+  const soc=window.PM&&window.PM._&&window.PM._.SOC;const pairs=[];
+  ids.forEach(id=>{const p=soc&&soc.pl&&soc.pl[id];const real=REAL[id]||(p&&(p.realName||p.name));if(real&&real!==nickOf(id))pairs.push([real,nickOf(id),id])});
+  if(!pairs.length)return;
+  if(soc&&soc.pl)pairs.forEach(([real,n,id])=>{const p=soc.pl[id];if(p&&p.name!==n){REAL[id]=REAL[id]||real;soc.pl[id]={...p,name:n,realName:real}}});
+  const root=document.querySelector('#v-kart');if(!root)return;
+  const rx=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  root.querySelectorAll('svg.mp text, svg.mp tspan, #whoBox .whoname, #whoBox .whoname *, .vipbox *').forEach(el=>{
+   for(const node of el.childNodes){if(node.nodeType!==3)continue;const t0=node.nodeValue;let t=t0;for(const[real,n]of pairs){if(t.includes(n))continue;t=t.replace(new RegExp('(^|[\\s(])'+rx(real)+'(?=$|[\\s,.)!?:])','g'),(m,p)=>p+n)}if(t!==t0)node.nodeValue=t}})}
+ setInterval(()=>{if(P.cur==='kart'||!hooked())try{sweep()}catch(e){}},700);
+})();
+
+/* ===== Admin: varsel når noen får matcha-dragen + innsyn i alle chatter ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const hm=t=>new Date(+t||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+
+ /* ---- 1) matcha-dragen ---- */
+ let mtBusy=false;
+ async function mtCheck(){if(mtBusy||!isAdm()||!P.db||!P.ready||!SOC.init)return;mtBusy=true;try{const s=P.S;const r=await P.db.collection('inv').get();const now=[];const who={};
+   r.docs.forEach(d=>{if(d.id===P.uid)return;const v=d.data()||{};(Array.isArray(v.mons)?v.mons:[]).forEach(m=>{if(m&&m.k==='mt'){const key=d.id+':'+m.id;now.push(key);who[key]={id:d.id,name:v.name}}})});
+   const first=!Array.isArray(s.mtSeen);const seen=new Set(first?[]:s.mtSeen);const fresh=first?[]:now.filter(k=>!seen.has(k));
+   s.mtSeen=[...new Set([...(first?[]:s.mtSeen),...now])].slice(-500);if(first||fresh.length)F.saveS();
+   const byUser={};fresh.forEach(k=>{const w=who[k];(byUser[w.id]=byUser[w.id]||{n:0,name:w.name}).n++});
+   Object.entries(byUser).forEach(([id,o])=>mtAlert(id,nm(id,o.name),o.n))}catch(e){}mtBusy=false}
+ function mtAlert(id,name,n){let w=document.querySelector('.mtalerts');if(!w){w=document.createElement('div');w.className='mtalerts';document.body.appendChild(w)}
+  const el=document.createElement('div');el.className='mtalert';el.setAttribute('role','alert');
+  el.innerHTML=`<button type="button" class="mta-x" aria-label="Lukk">✕</button><div class="mta-i" aria-hidden="true">🐉</div><div><b>${esc(name)} fikk matcha-dragen din!</b><span>${n>1?n+' drager · ':''}${new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span><div class="row" style="margin-top:6px;gap:6px"><button type="button" class="btn em mta-go">Se fremgang</button></div></div>`;
+  el.querySelector('.mta-x').onclick=()=>el.remove();
+  el.querySelector('.mta-go').onclick=()=>{el.remove();try{P.ACT.viewP({dataset:{id}})}catch(e){}};
+  w.appendChild(el);try{F.toast('🐉 '+name+' fikk matcha-dragen din!')}catch(e){}
+  try{const A=new(window.AudioContext||window.webkitAudioContext)();[523,659,784,1047,1319].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.type='square';o.frequency.value=f;o.connect(g);g.connect(A.destination);const t=A.currentTime+i*.1;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0001,t+.12);o.start(t);o.stop(t+.13)})}catch(e){}}
+ setTimeout(mtCheck,6000);setInterval(mtCheck,20000);
+
+ /* ---- 2) alle chatter ---- */
+ const AC={pairs:[],at:0,busy:false,open:null,msgs:[],draft:'',sending:false};
+ const pk=(a,b)=>[a,b].sort().join('~');
+ async function scan(){if(AC.busy||!P.db)return;AC.busy=true;draw();const ids=Object.keys(SOC.pl||{});const jobs=[];
+  for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){const a=ids[i],b=ids[j];jobs.push([a,b])}
+  const out=[];for(let k=0;k<jobs.length;k+=25){await Promise.all(jobs.slice(k,k+25).map(async([a,b])=>{try{const r=await P.db.collection('chats/'+pk(a,b)+'/m').orderBy('at','desc').limit(1).get();if(r.docs&&r.docs.length){const m=r.docs[0].data()||{};out.push({a,b,last:m,at:+m.at||0})}}catch(e){}}))}
+  AC.pairs=out.sort((x,y)=>y.at-x.at);AC.at=Date.now();AC.busy=false;draw()}
+ async function loadOpen(){const o=AC.open;if(!o||!P.db)return;try{const r=await P.db.collection('chats/'+pk(o.a,o.b)+'/m').orderBy('at','desc').limit(80).get();if(AC.open!==o)return;AC.msgs=r.docs.map(d=>d.data()||{}).sort((p,q)=>(+p.at||0)-(+q.at||0));draw()}catch(e){}}
+ function logHtml(){const o=AC.open;return AC.msgs.length?AC.msgs.map(m=>{const adm=X.admUid(m.from);return`<div class="acm${adm?' adm':''}${m.from===o.a?' l':m.from===o.b?' r':''}"><small>${esc(adm&&m.from!==o.a&&m.from!==o.b?'👑 Admin '+nm(m.from):nm(m.from))} · ${hm(m.at)}</small><span>${esc(String(m.text||'').slice(0,300))}</span></div>`}).join(''):'<p class="muted" style="margin:0">Ingen meldinger.</p>'}
+ function html(){if(AC.open){const o=AC.open;return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">💬 ${esc(nm(o.a))} ↔ ${esc(nm(o.b))}</h3><button class="btn ghost" data-act="acBack">Tilbake</button></div>
+   <div class="aclog" id="acLog">${logHtml()}</div>
+   <form class="acf" id="acForm" autocomplete="off"><input type="text" id="acIn" maxlength="300" placeholder="Skriv som admin …" value="${esc(AC.draft)}"><button class="btn em" type="submit"${AC.sending?' disabled':''}>Send</button></form>
+   <p class="muted" style="margin:6px 0 0">De ser meldingen din merket som admin. De får ikke vite at du har lest chatten.</p>`}
+  return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">💬 Alle chatter (${AC.pairs.length})</h3><button class="btn ghost" data-act="acScan"${AC.busy?' disabled':''}>${AC.busy?'Leter …':'Oppdater'}</button></div>
+  <p class="muted" style="margin:6px 0 10px">Les chattene mellom spillerne og skriv i dem hvis du vil. Spillerne ser ikke at du har lest.</p>
+  ${AC.pairs.length?`<div class="aclist">${AC.pairs.map((c,i)=>`<button type="button" class="acrow" data-act="acOpen" data-i="${i}"><b>${esc(nm(c.a))} ↔ ${esc(nm(c.b))}</b><span>${esc(nm(c.last.from))}: ${esc(String(c.last.text||'').slice(0,80))}</span><small>${hm(c.at)}</small></button>`).join('')}</div>`:`<p class="muted">${AC.busy?'Henter chatter …':AC.at?'Ingen chatter ennå.':'Trykk Oppdater for å hente chattene.'}</p>`}`}
+ function draw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let box=v.querySelector('#acBox');
+  if(!box){v.insertAdjacentHTML('beforeend','<div class="box gbw acbox" id="acBox" style="margin-top:16px"></div>');box=v.querySelector('#acBox')}
+  const ae=document.activeElement;if(ae&&ae.id==='acIn'&&box.contains(ae)){const lg=box.querySelector('#acLog');if(lg){const end=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-20;lg.innerHTML=logHtml();if(end)lg.scrollTop=lg.scrollHeight}return}
+  const h=html();if(box.dataset.h===h)return;const lg0=box.querySelector('#acLog'),st=lg0?lg0.scrollTop:null,end=lg0?lg0.scrollTop+lg0.clientHeight>=lg0.scrollHeight-20:true;
+  box.innerHTML=h;box.dataset.h=h;const lg=box.querySelector('#acLog');if(lg)lg.scrollTop=end||st==null?lg.scrollHeight:st;
+  const f=box.querySelector('#acForm');if(f){f.addEventListener('submit',e=>{e.preventDefault();send()});const i=box.querySelector('#acIn');i.addEventListener('input',()=>{AC.draft=i.value});i.addEventListener('keydown',e=>e.stopPropagation())}}
+ async function send(){const o=AC.open,i=document.getElementById('acIn');const t=(i&&i.value||'').trim().slice(0,300);if(!o||!t||AC.sending)return;AC.sending=true;
+  try{const at=Date.now();await P.db.collection('chats/'+pk(o.a,o.b)+'/m').add({from:P.uid,text:t,at,adm:1});
+   [o.a,o.b].forEach(id=>P.db.collection('inbox/'+id+'/n').add({from:P.uid,text:t.slice(0,140),at,adm:1}).catch(()=>{}));
+   AC.draft='';if(i)i.value='';F.toast('Sendt i chatten til '+nm(o.a)+' og '+nm(o.b))}catch(e){F.toast('Kunne ikke sende.')}AC.sending=false;box0().dataset.h='';await loadOpen();const lg=document.getElementById('acLog');if(lg)lg.scrollTop=lg.scrollHeight}
+ const box0=()=>document.getElementById('acBox')||{dataset:{}};
+ P.ACT.acScan=()=>scan();
+ P.ACT.acOpen=b=>{const c=AC.pairs[+b.dataset.i];if(!c)return;AC.open=c;AC.msgs=[];AC.draft='';draw();loadOpen()};
+ P.ACT.acBack=()=>{AC.open=null;draw()};
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{draw();if(!AC.at&&!AC.busy&&Object.keys(SOC.pl||{}).length)scan()}catch(e){}return r}}
+ setInterval(()=>{if(P.cur!=='admin'||!isAdm())return;if(AC.open)loadOpen();else if(Date.now()-AC.at>60000)scan()},3000);
+})();
+
+/* ===== Felles quiz: admin inviterer, alle får samme spørsmål samtidig, best vinner premie ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
+ const REV=5;/* sekunder med fasit mellom spørsmålene */
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
+ const mmss=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),m=Math.floor(s/60);return m>=60?Math.floor(m/60)+' t '+(m%60)+' min':m+':'+String(s%60).padStart(2,'0')};
+ const byId=id=>P.MCQ.find(q=>q.id===id);
+ let Q=null,QAt=0,PART={},ANS={},partAt=0,ansAt=0;
+ /* ---- tidsplan: alle regner ut samme runde ut fra klokka ---- */
+ const endAt=q=>q.start+q.n*(q.sec+REV)*1000;
+ function phase(q,now){now=now||Date.now();if(!q||q.st==='off')return{k:'off'};if(now<q.start)return{k:'wait',left:q.start-now};if(now>=endAt(q))return{k:'end'};
+  const per=(q.sec+REV)*1000,r=Math.floor((now-q.start)/per),t0=q.start+r*per,inQ=now-t0<q.sec*1000;return{k:inQ?'q':'rev',r,t0,left:inQ?q.sec*1000-(now-t0):per-(now-t0)}}
+ async function load(){if(!P.db)return;try{const d=await P.db.doc('lq/cur').get();const v=d.exists?d.data():null;Q=v&&v.id&&X.admUid(v.by)?v:null}catch(e){}QAt=Date.now()}
+ async function loadPart(){if(!Q||!P.db)return;try{const r=await P.db.collection('lq/'+Q.id+'/p').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});PART=o}catch(e){}partAt=Date.now()}
+ async function loadAns(){if(!Q||!P.db)return;try{const r=await P.db.collection('lq/'+Q.id+'/a').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});ANS=o}catch(e){}ansAt=Date.now()}
+ function scores(upTo){if(!Q)return[];const rows=[];Object.entries(ANS).forEach(([id,a])=>{let n=0,ms=0;const an=a.ans||{},tm=a.ms||{};for(let r=0;r<=upTo&&r<Q.n;r++){const it=Q.qs[r];const q=it&&byId(it.id);if(an[r]!=null){ms+=+tm[r]||Q.sec*1000;if(q&&+an[r]===q.a)n++}}rows.push({id,name:nm(id,a.name),n,ms})});return rows.sort((a,b)=>b.n-a.n||a.ms-b.ms)}
+ const joined=()=>Object.entries(PART).filter(([,p])=>p&&p.ok).map(([id,p])=>({id,name:nm(id,p.name),at:+p.at||0}));
+ /* ---- premie ---- */
+ function prizeTxt(p){if(!p)return'';if(p.kind==='coins')return(+p.n||0)+' mynter';if(p.kind==='cl'){const c=(X.CL||[]).find(x=>x.id===p.id);return c?c.n:'et klesplagg'}if(p.kind==='item'){const it=(X.SHOP_IT||[]).find(x=>x.id===p.id);return(+p.n||1)+' × '+(it?it.n:p.id)}if(p.kind==='txt')return String(p.txt||'').slice(0,80);return''}
+ async function award(){if(!Q||!isAdm()||Q.awarded||Q.by!==P.uid)return;if(Date.now()<endAt(Q)+1500)return;await loadAns();const sc=scores(Q.n-1).filter(r=>r.n>0);const w=sc[0]||null;const pz=Q.prize||{};
+  try{if(w&&pz.kind&&pz.kind!=='txt'){const g=pz.kind==='coins'?{kind:'coins',n:Math.max(1,Math.min(100000,+pz.n||0))}:pz.kind==='cl'?{kind:'cl',id:pz.id}:{kind:'item',id:pz.id,n:Math.max(1,Math.min(50,+pz.n||1))};
+    await P.db.collection('gifts/'+w.id+'/g').add({...g,from:P.uid,note:'Premie for å vinne felles quiz! 🏆',at:Date.now()})}
+   Q={...Q,awarded:1,win:w?{id:w.id,name:w.name,n:w.n}:null,res:sc.slice(0,10)};await P.db.doc('lq/cur').set(Q);
+   F.toast(w?'🏆 '+w.name+' vant felles quiz'+(pz.kind&&pz.kind!=='txt'?' og fikk premien':'')+'!':'Felles quiz ferdig. Ingen fikk poeng.')}catch(e){}}
+ /* ================= ADMIN ================= */
+ const FORM={t:'alle',n:10,sec:20,when:'5',clock:'',pk:'coins',pn:500,pcl:'',pit:'candy',pin:3,ptxt:''};
+ function startFrom(){if(FORM.when==='kl'){const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(FORM.clock).trim());if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()<Date.now()-30000)d.setDate(d.getDate()+1);return d.getTime()}return Date.now()+(+FORM.when||1)*60000}
+ function prizeFromForm(){const f=FORM;if(f.pk==='coins')return{kind:'coins',n:Math.max(1,Math.min(100000,Math.round(+f.pn)||0))};if(f.pk==='cl')return f.pcl?{kind:'cl',id:f.pcl}:null;if(f.pk==='item')return{kind:'item',id:f.pit,n:Math.max(1,Math.min(50,Math.round(+f.pin)||1))};const t=String(f.ptxt||'').trim();return t?{kind:'txt',txt:t.slice(0,80)}:null}
+ function admHtml(){const ph=phase(Q);
+  if(Q&&ph.k!=='off'&&!(ph.k==='end'&&Q.awarded&&Date.now()-endAt(Q)>10*60000)){const js=joined(),nos=Object.entries(PART).filter(([,p])=>p&&!p.ok).map(([id,p])=>({id,name:nm(id,p.name)})),no=nos.length;
+   const head=ph.k==='wait'?`<div class="lqcd"><span>Starter kl. ${hm(Q.start)}</span><b data-lqcd>${mmss(ph.left)}</b></div>`:ph.k==='end'?`<div class="lqcd done"><span>Ferdig</span><b>${Q.win?'🏆 '+esc(Q.win.name)+' vant med '+Q.win.n+' av '+Q.n:Q.awarded?'Ingen vinner':'Regner ut vinner …'}</b></div>`:`<div class="lqcd live"><span>Spørsmål ${ph.r+1} av ${Q.n}</span><b data-lqcd>${mmss(ph.left)}</b></div>`;
+   const sc=ph.k==='wait'?[]:ph.k==='end'?(Q.res||scores(Q.n-1)):scores(ph.k==='q'?ph.r-1:ph.r);
+   return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${Q.sec} s per spørsmål · ${esc(Q.t==='alle'?'alle temaer':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
+   <h4 style="margin:12px 0 6px">Blir med (${js.length})</h4>${js.length?`<div class="lqjoin">${js.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:'<p class="muted" style="margin:0">Ingen har svart ja ennå.</p>'}
+   ${no?`<h4 style="margin:12px 0 6px">Takket nei (${no}) 🙅</h4><div class="lqjoin lqno">${nos.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:''}
+   ${sc.length?`<h4 style="margin:12px 0 6px">Stilling</h4><ol class="lqsc">${sc.slice(0,10).map(r=>`<li><b>${esc(r.name)}</b> ${r.n} riktige <small>${(r.ms/1000).toFixed(1)} s</small></li>`).join('')}</ol>`:''}
+   <div class="row" style="margin-top:12px">${ph.k==='wait'?'<button class="btn em" data-act="lqNow">Start nå</button>':''}${ph.k!=='end'?'<button class="btn ghost" data-act="lqStop">Avbryt quizen</button>':'<button class="btn" data-act="lqNew">Lag ny quiz</button>'}</div>`}
+  const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
+  return`<h3>🎯 Felles quiz</h3><p class="muted" style="margin-top:0">Alle pålogget får en invitasjon. De som blir med får de samme spørsmålene samtidig. Flest riktige vinner (ved likt: raskest). Vinneren får premien automatisk.</p>
+  <div class="lqgrid"><label class="sl2"><span>Tema</span><select data-lqf="t">${o('alle','Alle temaer',f.t)}${Object.keys(TOP).map(k=>o(k,TOP[k].n,f.t)).join('')}</select></label>
+  <label class="sl2"><span>Antall spørsmål</span><input type="number" min="1" max="50" data-lqf="n" value="${f.n}"></label>
+  <label class="sl2"><span>Sekunder per spørsmål</span><select data-lqf="sec">${[10,15,20,30,45,60].map(v=>o(v,v+' sekunder',f.sec)).join('')}</select></label>
+  <label class="sl2"><span>Starter</span><select data-lqf="when">${[['1','om 1 minutt'],['2','om 2 minutter'],['5','om 5 minutter'],['10','om 10 minutter'],['15','om 15 minutter'],['30','om 30 minutter'],['kl','klokka …']].map(([v,n])=>o(v,n,f.when)).join('')}</select></label>
+  ${f.when==='kl'?`<label class="sl2"><span>Klokkeslett</span><input type="text" inputmode="numeric" placeholder="16:00" maxlength="5" data-lqf="clock" value="${esc(f.clock)}"></label>`:''}
+  <label class="sl2"><span>Premie</span><select data-lqf="pk">${o('coins','Mynter',f.pk)}${o('cl','Klesplagg',f.pk)}${o('item','Gjenstand',f.pk)}${o('txt','Egen premie (tekst)',f.pk)}</select></label>
+  ${f.pk==='coins'?`<label class="sl2"><span>Antall mynter</span><input type="number" min="1" max="100000" data-lqf="pn" value="${f.pn}"></label>`:''}
+  ${f.pk==='cl'?`<label class="sl2"><span>Klesplagg</span><select data-lqf="pcl"><option value="">Velg …</option>${CL.map(c=>o(c.id,c.n,f.pcl)).join('')}</select></label>`:''}
+  ${f.pk==='item'?`<label class="sl2"><span>Gjenstand</span><select data-lqf="pit">${IT.map(x=>o(x.id,x.n,f.pit)).join('')}</select></label><label class="sl2"><span>Antall</span><input type="number" min="1" max="50" data-lqf="pin" value="${f.pin}"></label>`:''}
+  ${f.pk==='txt'?`<label class="sl2"><span>Premie (tekst)</span><input type="text" maxlength="80" data-lqf="ptxt" value="${esc(f.ptxt)}" placeholder="F.eks. Sem spanderer pizza"></label>`:''}</div>
+  <button class="btn em" data-act="lqSend">Send invitasjon til alle</button>`}
+ function admDraw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let box=v.querySelector('#lqBox');
+  if(!box){const g=v.querySelector('.grid');(g||v.querySelector('h2')).insertAdjacentHTML('afterend','<div class="box gbw lqbox" id="lqBox" style="margin-top:16px"></div>');box=v.querySelector('#lqBox')}
+  if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)&&!(Q&&phase(Q).k!=='off'))return;
+  const h=admHtml();const key=h.replace(/data-lqcd>[^<]*/g,'');if(box.dataset.k!==key){box.innerHTML=h;box.dataset.k=key}else{const c=box.querySelector('[data-lqcd]');if(c){const ph=phase(Q);c.textContent=mmss(ph.left)}}}
+ document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.lqf;if(k)FORM[k]=e.target.value},true);
+ document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.lqf;if(k){FORM[k]=e.target.value;if(['when','pk'].includes(k)){const b=document.getElementById('lqBox');if(b){b.dataset.k='';e.target.blur();setTimeout(admDraw,0)}}}},true);
+ P.ACT.lqSend=async()=>{const n=Math.max(1,Math.min(50,Math.round(+FORM.n)||10)),sec=Math.max(5,Math.min(120,+FORM.sec||20)),start=startFrom(),prize=prizeFromForm();
+  if(!start){F.toast('Skriv klokkeslett som 16:00.');return}if(!prize){F.toast('Velg en premie.');return}
+  const pool=P.MCQ.filter(q=>q&&q.id&&(FORM.t==='alle'||q.t===FORM.t)).sort(()=>Math.random()-.5).slice(0,n);if(!pool.length){F.toast('Fant ingen spørsmål.');return}
+  const qs=pool.map(q=>({id:q.id,o:(q.o.length===2||/^Yes$|^No$/.test(q.o[0]))?[...q.o.keys()]:[...q.o.keys()].sort(()=>Math.random()-.5)}));
+  const d={id:'q'+Date.now().toString(36),by:P.uid,byName:String((P.S||{}).name||'Admin').slice(0,16),st:'on',t:FORM.t,n:qs.length,sec,qs,start,prize,at:Date.now(),awarded:0,win:null};
+  try{await P.db.doc('lq/cur').set(d);Q=d;PART={};ANS={};F.toast(`Invitasjon sendt! Quizen starter kl. ${hm(start)}.`);document.getElementById('lqBox').dataset.k='';admDraw()}catch(e){F.toast('Kunne ikke sende invitasjonen.')}};
+ P.ACT.lqNow=async()=>{if(!Q)return;Q={...Q,start:Date.now()+5000};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen starter om 5 sekunder!')}catch(e){}admDraw()};
+ P.ACT.lqStop=async()=>{if(!Q)return;Q={...Q,st:'off'};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen er avbrutt.')}catch(e){}admDraw()};
+ P.ACT.lqNew=()=>{Q=null;const b=document.getElementById('lqBox');if(b)b.dataset.k='';admDraw()};
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{admDraw()}catch(e){}return r}}
+ /* ================= SPILLER ================= */
+ let OV=null,myAns={},myMs={},shownAt={},inviteFor=null;
+ const me=()=>PART[P.uid];
+ function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k==='off'||ph.k==='end')return;const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
+  const d=document.createElement('div');d.className='lqinv';d.id='lqInv';
+  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>${esc(nm(Q.by,Q.byName))} har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">${ph.k==='wait'?`Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b>`:'Quizen er i gang, du kan fortsatt bli med!'}</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
+  document.body.appendChild(d);
+  const ans=async ok=>{d.remove();s.lqSeen[Q.id]=ok?'ja':'nei';F.saveS();try{await P.db.doc('lq/'+Q.id+'/p/'+P.uid).set({name:String(s.name||'Trener').slice(0,16),ok:ok?1:0,at:Date.now()});PART[P.uid]={ok:ok?1:0,name:s.name}}catch(e){}if(ok){F.toast('Du er med! Quizen dukker opp når den starter.');draw()}};
+  d.querySelector('[data-lqi-y]').onclick=()=>ans(true);d.querySelector('[data-lqi-n]').onclick=()=>ans(false)}
+ async function pick(r,oi){if(!Q||myAns[r]!=null)return;const ph=phase(Q);if(ph.k!=='q'||ph.r!==r)return;myAns[r]=oi;myMs[r]=Math.round(Date.now()-ph.t0);draw(true);
+  try{await P.db.doc('lq/'+Q.id+'/a/'+P.uid).set({name:String((P.S||{}).name||(SOC.pl[P.uid]||{}).name||'Trener').slice(0,16),ans:myAns,ms:myMs,at:Date.now()})}catch(e){F.toast('Svaret ble ikke sendt.')}}
+ function ovHtml(ph){const qn=r=>{const it=Q.qs[r],q=it&&byId(it.id);return{it,q}};
+  if(ph.k==='wait')return`<div class="lqo-top"><b>🎯 Felles quiz</b><span>${Q.n} spørsmål · premie: ${esc(prizeTxt(Q.prize))}</span></div><div class="lqo-wait"><p>Quizen starter kl. ${hm(Q.start)}</p><div class="lqo-big" data-lqcd>${mmss(ph.left)}</div><p class="muted">${joined().length} er med. Du kan spille videre så lenge, quizen dukker opp når den starter.</p></div>`;
+  if(ph.k==='q'||ph.k==='rev'){const {it,q}=qn(ph.r);if(!q)return'<p>Laster …</p>';const mine=myAns[ph.r];
+   const opts=it.o.map((oi,i)=>{let c='';if(ph.k==='rev'){if(oi===q.a)c=' ok';else if(oi===mine)c=' no'}else if(oi===mine)c=' sel';return`<button type="button" class="opt lqopt${c}" data-lqo="${oi}"${ph.k!=='q'||mine!=null?' disabled':''}><kbd>${i+1}</kbd><span>${esc(q.o[oi])}</span></button>`}).join('');
+   const sc=ph.k==='rev'?scores(ph.r):[];const myRank=sc.findIndex(r=>r.id===P.uid);
+   return`<div class="lqo-top"><b>Spørsmål ${ph.r+1} av ${Q.n}</b><span class="lqo-t${ph.k==='q'&&ph.left<5000?' hurry':''}" data-lqcd>${ph.k==='q'?mmss(ph.left):'Fasit'}</span></div><div class="q">${esc(q.q)}</div><div class="opts">${opts}</div>
+   ${ph.k==='q'?(mine!=null?'<p class="muted">Svaret er låst. Venter på de andre …</p>':''):`<div class="expl"><b>${mine==null?'Du svarte ikke.':mine===q.a?'Riktig! 🎉':'Feil.'}</b> ${esc(q.e||'')}</div>${sc.length?`<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(r.name)}</b> ${r.n} riktige</li>`).join('')}</ol>${myRank>=5?`<p class="muted">Du er på ${myRank+1}. plass.</p>`:''}`:''}`}`}
+  if(ph.k==='end'){const sc=Q.res||scores(Q.n-1);const w=Q.win||(sc[0]&&sc[0].n>0?sc[0]:null);const mine=sc.find(r=>r.id===P.uid);
+   return`<div class="lqo-top"><b>🎯 Felles quiz er ferdig</b></div><div class="lqo-wait"><div class="lqo-big">${w?'🏆':'🤷'}</div><p style="font-size:18px"><b>${w?(w.id===P.uid?'Du vant!':esc(nm(w.id,w.name))+' vant!'):'Ingen vinner denne gangen'}</b></p>${w?`<p>Premie: ${esc(prizeTxt(Q.prize))}${w.id===P.uid&&Q.prize&&Q.prize.kind!=='txt'?' (kommer straks)':''}</p>`:''}${mine?`<p class="muted">Du fikk ${mine.n} av ${Q.n} riktige.</p>`:''}<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(nm(r.id,r.name))}</b> ${r.n} riktige</li>`).join('')}</ol></div>`}
+  return''}
+ function draw(force){if(!Q||isAdm()){if(OV){OV.remove();OV=null}return}const m=me();const ph=phase(Q);
+  const closed=(P.S||{}).lqClosed===Q.id;
+  if(!m||!m.ok||ph.k==='off'||closed||(ph.k==='end'&&Date.now()-endAt(Q)>3*60000)){if(OV){OV.remove();OV=null}return}
+  /* venter: bare en liten nedtelling i hjørnet, så de kan spille videre */
+  if(ph.k==='wait'){if(OV&&!OV.classList.contains('mini')){OV.remove();OV=null}if(!OV){OV=document.createElement('div');OV.className='lqmini mini';document.body.appendChild(OV)}OV.innerHTML=`🎯 Felles quiz om <b>${mmss(ph.left)}</b>`;return}
+  if(OV&&OV.classList.contains('mini')){OV.remove();OV=null}
+  if(!OV){OV=document.createElement('div');OV.className='lqov';OV.innerHTML='<div class="box lqo"><button type="button" class="lqo-x" aria-label="Lukk quizen">✕</button><div class="lqo-b"></div></div>';document.body.appendChild(OV);
+   OV.querySelector('.lqo-x').onclick=()=>{if(phase(Q).k!=='end'&&!confirmLeave())return;const s=P.S||{};s.lqClosed=Q.id;F.saveS();OV.remove();OV=null};
+   OV.addEventListener('click',e=>{const b=e.target.closest('[data-lqo]');if(b&&!b.disabled){const ph=phase(Q);pick(ph.r,+b.dataset.lqo)}})}
+  const body=OV.querySelector('.lqo-b');const h=ovHtml(ph);const key=h.replace(/data-lqcd>[^<]*/g,'');
+  if(force||body.dataset.k!==key){body.innerHTML=h;body.dataset.k=key}else{const c=body.querySelector('[data-lqcd]');if(c&&ph.k==='q'){c.textContent=mmss(ph.left);c.classList.toggle('hurry',ph.left<5000)}else if(c&&ph.k==='wait')c.textContent=mmss(ph.left)}}
+ function confirmLeave(){return window.__lqLeave=(window.__lqLeave||0)+1,window.__lqLeave>1||(F.toast('Trykk ✕ en gang til for å forlate quizen.'),false)}
+ document.addEventListener('keydown',e=>{if(!OV||OV.classList.contains('mini')||!Q)return;const t=(e.target.tagName||'').toLowerCase();if(t==='input'||t==='textarea')return;if(/^[1-4]$/.test(e.key)){const ph=phase(Q);if(ph.k!=='q')return;const it=Q.qs[ph.r];const oi=it&&it.o[+e.key-1];if(oi!=null){e.preventDefault();e.stopPropagation();pick(ph.r,oi)}}},true);
+ /* ---- løkke ---- */
+ let lastPh='';
+ async function tick(){if(!P.db||!P.uid)return;const now=Date.now();if(now-QAt>(Q&&phase(Q).k!=='off'&&phase(Q).k!=='end'?2500:8000))await load();if(!Q)return;
+  if(Q.id!==tick.id){tick.id=Q.id;PART={};ANS={};myAns={};myMs={};partAt=0;ansAt=0;window.__lqLeave=0}
+  const ph=phase(Q);if(now-partAt>(isAdm()?2500:6000))await loadPart();
+  const k=ph.k+':'+(ph.r??'');if((ph.k==='rev'||ph.k==='end')&&(k!==lastPh||now-ansAt>3000))await loadAns();else if(isAdm()&&ph.k==='q'&&now-ansAt>3000)await loadAns();lastPh=k;
+  if(ph.k==='end')award();
+  try{invite();draw();admDraw()}catch(e){console.error(e)}
+  const inv=document.querySelector('#lqInv [data-lqi]');if(inv&&ph.k==='wait')inv.textContent=mmss(ph.left)}
+ let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},500);
+ window.__LQ={get Q(){return Q},phase,scores,load};
+})();
+
+/* ===== Myk oppdatering: når en ny versjon lastes inn, havner du der du var ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const F=P.fn,SOC=window.PM&&window.PM._&&window.PM._.SOC;const KEY='pm-resume';
+ const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+ const put=v=>{try{localStorage.setItem(KEY,JSON.stringify(v))}catch(e){}};
+ const KEEP={};try{const o=JSON.parse(localStorage.getItem('pm-resume')||'null');if(o&&o.drafts&&Date.now()-o.at<86400000)Object.assign(KEEP,o.drafts)}catch(e){}
+ const DRAFT_IDS=['mchIn','admBc','chatIn','acIn','rqTxt','arTxt','drIn','onCode'];
+ function snap(){if(!P.cur)return;const FV=P.FV||{},v={at:Date.now(),tab:P.cur,sy:Math.round(window.scrollY),drafts:{}};
+  if(FV.q&&FV.q.id)v.fv={t:FV.t,qid:FV.q.id,order:FV.order,pick:FV.pick,run:FV.run||null,sum:!!FV.sum};
+  if(SOC&&SOC.chat)v.chat=SOC.chat;
+  v.drafts={...KEEP};
+  const ae=document.activeElement;if(ae&&ae.id&&DRAFT_IDS.includes(ae.id))v.focus=ae.id;
+  put(v)}
+ setInterval(()=>{if(document.visibilityState==='visible')snap()},1000);
+ /* utkast: fyll inn igjen i nye felt, og følg med på hva som skrives */
+ const SEEN=new WeakSet();
+ setInterval(()=>{DRAFT_IDS.forEach(id=>{const el=document.getElementById(id);if(!el)return;
+  if(!SEEN.has(el)){SEEN.add(el);if(!el.value&&KEEP[id]){el.value=KEEP[id];try{el.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}}return}
+  if(el.value)KEEP[id]=String(el.value).slice(0,2000);else delete KEEP[id]})},250);
+ window.addEventListener('pagehide',snap);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')snap()});
+ window.addEventListener('beforeunload',snap);
+ /* gjenopprett hvis siden ble lastet på nytt for under 3 minutter siden */
+ const R0=get();if(!R0||Date.now()-R0.at>180000)return;
+ let restored=false;
+ function restore(){if(restored)return;restored=true;const v=R0;
+  try{if(v.fv&&P.FV){const q=P.fn.byId(v.fv.qid);if(q){const FV=P.FV;FV.t=v.fv.t;FV.q=q;FV.order=Array.isArray(v.fv.order)&&v.fv.order.length===q.o.length?v.fv.order:[...q.o.keys()];FV.pick=v.fv.pick;FV.run=v.fv.run;FV.sum=v.fv.sum;FV.ai=''}}}catch(e){}
+  try{if(v.chat&&SOC)SOC.chat=v.chat}catch(e){}
+  try{if(v.tab&&v.tab!==P.cur&&document.querySelector(`#tabs [data-tab="${v.tab}"]`))F.go(v.tab);else F.render()}catch(e){}
+  /* utkast og scroll når innholdet er tegnet */
+  let n=0;const t=setInterval(()=>{n++;let left=0;
+
+   if(n===2&&v.sy)window.scrollTo(0,v.sy);
+   if(n===3&&v.focus){const el=document.getElementById(v.focus);if(el){try{el.focus({preventScroll:true});el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
+   if(n>16||(!left&&n>3))clearInterval(t)},250)}
+ /* vent til lagringen er klar, så vi ikke tegner over noe */
+ let tries=0;const w=setInterval(()=>{tries++;if(P.ready||tries>60){clearInterval(w);setTimeout(restore,300)}},100);
+})();
+
+/* ===== Reparasjon av tapt fremgang (admin legger en ordre i repair/<uid>) ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,X=window.PM._;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ let busy=false;
+ async function check(){if(busy||!P.db||!P.uid||!P.ready||!X.SOC.init)return;busy=true;try{
+  const d=await P.db.doc('repair/'+P.uid).get();const o=d.exists?d.data():null;const S=P.S;
+  if(!o||!o.id||o.done||!X.admUid(o.by)||S.repairDone===o.id)return;
+  /* dagsloggen er fasit: tell svar per tema der */
+  const DAYS=P.DAYS||{};const byT={};let dn=0,dok=0,dxp=0;
+  Object.values(DAYS).forEach(day=>{if(!day)return;dn+=+day.n||0;dok+=+day.ok||0;dxp+=+day.xp||0;Object.entries(day.byTopic||{}).forEach(([k,v])=>{const t=byT[k]=byT[k]||{n:0,ok:0};t.n+=+v.n||0;t.ok+=+v.ok||0})});
+  S.tp=S.tp||{};let tn=0,tok=0;Object.values(S.tp).forEach(v=>{tn+=+v.n||0;tok+=+v.ok||0});
+  const missN=Math.max(0,dn-tn),missOk=Math.max(0,dok-tok);
+  Object.entries(byT).forEach(([k,v])=>{const t=S.tp[k]=S.tp[k]||{n:0,ok:0};if(v.n>t.n){t.n=v.n;t.ok=Math.max(t.ok,v.ok)}});
+  const xp=dn&&dxp?Math.round(dxp*missN/dn):0;const coins=missOk*5;
+  if(xp)S.xp=(S.xp||0)+xp;if(coins)S.coins=(S.coins||0)+coins;
+  /* klær du har på deg men ikke eier lenger */
+  const CL=X.CL||[];S.wardrobe=Array.isArray(S.wardrobe)?S.wardrobe:[];const back=[];
+  Object.values(S.outfit||{}).forEach(id=>{const c=CL.find(x=>x.id===id);if(c&&c.p>0&&!c.adm&&!c.champ&&!S.wardrobe.includes(id)){S.wardrobe.push(id);back.push(c.n)}});
+  S.repairDone=o.id;F.saveS();
+  try{await P.db.doc('repair/'+P.uid).set({...o,done:1,doneAt:Date.now(),res:{missN,missOk,xp,coins,cl:back}})}catch(e){}
+  const box=document.createElement('div');box.className='nickdlg';box.innerHTML=`<div class="box"><h3>Fremgangen din er reparert</h3><p>Noe av fremgangen din forsvant på grunn av en feil i spillet. Det er nå lagt tilbake:</p><ul>${missN?`<li>${missN} svar (${missOk} riktige) i temastatistikken</li>`:''}${xp?`<li>${xp} XP</li>`:''}${coins?`<li>${coins} mynter</li>`:''}${back.length?`<li>${esc(back.join(', '))}</li>`:''}</ul><button class="btn em" type="button">Takk!</button></div>`;
+  box.querySelector('button').onclick=()=>box.remove();document.body.appendChild(box);try{F.render()}catch(e){}
+ }catch(e){}finally{busy=false}}
+ setTimeout(check,7000);setInterval(check,30000);
+})();
+
+/* ===== Sikkerhetskopi av fremgang + gjenoppretting fra admin ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,X=window.PM._;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const pad=n=>String(n).padStart(2,'0');
+ const slot=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours());
+ const tpSum=tp=>{let n=0,ok=0;Object.values(tp||{}).forEach(o=>{n+=+(o&&o.n)||0;ok+=+(o&&o.ok)||0});return{n,ok}};
+ function summary(s){s=s||{};const t=tpSum(s.tp);let dn=0,dok=0,dxp=0;Object.values(P.DAYS||{}).forEach(d=>{dn+=+d.n||0;dok+=+d.ok||0;dxp+=+d.xp||0});
+  return{xp:+s.xp||0,coins:+s.coins||0,mons:Array.isArray(s.mons)?s.mons.length:0,monIds:(Array.isArray(s.mons)?s.mons:[]).map(m=>m&&m.k+':'+m.lv).slice(0,300),w:Array.isArray(s.wardrobe)?s.wardrobe.slice(0,200):[],items:s.items||{},cars:s.cars||[],badges:Object.keys(s.badges||{}).length,tpN:t.n,tpOk:t.ok,dayN:dn,dayOk:dok,dayXp:dxp,outfit:s.outfit||{}}}
+ /* 1) sikkerhetskopi: én per time, med hele fremgangen */
+ let lastBk=0;
+ async function backup(force){const db=P.db,uid=P.uid,s=P.S;if(!db||!uid||!P.ready||!s||!Array.isArray(s.mons))return;if(!force&&Date.now()-lastBk<10*60000)return;lastBk=Date.now();
+  try{const copy=JSON.parse(JSON.stringify(s));delete copy.ark;await db.doc('bk/'+uid+'/h/'+slot(new Date())).set({at:Date.now(),name:String(s.name||'').slice(0,16),sum:summary(s),s:JSON.stringify(copy).slice(0,800000)})}catch(e){}}
+ let w0=0;const wt=setInterval(()=>{w0++;if(P.ready){clearInterval(wt);setTimeout(()=>backup(true),20000)}else if(w0>120)clearInterval(wt)},1000);
+ setInterval(()=>{if(document.visibilityState==='visible')backup(false)},60000);
+ /* 2) gjenoppretting: admin legger et dokument i config (bare eieren kan skrive der) */
+ async function checkRestore(){const db=P.db,uid=P.uid,s=P.S;if(!db||!uid||!P.ready||!s)return;let d=null;for(const p of ['restore/'+uid,'config/restore-'+uid]){try{const r=await db.doc(p).get();const v=r.exists?r.data():null;if(v&&v.id&&X.admUid(v.by)&&!((s.restoreDone||{})[v.id])){d=v;break}}catch(e){}}
+  if(!d||!d.id)return;s.restoreDone=s.restoreDone||{};if(s.restoreDone[d.id])return;
+  const before=summary(s);const done=[];
+  try{
+   if(d.kind==='state'&&d.s){const v=typeof d.s==='string'?JSON.parse(d.s):d.s;const keep={restoreDone:s.restoreDone,_w:s._w,ark:s.ark};Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,v,keep);done.push('hele fremgangen fra '+(d.from||'sikkerhetskopi'))}
+   if(d.kind==='fromDays'){/* bygg opp igjen ut fra dagsloggen, som ikke ble rørt */
+    const byT={};let dn=0,dok=0,dxp=0;Object.values(P.DAYS||{}).forEach(day=>{dn+=+day.n||0;dok+=+day.ok||0;dxp+=+day.xp||0;Object.entries(day.byTopic||{}).forEach(([k,o])=>{const t=byT[k]=byT[k]||{n:0,ok:0};t.n+=+o.n||0;t.ok+=+o.ok||0})});
+    const t0=tpSum(s.tp),lost=Math.max(0,dn-t0.n),lostOk=Math.max(0,dok-t0.ok);s.tp=s.tp||{};
+    Object.entries(byT).forEach(([k,o])=>{const c=s.tp[k]||{n:0,ok:0};if(o.n>c.n)s.tp[k]={n:o.n,ok:Math.max(c.ok,o.ok)}});
+    if(lost){const per=dxp&&dn?dxp/dn:(lostOk*10)/Math.max(1,lost);const add=Math.round(per*lost);s.xp=(+s.xp||0)+add;done.push(add+' XP');done.push(lost+' svar i statistikken')}
+    let coins=d.coins!=null?+d.coins:lostOk*5;
+    const wl=Array.isArray(d.wardrobe)?d.wardrobe:[];s.wardrobe=Array.isArray(s.wardrobe)?s.wardrobe:[];
+    wl.forEach(id=>{const c=(X.CL||[]).find(x=>x.id===id);if(c&&!s.wardrobe.includes(id)){s.wardrobe.push(id);done.push(c.n);if(d.coins==null)coins-=+c.p||0}});
+    coins=Math.max(0,Math.round(coins));if(coins){s.coins=(+s.coins||0)+coins;done.push(coins+' mynter')}}
+   if(d.kind==='add'){if(+d.xp){s.xp=(+s.xp||0)+(+d.xp);done.push(d.xp+' XP')}if(+d.coins){s.coins=(+s.coins||0)+(+d.coins);done.push(d.coins+' mynter')}
+    (Array.isArray(d.wardrobe)?d.wardrobe:[]).forEach(id=>{s.wardrobe=Array.isArray(s.wardrobe)?s.wardrobe:[];if(!s.wardrobe.includes(id)){s.wardrobe.push(id);done.push(id)}});
+    Object.entries(d.items||{}).forEach(([k,n])=>{s.items=s.items||{};s.items[k]=(+s.items[k]||0)+(+n||0);done.push(n+' × '+k)});
+    (Array.isArray(d.mons)?d.mons:[]).forEach(m=>{if(m&&m.k){s.mons=Array.isArray(s.mons)?s.mons:[];s.mons.push({id:Math.random().toString(36).slice(2,10),k:m.k,lv:Math.max(1,Math.min(50,+m.lv||5)),xp:0,ev:Math.max(0,Math.min(2,+m.ev||0)),from:'gjenopprettet',s:0});done.push('monster '+m.k)}})}
+  }catch(e){console.error(e)}
+  s.restoreDone[d.id]=Date.now();F.saveS();const after=summary(s);
+  try{await db.doc('bk/'+uid+'/log/'+d.id).set({at:Date.now(),kind:d.kind,before,after,done})}catch(e){}
+  try{F.render()}catch(e){}backup(true);
+  if(done.length){const w=document.createElement('div');w.className='dlg on';w.style.zIndex=75;w.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><div style="font-size:40px">🛟</div><h3>Fremgangen din er reparert</h3><p>Noe av det du hadde forsvant på grunn av en feil i spillet. Admin har lagt det tilbake:</p><p><b>${done.map(esc).join(' · ')}</b></p><button class="btn em" type="button">Takk!</button></div>`;w.querySelector('button').onclick=()=>w.remove();document.body.appendChild(w)}}
+ setInterval(()=>{try{checkRestore()}catch(e){}},30000);setTimeout(()=>{try{checkRestore()}catch(e){}},12000);
+})();
+
+/* ===== Admin: reparer fremgang (tap-sjekk + gjenoppretting) ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const ST={rows:[],at:0,busy:false,sel:'',inv:null,bk:[],log:[],msg:''};
+ async function scan(){if(ST.busy||!P.db)return;ST.busy=true;draw();try{const r=await P.db.collection('stats').get();const rows=[];
+   r.docs.forEach(d=>{const s=d.data()||{};let tn=0,tok=0;Object.values(s.tp||{}).forEach(o=>{tn+=+o.n||0;tok+=+o.ok||0});let dn=0,dok=0;(s.days||[]).forEach(x=>{dn+=+x.n||0;dok+=+x.ok||0});
+    rows.push({id:d.id,name:s.name,tn,tok,dn,dok,lost:Math.max(0,dn-tn),xp:+s.xp||0})});
+   ST.rows=rows.sort((a,b)=>b.lost-a.lost);ST.at=Date.now()}catch(e){}ST.busy=false;draw()}
+ async function loadOne(id){ST.sel=id;ST.inv=null;ST.bk=[];ST.log=[];draw();try{const d=await P.db.doc('inv/'+id).get();ST.inv=d.exists?d.data():null}catch(e){}
+  try{const r=await P.db.collection('bk/'+id+'/h').get();ST.bk=r.docs.map(d=>({id:d.id,...(d.data()||{}).sum,at:(d.data()||{}).at})).sort((a,b)=>b.at-a.at).slice(0,48)}catch(e){}
+  try{const r=await P.db.collection('bk/'+id+'/log').get();ST.log=r.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){}draw()}
+ function html(){const CL=X.CL||[];const r=ST.rows.find(x=>x.id===ST.sel);const inv=ST.inv;
+  const worn=inv&&inv.o?Object.values(inv.o).filter(id=>{const c=CL.find(x=>x.id===id);return c&&c.p>0&&!c.adm&&!(inv.w||[]).includes(id)}):[];
+  return`<h3>🛟 Reparer fremgang</h3><p class="muted" style="margin-top:0">Sjekker om noen har mistet fremgang. Dagsloggen lagres for seg, så hvis den viser flere svar enn statistikken, har noe blitt satt tilbake. Spillet tar også en sikkerhetskopi av alle hver time.</p>
+  <div class="row"><button class="btn ghost" data-act="fxScan"${ST.busy?' disabled':''}>${ST.busy?'Sjekker …':'Sjekk alle'}</button></div>
+  ${ST.rows.length?`<table class="fxt"><thead><tr><th>Spiller</th><th class="n">Svar i dagslogg</th><th class="n">Svar i statistikk</th><th>Status</th><th></th></tr></thead><tbody>${ST.rows.map(x=>`<tr${x.id===ST.sel?' class="on"':''}><td>${esc(nm(x.id,x.name))}</td><td class="n">${x.dn}</td><td class="n">${x.tn}</td><td>${x.lost>20?`<b class="noc">Mistet ca. ${x.lost} svar</b>`:'<span class="okc">OK</span>'}</td><td><button class="btn ghost" data-act="fxSel" data-id="${esc(x.id)}">Se</button></td></tr>`).join('')}</tbody></table>`:''}
+  ${r?`<div class="fxone"><h4>${esc(nm(r.id,r.name))}</h4>
+   ${r.lost>20?`<p>Mistet ca. <b>${r.lost}</b> svar (${Math.max(0,r.dok-r.tok)} riktige). «Reparer» legger tilbake statistikken, XP for de svarene, og mynter for de riktige svarene.</p>`:'<p class="muted">Ingen tap i statistikken.</p>'}
+   ${worn.length?`<p>Har på seg, men eier ikke: <b>${worn.map(id=>esc((CL.find(c=>c.id===id)||{}).n||id)).join(', ')}</b>. Legges tilbake i garderoben.</p>`:''}
+   <div class="row"><button class="btn em" data-act="fxFix" data-id="${esc(r.id)}">Reparer ${esc(nm(r.id,r.name))}</button></div>
+   ${ST.log.length?`<h4 style="margin-top:12px">Reparasjoner</h4><ul class="fxl">${ST.log.map(l=>`<li>${new Date(l.at||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}: ${esc((l.done||[]).join(' · ')||'ingen endring')}</li>`).join('')}</ul>`:''}
+   ${ST.bk.length?`<h4 style="margin-top:12px">Sikkerhetskopier (én per time)</h4><table class="fxt"><thead><tr><th>Tid</th><th class="n">XP</th><th class="n">Mynter</th><th class="n">Monstre</th><th class="n">Klær</th><th class="n">Svar</th></tr></thead><tbody>${ST.bk.map(b=>`<tr><td>${new Date(b.at||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td class="n">${b.xp}</td><td class="n">${b.coins}</td><td class="n">${b.mons}</td><td class="n">${(b.w||[]).length}</td><td class="n">${b.tpN}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Ingen sikkerhetskopier ennå. De starter nå og tas hver time mens spilleren er pålogget.</p>'}
+   ${ST.msg?`<p class="okc">${esc(ST.msg)}</p>`:''}</div>`:''}`}
+ function draw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let box=v.querySelector('#fxBox');
+  if(!box){v.insertAdjacentHTML('beforeend','<div class="box gbw fxbox" id="fxBox" style="margin-top:16px"></div>');box=v.querySelector('#fxBox')}const h=html();if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
+ P.ACT.fxScan=()=>scan();P.ACT.fxSel=b=>{ST.msg='';loadOne(b.dataset.id)};
+ P.ACT.fxFix=async b=>{const id=b.dataset.id,CL=X.CL||[],inv=ST.inv;const worn=inv&&inv.o?Object.values(inv.o).filter(x=>{const c=CL.find(y=>y.id===x);return c&&c.p>0&&!c.adm&&!(inv.w||[]).includes(x)}):[];
+  const d={id:'fix-'+Date.now().toString(36),kind:'fromDays',wardrobe:worn,by:P.uid,at:Date.now()};
+  try{await P.db.doc('restore/'+id).set(d);ST.msg='Reparasjonen er sendt. Den skjer automatisk neste gang '+nm(id)+' er pålogget (innen 30 sekunder hvis hen er på nå).';F.toast('Reparasjon sendt til '+nm(id))}catch(e){ST.msg='';F.toast('Kunne ikke sende reparasjonen.')}draw()};
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{draw();if(!ST.at&&!ST.busy)scan()}catch(e){}return r}}
+ setInterval(()=>{if(P.cur==='admin'&&isAdm()&&ST.sel&&Date.now()%60000<3000)loadOne(ST.sel)},3000);
+})();
+
+/* ===== Resultat etter spørsmål fra admin (sendte spørsmål og faste påminnelser) ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,SOC=window.PM._.SOC,A=P.ACT;
+ const tally=()=>{const s=P.S||{};if(!s.qb||typeof s.qb!=='object')s.qb={n:0,ok:0,skip:0};return s.qb};
+ function show(){const t=tally();const n=t.n+t.skip;if(!n)return;const ok=t.ok,pct=ok/n;P.S.qb={n:0,ok:0,skip:0};F.saveS();
+  const lvl=pct>=.8?'hi':pct>=.5?'mid':'lo';
+  const head=(lvl==='lo'?'':'Gratulerer! ')+`Du klarte ${ok} riktige av ${n} spørsmål`;
+  const msg=lvl==='hi'?'Så bra! Eksamen ser lys ut. Du skal få A! 🅰️':lvl==='mid'?'Bra jobba! Litt mer øving, så sitter det helt. 💪':'Dette må du øve mer på! Tilbake til skolebenken. 📚';
+  const icon=lvl==='hi'?'🏆':lvl==='mid'?'👍':'📚';
+  const d=document.createElement('div');d.className='dlg on qbres';d.style.zIndex=74;
+  d.innerHTML=`<div class="box ${lvl}"><div class="qb-i" aria-hidden="true">${icon}</div><h3>${head}</h3><div class="qb-bar"><i style="width:${Math.round(pct*100)}%"></i></div><p class="qb-p">${Math.round(pct*100)} % riktig${t.skip?` · ${t.skip} hoppet over`:''}</p><p class="qb-m">${msg}</p><button class="btn em" type="button">OK</button></div>`;
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);
+  if(lvl==='hi')try{F.burst()}catch(e){}}
+ const pick=A.quizPick;if(pick)A.quizPick=b=>{const Z=SOC.quiz;const before=Z&&Z.pick;const r=pick(b);try{if(Z&&before==null&&Z.pick!=null){const q=F.byId(Z.qid);const t=tally();t.n++;if(q&&Z.pick===q.a)t.ok++;F.saveS()}}catch(e){}return r};
+ const close=A.quizClose;if(close)A.quizClose=b=>{const last=(SOC.quizLeft||1)<=1;const r=close(b);if(last)setTimeout(()=>{if(!SOC.quiz)show()},900);return r};
+ const skip=A.quizSkipAll;if(skip)A.quizSkipAll=async b=>{const left=Math.max(1,SOC.quizLeft||1);const t=tally();t.skip+=left;const r=await skip(b);setTimeout(show,600);return r};
+})();
+
+/* ===== Statue av dagens nr. 1 ved Sindre Lorentzen i Startbyen ===== */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,G=window.PM._;const NS='http://www.w3.org/2000/svg';
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const pad=n=>String(n).padStart(2,'0');const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+ const SX=6,SY=4;let TOP=null,at=0,busy=false,key='';
+ async function load(){if(busy||!P.db)return;busy=true;try{const [st,pr]=await Promise.all([P.db.collection('stats').get(),P.db.collection('profiles').get()]);const pl={};pr.docs.forEach(d=>pl[d.id]=d.data()||{});
+   const allowed=window.PMTOP&&window.PMTOP.rows?new Set(window.PMTOP.rows().map(r=>r.me?P.uid:r.id)):null;const td=today();let best=null;
+   st.docs.forEach(d=>{const s=d.data()||{};if(allowed&&allowed.size&&!allowed.has(d.id))return;const day=(s.days||[]).find(x=>x&&x.d===td);if(!day||!(+day.ok>0))return;const r={id:d.id,name:String((pl[d.id]||{}).name||s.name||'Trener').slice(0,16),ok:+day.ok,n:+day.n,o:(pl[d.id]||{}).o};if(!best||r.ok>best.ok||(r.ok===best.ok&&r.n<best.n))best=r});
+   TOP=best;at=Date.now()}catch(e){}busy=false;paint()}
+ function paint(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const here=((P.S||{}).reg||'start')==='start';let g=svg.querySelector('#statue1');
+  if(!here||!TOP){if(g)g.remove();return}
+  const nk=window.PMNICK&&window.PMNICK.of(TOP.id);const name=nk||TOP.name;const k=TOP.id+'|'+name+'|'+TOP.ok+'|'+JSON.stringify(TOP.o||{});if(g&&g.dataset.k===k&&g.parentNode===svg&&svg.lastChild===g)return;
+  if(g)g.remove();g=document.createElementNS(NS,'g');g.id='statue1';g.setAttribute('class','statue1');g.dataset.k=k;
+  let fig='';try{fig=G.trainer(1.75,TOP.o||{})}catch(e){}
+  /* gjør hele figuren svart-hvit direkte i tegningen (virker i alle nettlesere) */
+  try{const T2=window.PMTRAINER2;const tmp=document.createElement('div');tmp.innerHTML=fig;const sv=tmp.querySelector('svg');const o=T2&&sv&&T2.decode(sv);
+   if(o){const d=T2.draw(o);let s=d.s.replace(/<g class="(kaura|ksp|kl)"[\s\S]*?<\/g>/g,'');
+    const gray=c=>{const m=/^#([0-9a-f]{6})$/i.exec(c);if(!m)return c;const v=parseInt(m[1],16),r=v>>16,g=v>>8&255,b=v&255;const y=Math.round(.299*r+.587*g+.114*b);const h=y.toString(16).padStart(2,'0');return'#'+h+h+h};
+    s=s.replace(/fill="(#[0-9a-fA-F]{6})"/g,(m,c)=>'fill="'+gray(c)+'"').replace(/stroke="(#[0-9a-fA-F]{6})"/g,(m,c)=>'stroke="'+gray(c)+'"');
+    const W=d.w,H=d.h,sc=Math.min(22/W,40/H);fig=`<svg class="tr2" width="${(W*sc).toFixed(1)}" height="${(H*sc).toFixed(1)}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" y="${(40-H*sc).toFixed(1)}">${s}</svg>`}}catch(e){}
+  const X=SX*32,Y=SY*32,w=Math.max(30,Math.round(name.length*3.1+9));
+  g.innerHTML=`<title>Dagens nr. 1: ${esc(name)} med ${TOP.ok} riktige i dag</title>
+   <ellipse cx="${X+16}" cy="${Y+31}" rx="15" ry="3" fill="rgba(0,0,0,.25)"/>
+   <rect x="${X+3}" y="${Y+21}" width="26" height="10" rx="1.5" fill="#b4b4b4" stroke="#1d1b33" stroke-width="1.2"/><rect x="${X+1}" y="${Y+19}" width="30" height="4" rx="1" fill="#d4d4d4" stroke="#1d1b33" stroke-width="1.2"/>
+   <text x="${X+16}" y="${Y+29}" font-size="5.2" font-weight="900" text-anchor="middle" fill="#2a2a2a">NR 1</text>
+   <g class="stfig" transform="translate(${X+3},${Y-21})">${fig}</g>
+   <g class="stcrown"><path d="M${X+9} ${Y-12}l2 -5 3 3 3 -3 2 5z" fill="#e6e6e6" stroke="#1d1b33" stroke-width=".8"/></g>
+   <rect x="${X+16-w/2}" y="${Y+33}" width="${w}" height="7" rx="3.5" fill="#f2f2f2" stroke="#1d1b33" stroke-width=".8"/><text x="${X+16}" y="${Y+38.3}" font-size="3.9" font-weight="800" text-anchor="middle" fill="#1d1b33">${esc(name)}</text>
+   <text x="${X+16}" y="${Y-18}" font-size="5.6" font-weight="900" text-anchor="middle" fill="#1d1b33" stroke="#fffdf4" stroke-width="2" paint-order="stroke">NR1 I DAG</text>`;
+  svg.appendChild(g)}
+ window.__STATUE=()=>TOP;
+ {const o=P.R.kart;if(o)P.R.kart=(...a)=>{const r=o(...a);try{paint()}catch(e){}return r}}
+ setInterval(()=>{if(P.cur!=='kart')return;if(Date.now()-at>60000)load();else paint()},1500);setTimeout(load,4000);
+})();
+
+
+/* ===== Trykk på statuen eller Månedens ansatt: les om den ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const G=()=>(window.PM&&window.PM._)||{};
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const nmOf=(id,n)=>{const k=window.PMNICK&&window.PMNICK.of(id);return k||n||'Trener'};
+ function dlg(html){document.getElementById('infoDlg')?.remove();const d=document.createElement('div');d.id='infoDlg';d.className='dlg on infodlg';d.style.zIndex=73;d.innerHTML=`<div class="box">${html}<div class="row" style="justify-content:center;margin-top:12px"><button class="btn em" type="button">Lukk</button></div></div>`;
+  d.addEventListener('click',e=>{if(e.target===d||e.target.closest('button'))d.remove()});document.body.appendChild(d)}
+ function statue(){const T=window.__STATUE&&window.__STATUE();if(!T)return;const me=T.id===P.uid;const nm=nmOf(T.id,T.name);const g=document.querySelector('#statue1 .stfig svg');const fig=g?g.outerHTML.replace(/ y="[^"]*"/,'').replace(/width="[^"]*" height="[^"]*"/,'width="66" height="110"'):'';const pct=T.n?Math.round(100*T.ok/T.n):0;
+  dlg(`<div class="info-fig stone">${fig}</div><p class="info-tag">🗿 Statue · NR 1 I DAG</p><h3>${esc(nm)}${me?' (det er deg! 🎉)':''}</h3><p><b>${T.ok} riktige</b> av ${T.n} svar i dag (${pct} %).</p><p class="muted">Statuen ved Sindre Lorentzen hedrer den som har svart riktig på flest spørsmål i dag. Er det likt, vinner den som har brukt færrest forsøk. Den sjekkes hvert minutt og starter på nytt ved midnatt.</p><p><b>${me?'Hold plassen ut dagen!':'Vil du stå her? Svar riktig på flest spørsmål i dag!'}</b></p>`)}
+ function motm(){const T=window.PMTOP;const r=T&&T.top&&T.top();if(!r){dlg('<p class="info-tag">🏆 Månedens ansatt</p><h3>Ingen ennå</h3><p>Månedens ansatt er alltid nr. 1 på topplisten. Svar riktig for å komme øverst!</p>');return}
+  let fig='';try{fig=G().trainer?G().trainer(4,r.o):''}catch(e){}const nm=nmOf(r.me?P.uid:r.id,r.name);
+  dlg(`<div class="info-fig gold">${fig}</div><p class="info-tag">🏆 Månedens ansatt · Kontoret</p><h3>${esc(nm)}${r.me?' (det er deg! 🎉)':''}</h3><p><b>Nr. 1 på topplisten</b> med ${r.pts} poeng.</p><p>${r.aok} riktige av ${r.an} svar${r.acc!=null?` (${r.acc} % riktig)`:''} · ${r.xp} XP</p><p class="muted">Rammen på veggen i Kontoret viser alltid den som er nr. 1 på topplisten. Poengene teller både hvor mange riktige du har og hvor stor andel som er riktig. Går noen forbi, bytter bildet med en gang.</p>`)}
+ document.addEventListener('click',e=>{const t=e.target;if(!t||!t.closest)return;
+  if(t.closest('#v-kart svg.mp #statue1')){e.stopPropagation();e.preventDefault();statue();return}
+  if(t.closest('#v-kart svg.mp .motm')){e.stopPropagation();e.preventDefault();motm()}},true);
 })();
