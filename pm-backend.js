@@ -4,7 +4,9 @@
 (function(){
   'use strict';
   var CFG = window.PM_CONFIG || {};
-  var ready = null, sb = null, myId = null, owner = false;
+  var ready = null, sb = null, myId = null, owner = false, hasState = false;
+  /* Tomme spillere (ikke valgt startmonster) skal ikke dukke opp hos andre */
+  function quiet(path){ if (hasState || !myId) return false; if (path === 'data/users/' + myId + '/state') { hasState = true; return false; } return path === 'profiles/' + myId || path === 'stats/' + myId || path === 'inv/' + myId; }
 
   function err(code, msg){ var e = new Error(msg || code); e.code = code; return e; }
   function norm(p){ return String(p).replace(/^\/+|\/+$/g, ''); }
@@ -29,6 +31,7 @@
         try { await sb.rpc('claim_owner', { p_code: code }); } catch (e) {}
         history.replaceState(null, '', location.pathname);
       }
+      try { var hs = await sb.from('docs').select('path').eq('path', 'data/users/' + myId + '/state').maybeSingle(); hasState = !!(hs.data); } catch (e) { hasState = true; }
       try { var o = await sb.from('owners').select('uid').eq('uid', myId).maybeSingle(); owner = !!(o.data); } catch (e) {}
       return sb;
     })();
@@ -78,6 +81,7 @@
   DocRef.prototype.set = async function(data, opt){
     await init();
     if (window.PM_LOCK && /^data\/users\//.test(this.path)) return;
+    if (quiet(this.path)) return;
     if (opt && opt.merge) {
       var cur = await this.get();
       data = Object.assign({}, cur.exists ? cur.data() : {}, data);
@@ -88,6 +92,7 @@
   DocRef.prototype.update = async function(patch){
     await init();
     if (window.PM_LOCK && /^data\/users\//.test(this.path)) return;
+    if (quiet(this.path)) return;
     var r = await sb.rpc('doc_merge', { p_path: this.path, p_parent: this._p.parent, p_id: this._p.id, p_patch: clone(patch) || {} });
     if (r.error) throw err('not-found', r.error.message);
   };
