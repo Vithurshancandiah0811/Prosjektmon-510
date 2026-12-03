@@ -35,12 +35,12 @@
  const top=document.createElement('div');top.id='appTop';top.className='apptop';
  const bar=document.createElement('div');bar.id='appBar';bar.className='appbar';bar.setAttribute('role','navigation');bar.setAttribute('aria-label','Hovedmeny');
  const sheet=document.createElement('div');sheet.id='appSheet';sheet.className='appsheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label','Alle faner');sheet.hidden=true;
- document.body.prepend(top);document.body.append(bar,sheet);
+ top.addEventListener('click',e=>{if(e.target.closest('.at-ex')){e.preventDefault();e.stopPropagation();const f=document.getElementById('exFab');if(f)f.click()}},true);document.body.prepend(top);document.body.append(bar,sheet);
 
  function drawTop(){const spr=$('#tcSpr'),lv=$('#lvl'),coins=$('#coins'),cd=$('#cd');
   const lvTxt=lv?(lv.querySelector('span')||{}).textContent||'':'';const m=lvTxt.match(/Nivå\s*(\d+)/);const meter=lv&&lv.querySelector('.meter i');
   top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?spr.innerHTML:''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
-  <span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
+  <button class="at-ex" type="button" aria-label="Eksamenssenter" title="Eksamenssenter">📝${(()=>{const n=((document.getElementById('exFabN')||{}).textContent||'').trim();return n?`<i>${esc(n)}</i>`:''})()}</button><span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
  function drawBar(){const all=tabs();if(!all.length)return;let main=PREF.filter(k=>all.some(t=>t.k===k));all.forEach(t=>{if(main.length<4&&!main.includes(t.k))main.push(t.k)});
   const cur=(all.find(t=>t.on)||{}).k;const inMain=main.includes(cur);
   bar.innerHTML=main.map(k=>{const t=all.find(x=>x.k===k);return`<button data-k="${k}"${k===cur?' aria-current="page"':''}>${svg(ICON[k]||ICON.kart)}<span>${esc(t.n.replace(/\s*\(\d+\)$/,''))}</span></button>`}).join('')+
