@@ -145,7 +145,9 @@
     if (r.error) throw r.error;
     dirty(this._p.parent);
   };
-  DocRef.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr); };
+  /* kamprom i Online-arena oppdateres oftere, så svar og runder kommer raskt fram */
+  function fastMs(path){ return /^rooms\//.test(path) ? (CFG.roomMs || 600) : 0; }
+  DocRef.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr, fastMs(self.path)); };
 
   /* ---------- collections and queries ---------- */
   function Query(path, ord, lim){ this.path = norm(path); this._ord = ord || null; this._lim = lim || null; this.id = split(path).id; }
@@ -179,7 +181,7 @@
   };
   Query.prototype.get = async function(){ return (await this._fetch()).snap; };
   Query.prototype.add = async function(data){ var d = this.doc(); await d.set(data); return d; };
-  Query.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr, self.path === 'profiles' ? 2500 : 0); };
+  Query.prototype.onSnapshot = function(next, onErr){ var self = this; return watch(function(){ return self._fetch(); }, next, onErr, self.path === 'profiles' ? 2500 : fastMs(self.path)); };
 
   var DB = {
     doc: function(p){ return new DocRef(p); },

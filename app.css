@@ -490,3 +490,10 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .stakepick .sp-c.on{border-color:#d8361b;background:#fff4ef;box-shadow:0 0 0 2px #d8361b inset}
 .stakepick .sp-c:focus-visible{outline:3px solid #e8775a;outline-offset:2px}
 .stakepick .sp-c .spr{overflow:hidden}.stakepick .sp-c .spr svg{max-height:46px;max-width:80px;width:auto;height:auto}
+
+/* Online-arena: alles innsats synlig på spillerkortet */
+.pcard .stkchip{display:inline-flex;align-items:center;gap:6px;margin:4px auto 0;padding:4px 10px 4px 6px;border:2px solid #d8361b;border-radius:10px;background:#fff4ef;color:#1d1b33;max-width:100%}
+.pcard .stkchip .spr{width:30px;height:30px;display:grid;place-items:center;overflow:hidden}.pcard .stkchip .spr svg{max-width:30px;max-height:30px;width:auto;height:auto}
+.pcard .stkchip>span:last-child{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;min-width:0}
+.pcard .stkchip small{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#8a3a26;font-weight:800}.pcard .stkchip b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+.pcard .stkchip.none{border-color:#9aa3bd;background:#f2f3f8}.pcard .stkchip.none small{color:#5a5f7a}
