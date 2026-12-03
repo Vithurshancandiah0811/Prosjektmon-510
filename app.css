@@ -461,3 +461,9 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .gunbox .gunx{position:absolute;top:6px;right:6px;z-index:2;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:8px;min-width:36px;min-height:36px;font-size:16px;font-weight:800;cursor:pointer;line-height:1}
 .gunbox .gunx:hover{background:var(--pink)}
 .gunbox .pqh{padding-right:40px}
+
+/* første gang: logg inn / overfør */
+.stfirst{margin:6px 0 12px;padding:12px;border:2px dashed #9aa3bd;border-radius:10px}
+.stfirst .stfq{margin:0 0 8px}.stfirst .stfq.muted{margin:8px 0 0;font-size:14px}
+.stfirst .stfb{display:flex;gap:8px;flex-wrap:wrap}.stfirst .stfb .btn{flex:1;min-width:180px}
+.stfirst .stfb+.stfq{margin-top:14px}
