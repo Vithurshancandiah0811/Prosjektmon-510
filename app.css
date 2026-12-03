@@ -61,6 +61,7 @@ button,.btn,.opt,.move,.gym,a{touch-action:manipulation;-webkit-tap-highlight-co
 .spark small{font-size:11px;color:#5d5a72;font-variant-numeric:tabular-nums}
 .uplog{display:grid;gap:4px;margin:0 0 12px;padding:10px 12px;background:#eafbe9;border:2px solid #1f9d45;border-radius:8px;font-size:14px}
 .upbell{position:fixed;right:14px;bottom:86px;z-index:60;box-shadow:0 4px 0 #1d1b33}
+@media(min-width:761px){.upbell{bottom:130px}}
 .aurw{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border:2px solid #cbc3a3;border-radius:10px;background:#fff6cf}
 .aurw>span{flex:1 1 200px}
 .aurw input{width:110px;font-weight:700}
