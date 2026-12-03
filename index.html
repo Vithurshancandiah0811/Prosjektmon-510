@@ -18,6 +18,18 @@
 <script src="pm-backend.js"></script>
 <script src="pm-login.js" defer></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>/* Ny versjon publisert? Oppdater appen av seg selv, uten å avbryte noen midt i noe. */
+(function(){if(!/^https?:$/.test(location.protocol))return;
+ var F=['index.html','game3.js','app.js','game3.css','app.css','pm-backend.js','pm-login.js','config.js'],base=null,newer=false,act=Date.now();
+ ['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true})});
+ async function sig(){var a=await Promise.all(F.map(function(f){return fetch(f+'?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''}).catch(function(){return null})}));return a.indexOf(null)>=0?null:a.join('|')}
+ function busy(){var a=document.activeElement;return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.getElementById('popDlg')}
+ function go(){setTimeout(function(){location.reload()},1200)}
+ function banner(){if(document.getElementById('pmUpd'))return;var b=document.createElement('button');b.id='pmUpd';b.type='button';b.textContent='✨ Ny versjon av appen. Trykk for å oppdatere';b.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3000;padding:10px 16px;border:2px solid #1d1b33;border-radius:999px;background:#ffe14a;color:#1d1b33;font:800 14px Inter,system-ui,sans-serif;box-shadow:0 4px 0 #1d1b33;cursor:pointer';b.onclick=function(){location.reload()};document.body.appendChild(b)}
+ async function check(){if(document.visibilityState!=='visible')return;var s=await sig();if(!s)return;if(base===null){base=s;return}if(s!==base){newer=true;banner();if(!busy()&&Date.now()-act>60000)go()}}
+ document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(newer)go();else check()}});
+ setTimeout(check,5000);setInterval(function(){if(newer){if(!busy()&&Date.now()-act>60000)go()}else check()},60000);
+})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -456,7 +468,7 @@ const st=t=>{$('#status').textContent=t};
 const timers={},chains={};
 const PENDQ={};const writeNow=key=>{const get=PENDQ[key];if(!get||!col)return;delete PENDQ[key];clearTimeout(timers[key]);chains[key]=(chains[key]||Promise.resolve()).then(()=>col.doc(key).set(JSON.parse(JSON.stringify(get())))).then(()=>st('Lagret '+hhmm()),e=>st('Kunne ikke lagre ('+esc(e&&e.code||'feil')+')'))};
 const flushAll=()=>{if(col&&ready)Object.keys(PENDQ).forEach(writeNow)};
-const queue=(key,get)=>{if(!col||!ready)return;PENDQ[key]=get;clearTimeout(timers[key]);timers[key]=setTimeout(()=>writeNow(key),800)};
+const queue=(key,get)=>{if(!col||!ready||window.PM_LOCK)return;PENDQ[key]=get;clearTimeout(timers[key]);timers[key]=setTimeout(()=>writeNow(key),800)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});window.addEventListener('pagehide',flushAll);
 const saveS=()=>queue('state',()=>S);
 const saveDay=()=>{if(DAY.date!==today()){DAY=DAYS[today()]||blankDay(today());DAYS[DAY.date]=DAY}queue('day-'+DAY.date,()=>DAY)};
