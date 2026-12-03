@@ -22,7 +22,11 @@
 .pmaccrow .go{background:#ffe14a;box-shadow:0 3px 0 #1d1b33}\
 .pmaccmsg{min-height:20px;margin-top:10px;font-size:14px;font-weight:600}\
 .pmaccmsg.err{color:#c8382b}.pmaccmsg.okm{color:#1f7a3a}\
-.pmaccnote{font-size:13px;color:#555;margin-top:8px}';
+.pmaccnote{font-size:13px;color:#555;margin-top:8px}\
+.pmacclink{display:flex;gap:6px;margin:6px 0 4px}\
+.pmacclink input{flex:1;min-width:0;font:13px ui-monospace,monospace;padding:8px}\
+.pmacclink button{padding:8px 12px;border:2px solid #1d1b33;border-radius:8px;background:#ffe14a;font:800 13px Inter,system-ui,sans-serif;cursor:pointer;color:#1d1b33}\
+.pmaccsub{font-weight:800;margin:14px 0 4px}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
   function sb(){ return window.PM_BACKEND && window.PM_BACKEND.client(); }
@@ -36,6 +40,7 @@
     if (/valid email|invalid.*email|email_address_invalid/i.test(m)) return 'Sjekk at e-posten er skrevet riktig.';
     if (/rate limit|too many/i.test(m)) return 'For mange forsøk. Vent litt og prøv igjen.';
     if (/confirm/i.test(m)) return 'Kontoen må bekreftes på e-post før den kan brukes.';
+    if (/sending.*(magic|email)|smtp|otp_disabled|signups not allowed/i.test(m)) return 'Klarte ikke å sende e-post akkurat nå. Bruk lenken over og skriv passordet i stedet.';
     return m ? 'Noe gikk galt: ' + m : 'Noe gikk galt. Prøv igjen.';
   }
 
@@ -72,15 +77,42 @@
 
   function close(){ var d = document.getElementById('pmAccDlg'); if (d) d.remove(); }
 
-  async function open(){
+  function myLink(email){ return location.origin + location.pathname + '?logginn=' + encodeURIComponent(email); }
+  async function copy(text, inp){
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) { try { inp.focus(); inp.select(); return document.execCommand('copy'); } catch (e2) { return false; } }
+  }
+
+  async function open(pre){
     close();
     var u = null; try { u = await me(); } catch (e) {}
     var d = document.createElement('div'); d.className = 'pmaccdlg'; d.id = 'pmAccDlg';
     d.addEventListener('click', function(ev){ if (ev.target === d) close(); });
     if (u && !u.is_anonymous && u.email) {
-      d.innerHTML = '<div class="pmaccbox" role="dialog" aria-modal="true"><h3>Din konto</h3><p>Du er logget inn som <b>' + esc(u.email) + '</b>. Fremgangen din er lagret på kontoen, så du kan logge inn på en annen telefon eller PC og fortsette der.</p><div class="pmaccrow"><button type="button" data-a="out">Logg ut</button><button type="button" class="go" data-a="x">Lukk</button></div><div class="pmaccmsg"></div></div>';
+      d.innerHTML = '<div class="pmaccbox" role="dialog" aria-modal="true"><h3>Din konto</h3><p>Du er logget inn som <b>' + esc(u.email) + '</b>. Fremgangen din er lagret på kontoen.</p>\
+<p class="pmaccsub">Bruk samme spiller på mobilen</p>\
+<p style="margin:0 0 4px">Kopier lenken og åpne den på mobilen. E-posten din er fylt inn, så du skriver bare passordet.</p>\
+<div class="pmacclink"><input type="text" readonly aria-label="Lenke til brukeren din" value="' + esc(myLink(u.email)) + '"><button type="button" data-a="cp">Kopier</button></div>\
+<p style="margin:10px 0 4px">Husker du ikke passordet? Få en innloggingslenke på e-post. Åpne e-posten på mobilen og trykk på lenken.</p>\
+<div class="pmaccrow" style="margin-top:6px"><button type="button" data-a="ml">📧 Send innloggingslenke til e-posten min</button></div>\
+<div class="pmaccmsg" aria-live="polite"></div>\
+<div class="pmaccrow"><button type="button" data-a="out">Logg ut</button><button type="button" class="go" data-a="x">Lukk</button></div></div>';
       document.body.appendChild(d);
       d.querySelector('[data-a=x]').onclick = close;
+      var lm = d.querySelector('.pmaccmsg'), li = d.querySelector('.pmacclink input');
+      li.onclick = function(){ li.select(); };
+      d.querySelector('[data-a=cp]').onclick = async function(){
+        var ok = await copy(li.value, li);
+        lm.className = 'pmaccmsg ' + (ok ? 'okm' : 'err'); lm.textContent = ok ? 'Lenken er kopiert! Send den til deg selv og åpne den på mobilen.' : 'Klarte ikke å kopiere. Merk lenken og kopier den selv.';
+      };
+      d.querySelector('[data-a=ml]').onclick = async function(){
+        var b = this; b.disabled = true; lm.className = 'pmaccmsg'; lm.textContent = 'Sender …';
+        try {
+          var r = await sb().auth.signInWithOtp({ email: u.email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } });
+          if (r.error) throw r.error;
+          lm.className = 'pmaccmsg okm'; lm.textContent = 'Sendt til ' + u.email + '. Åpne e-posten på mobilen og trykk på lenken.';
+        } catch (e) { lm.className = 'pmaccmsg err'; lm.textContent = nice(e); b.disabled = false; }
+      };
       d.querySelector('[data-a=out]').onclick = async function(){
         await sb().auth.signOut(); location.reload();
       };
@@ -106,10 +138,11 @@
       d.querySelector('#pmAccC').style.display = m === 'mv' ? 'block' : 'none';
       msg.textContent = ''; msg.className = 'pmaccmsg';
     }
-    setMode('new');
+    setMode(pre && pre.mode || 'new');
+    if (pre && pre.email) d.querySelector('#pmAccE').value = pre.email;
     d.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ setMode(b.dataset.m); }; });
     d.querySelector('[data-a=x]').onclick = close;
-    setTimeout(function(){ var e = d.querySelector('#pmAccE'); e && e.focus(); }, 30);
+    setTimeout(function(){ var e = (pre && pre.email) ? pw : d.querySelector('#pmAccE'); e && e.focus(); }, 30);
     pw.addEventListener('keydown', function(ev){ if (ev.key === 'Enter') go.click(); });
     go.onclick = async function(){
       msg.className = 'pmaccmsg';
@@ -146,6 +179,15 @@
     };
   }
 
-  function mount(){ if (!document.getElementById('pmAcc')) document.body.appendChild(btn); refresh(); }
+  /* åpnet med lenken fra «Din konto»: vis «Logg inn» med e-posten fylt inn */
+  async function fromLink(){
+    var q = new URLSearchParams(location.search), em = q.get('logginn');
+    if (!em) return;
+    q.delete('logginn'); var rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    try { var u = await me(); if (u && !u.is_anonymous && u.email && u.email.toLowerCase() === em.toLowerCase()) { open(); return; } } catch (e) {}
+    open({ mode: 'in', email: em });
+  }
+  function mount(){ if (!document.getElementById('pmAcc')) document.body.appendChild(btn); refresh(); fromLink(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
 })();
