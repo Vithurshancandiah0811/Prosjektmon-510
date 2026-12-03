@@ -14,11 +14,27 @@
   function rid(){ var a = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789', s = ''; var b = new Uint8Array(20); crypto.getRandomValues(b); for (var i = 0; i < 20; i++) s += a[b[i] % 62]; return s; }
   function clone(v){ return v == null ? v : JSON.parse(JSON.stringify(v)); }
 
+  /* Innloggingslenke fra e-post: token ligger i #-delen av lenken. Ta vare på den før spillet bruker #-delen til faner. */
+  var LINK = null;
+  (function(){
+    try {
+      var h = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+      if (h.get('access_token') && h.get('refresh_token')) LINK = { access_token: h.get('access_token'), refresh_token: h.get('refresh_token') };
+      else if (h.get('error_description') || h.get('error_code')) LINK = { error: h.get('error_description') || h.get('error_code') };
+      if (LINK) { history.replaceState(null, '', location.pathname + location.search); window.APP_H0 = ''; window.PM_LINK = LINK.error ? { error: LINK.error } : { ok: true }; }
+    } catch (e) {}
+  })();
+
   function init(){
     if (ready) return ready;
     ready = (async function(){
       if (!window.supabase || !CFG.url || !CFG.key) throw err('not_granted', 'Mangler oppsett');
-      sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pm-auth' } });
+      sb = window.supabase.createClient(CFG.url, CFG.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pm-auth', detectSessionInUrl: false } });
+      if (LINK && LINK.access_token) {
+        try { var ls = await sb.auth.setSession(LINK); if (ls.error) throw ls.error; window.PM_LINK = { ok: true, email: ls.data && ls.data.user && ls.data.user.email }; }
+        catch (e) { window.PM_LINK = { error: (e && e.message) || 'Lenken virket ikke' }; }
+        LINK = null;
+      }
       var s = (await sb.auth.getSession()).data.session;
       if (!s) {
         var r = await sb.auth.signInAnonymously();
