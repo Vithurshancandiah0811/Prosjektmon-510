@@ -1,3 +1,6 @@
+/* «(admin)» etter navnet til admin, overalt der navn vises */
+window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
+
 /* ===== Norrøne monstre: sjeldne i gresset, tre legendariske. Registreres helt først så de aldri ryddes bort ===== */
 (function(){try{const G=window.PM&&window.PM._;if(!G||!G.SP)return;const N={
  no1:{t:null,t2:'k1',norse:1,n:['Mímirling','Mímisvokter','Mímir-orakel'],ty:'Visdom',tc:'#3a6a9a',mv:'Mímes brønn',c:['#8ec4f0','#3a6a9a','#dcefff'],lr:'Odin ga et øye for å drikke av Mímes brønn. Et prosjekt krever også at du betaler for kunnskap tidlig: det er midlertidig, unikt og utdypes gradvis.'},
@@ -296,7 +299,7 @@
   <p class="muted">Rangert etter hvor mye du kan av stoffet: antall riktige svar, vektet med hvor stor andel du har riktig. Mange riktige teller mest, men gjetting trekker ned.${at?'':' Henter de andre trenerne …'}</p>
   ${rs.length>1?`<div class="lbpod">${pod}</div>`:''}
   <div class="box scroll"><table class="lbt"><thead><tr><th class="rk">#</th><th>Trener</th><th class="n">Riktige</th><th class="n">% riktige</th><th class="n hm">Nivå</th><th class="n hm">Monstre</th><th class="n">Poeng</th></tr></thead><tbody>
-  ${rs.map((r,i)=>`<tr class="${r.me?'me':''}"><td class="rk">${i+1}</td><td><span class="who">${who(r,2)}<span class="nm">${esc(r.name)}${r.me?' (deg)':''}${r.shame?' <span title="Klovnestempel fra admin-øving">🤡</span>':''}</span>${r.on&&!r.me?'<span class="dot" title="Pålogget"></span>':''}</span></td><td class="n"><b>${r.aok}</b><br><small class="muted">av ${r.an}</small></td><td class="n">${r.acc==null?'–':r.acc+' %'}</td><td class="n hm">${F.lvl(r.xp)+1}</td><td class="n hm">${r.mn}</td><td class="n pts" title="${r.aok} riktige × justert treffsikkerhet ${r.adj} %">${r.pts}</td></tr>`).join('')}</tbody></table></div>
+  ${rs.map((r,i)=>`<tr class="${r.me?'me':''}"><td class="rk">${i+1}</td><td><span class="who">${who(r,2)}<span class="nm">${esc(r.name)}${window.PMAT(r.me?P.uid:r.id)}${r.me?' (deg)':''}${r.shame?' <span title="Klovnestempel fra admin-øving">🤡</span>':''}</span>${r.on&&!r.me?'<span class="dot" title="Pålogget"></span>':''}</span></td><td class="n"><b>${r.aok}</b><br><small class="muted">av ${r.an}</small></td><td class="n">${r.acc==null?'–':r.acc+' %'}</td><td class="n hm">${F.lvl(r.xp)+1}</td><td class="n hm">${r.mn}</td><td class="n pts" title="${r.aok} riktige × justert treffsikkerhet ${r.adj} %">${r.pts}</td></tr>`).join('')}</tbody></table></div>
   <div class="box gbw" style="margin-top:16px"><h3>Slik regnes poengene</h3><p style="margin:0">Poeng = <b>riktige svar</b> × <b>justert treffsikkerhet</b>. Den justerte treffsikkerheten starter på 50 % og nærmer seg din ekte prosent jo flere spørsmål du har svart på, så noen få heldige svar ikke gir høy plassering. Nivå, XP og monstre teller ikke.</p>
   <table style="margin-top:10px"><thead><tr><th>Eksempel</th><th class="n">Prosent</th><th class="n">Poeng</th></tr></thead><tbody>${ex.map(([o,n])=>`<tr><td>${o} riktige av ${n}</td><td class="n">${Math.round(100*o/n)} %</td><td class="n"><b>${pts(o,n)}</b></td></tr>`).join('')}</tbody></table>
   <p class="muted" style="margin:8px 0 0">1 av 1 gir nesten ingenting, mens 80 av 100 gir mye. Den som har mange riktige ligger foran, men en som gjetter seg til 50 % kommer ikke forbi en som har 75 % på færre svar uten å ha mange flere riktige.</p></div>`}
@@ -602,7 +605,7 @@
  const P=window.PMB;const G=window.PM&&window.PM._;if(!P||!G||!G.REG)return;const REG=G.REG,F=P.fn;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const NS='http://www.w3.org/2000/svg';
- const tag=(name,cx,top,me)=>{const t=String(name||'Trener').slice(0,16),w=Math.round(t.length*5.4+12);return`<g class="ntag${me?' me':''}" pointer-events="none"><rect x="${cx-w/2}" y="${top-13}" width="${w}" height="12" rx="6"/><path d="M${cx-4} ${top-1.5}L${cx} ${top+3.5}L${cx+4} ${top-1.5}Z"/><text x="${cx}" y="${top-4.2}" text-anchor="middle">${esc(t)}</text></g>`};
+ const tag=(name,cx,top,me)=>{const t=String(name||'Trener').slice(0,30),w=Math.round(t.length*5.4+12);return`<g class="ntag${me?' me':''}" pointer-events="none"><rect x="${cx-w/2}" y="${top-13}" width="${w}" height="12" rx="6"/><path d="M${cx-4} ${top-1.5}L${cx} ${top+3.5}L${cx+4} ${top-1.5}Z"/><text x="${cx}" y="${top-4.2}" text-anchor="middle">${esc(t)}</text></g>`};
  let PL={},at=0,busy=false;
  async function load(){const db=P.db;if(!db||busy)return;busy=true;try{const s=await db.collection('profiles').get();const o={};s.docs.forEach(d=>o[d.id]=d.data()||{});PL=o;at=Date.now()}catch(e){}busy=false;if(P.cur==='kart')paint()}
  const online=o=>Date.now()-(+o.last||0)<60000;
@@ -613,9 +616,9 @@
  function bldIn(rg,tab){const L=TABB[tab];const R_=REG[rg];if(!L||!R_)return null;let x1=99,x2=-1,y2=-1;R_.map.forEach((row,y)=>{for(let x=0;x<row.length;x++)if(row[x]===L){x1=Math.min(x1,x);x2=Math.max(x2,x);y2=Math.max(y2,y)}});if(x2<0)return null;const cx=Math.floor((x1+x2)/2);let dx=cx,dy=y2+1;const t=(R_.map[dy]||'')[dx]||'t';if(!walk(t)){dy=y2;}return{L,n:BN[L],x1,x2,y2,dx,dy:Math.min(9,dy),bx:(x1+x2+1)/2}}
  function paint(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const S=P.S||{};
   /* andre spillere: bytt navneteksten med en lapp og pil */
-  svg.querySelectorAll('#others .oth').forEach(g=>{if(g.querySelector('.ntag'))return;const nm=g.querySelector('text.m-nm');const name=nm?nm.textContent:'';if(nm)nm.style.display='none';g.insertAdjacentHTML('beforeend',tag(name,13,-3,0))});
+  svg.querySelectorAll('#others .oth').forEach(g=>{if(g.querySelector('.ntag'))return;const nm=g.querySelector('text.m-nm');const name=(nm?nm.textContent:'')+(G.atag?G.atag(g.dataset.id):'');if(nm)nm.style.display='none';g.insertAdjacentHTML('beforeend',tag(name,13,-3,0))});
   /* deg selv */
-  const trn=svg.querySelector('#trn');if(trn&&!trn.querySelector('.ntag')){const rid=!!trn.querySelector('.rider');trn.insertAdjacentHTML('beforeend',tag(S.name?S.name+' (deg)':'Deg',rid?22:13,rid?-10:-3,1))}
+  const trn=svg.querySelector('#trn');if(trn&&!trn.querySelector('.ntag')){const rid=!!trn.querySelector('.rider');trn.insertAdjacentHTML('beforeend',tag((S.name||'Deg')+(G.atag?G.atag(P.uid):'')+' (deg)',rid?22:13,rid?-10:-3,1))}
   /* spillere i andre regioner: lapp ved utgangen som leder mot dem */
   svg.querySelectorAll('.exitppl').forEach(e=>e.remove());const cur=S.reg||'start',R_=REG[cur];if(!R_||!R_.ex)return;const os=others().filter(o=>o.reg!==cur);if(!os.length)return;
   const route=to=>routeFrom(cur,to);
@@ -643,7 +646,7 @@
  setInterval(tpPoll,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')tpPoll()});setTimeout(tpPoll,5000);
  /* liste under kartet: hvem er hvor */
  function list(){const v=document.getElementById('v-kart');if(!v)return;let box=v.querySelector('#whoBox');const os=others(),cur=(P.S||{}).reg||'start';
-  const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button><button class="whonick" data-act="nickEdit" data-id="${esc(o.id)}" title="Gi ${esc(o.name)} et kallenavn som bare du ser" aria-label="Kallenavn">✏️</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
+  const html=os.length?`<div class="row" style="justify-content:space-between"><b>Pålogget nå</b>${isAdmT()&&os.length?'<button class="btn em whotpall" data-act="whoTpAll">✨ Teleporter alle til meg</button>':''}</div><div class="whochips">${os.sort((a,b)=>(a.reg===cur?0:1)-(b.reg===cur?0:1)).map(o=>`<span class="whochip${o.reg===cur?' here':''}"><button class="whoname" data-act="whoPing" data-id="${esc(o.id)}" title="Vis hvor ${esc(o.name)} er"><span class="whoarr">${dirTo(o)}</span>${esc(o.name)}${window.PMAT(o.id)} <small>${o.inside?'i '+esc(o.inside.n)+(o.reg===cur?'':' · '+esc((REG[o.reg]||{}).n||o.reg)):o.reg===cur?'her':esc((REG[o.reg]||{}).n||o.reg)}</small></button><button class="whogo" data-act="whoGo" data-id="${esc(o.id)}" title="Gå til ${esc(o.name)}">Gå til</button><button class="whonick" data-act="nickEdit" data-id="${esc(o.id)}" title="Gi ${esc(o.name)} et kallenavn som bare du ser" aria-label="Kallenavn">✏️</button>${isAdmT()?`<button class="whotp" data-act="whoTp" data-id="${esc(o.id)}" title="Teleporter ${esc(o.name)} til deg">✨ Hent</button>`:''}</span>`).join('')}</div>`:'<span class="muted">Ingen andre er pålogget akkurat nå.</span>';
   if(!box){const mw=v.querySelector('.mapwrap');if(!mw)return;mw.insertAdjacentHTML('afterend',`<div class="box gbw whobox" id="whoBox"></div>`);box=v.querySelector('#whoBox')}if(box.dataset.h!==html){box.innerHTML=html;box.dataset.h=html}}
  /* spillere som er inne i et hus: lapp på huset som du kan trykke på */
  function inside(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('.inbld').forEach(e=>e.remove());const cur=(P.S||{}).reg||'start';const by={};others().filter(o=>o.reg===cur&&o.inside).forEach(o=>{(by[o.inside.L]=by[o.inside.L]||{b:o.inside,list:[]}).list.push(o)});
@@ -1106,7 +1109,7 @@
  async function load(){if(!P.db||loading)return;loading=true;try{const s=await P.db.collection('mchat').orderBy('at','desc').limit(60).get();const now=Date.now();
    MSG=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m&&typeof m.text==='string'&&now-(+m.at||0)<MAXAGE).sort((a,b)=>a.at-b.at);at=Date.now()}catch(e){}loading=false;draw()}
  const mine=()=>MSG;const inReg=()=>MSG.filter(m=>(m.reg||'start')===reg());
- const nm=m=>{const n=window.PMNICK&&window.PMNICK.of(m.uid);return n||String(m.name||'Trener').slice(0,16)};
+ const nm=m=>{const n=window.PMNICK&&window.PMNICK.of(m.uid);return(n||String(m.name||'Trener').slice(0,16))+window.PMAT(m.uid)};
  function myPos(){const t=document.getElementById('trn');const mm=t&&/translate\(\s*(-?[\d.]+)px\s*,\s*(-?[\d.]+)px/.exec(t.style.transform||'');if(mm)return{x:Math.round((+mm[1]-3)/32),y:Math.round((+mm[2]+1)/32)};const s=(P.S||{}).pos;return s&&isFinite(+s.x)?{x:+s.x,y:+s.y}:null}
  function hm(t){return new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}
  function draw(){const v=here();if(!v)return;const mw=v.querySelector('.mapwrap');if(!mw)return;let box=v.querySelector('#mchat');
@@ -1203,7 +1206,7 @@
  const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
- const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return(n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16))+window.PMAT(id)};
  const hm=t=>new Date(+t||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
  /* ---- 1) matcha-dragen ---- */
@@ -1263,7 +1266,7 @@
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
  const REV=5;/* sekunder med fasit mellom spørsmålene */
- const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return(n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16))+window.PMAT(id)};
  const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
  const mmss=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000),m=Math.floor(s/60);return m>=60?Math.floor(m/60)+' t '+(m%60)+' min':m+':'+String(s%60).padStart(2,'0')};
  const byId=id=>P.MCQ.find(q=>q.id===id);
@@ -1292,14 +1295,14 @@
   if(Q&&ph.k!=='off'&&!(ph.k==='end'&&Q.awarded&&Date.now()-endAt(Q)>10*60000)){const js=joined(),nos=Object.entries(PART).filter(([,p])=>p&&!p.ok).map(([id,p])=>({id,name:nm(id,p.name)})),no=nos.length;
    const head=ph.k==='wait'?`<div class="lqcd"><span>Starter kl. ${hm(Q.start)}</span><b data-lqcd>${mmss(ph.left)}</b></div>`:ph.k==='end'?`<div class="lqcd done"><span>Ferdig</span><b>${Q.win?'🏆 '+esc(Q.win.name)+' vant med '+Q.win.n+' av '+Q.n:Q.awarded?'Ingen vinner':'Regner ut vinner …'}</b></div>`:`<div class="lqcd live"><span>Spørsmål ${ph.r+1} av ${Q.n}</span><b data-lqcd>${mmss(ph.left)}</b></div>`;
    const sc=ph.k==='wait'?[]:ph.k==='end'?(Q.res||scores(Q.n-1)):scores(ph.k==='q'?ph.r-1:ph.r);
-   return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${Q.sec} s per spørsmål · ${esc(Q.t==='alle'?'alle temaer':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
+   return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${Q.sec} s per spørsmål · ${esc(Q.t==='alle'?'alle temaer':Q.t==='hard'?'klassens vanskeligste':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
    <h4 style="margin:12px 0 6px">Blir med (${js.length})</h4>${js.length?`<div class="lqjoin">${js.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:'<p class="muted" style="margin:0">Ingen har svart ja ennå.</p>'}
    ${no?`<h4 style="margin:12px 0 6px">Takket nei (${no}) 🙅</h4><div class="lqjoin lqno">${nos.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:''}
    ${sc.length?`<h4 style="margin:12px 0 6px">Stilling</h4><ol class="lqsc">${sc.slice(0,10).map(r=>`<li><b>${esc(r.name)}</b> ${r.n} riktige <small>${(r.ms/1000).toFixed(1)} s</small></li>`).join('')}</ol>`:''}
    <div class="row" style="margin-top:12px">${ph.k==='wait'?'<button class="btn em" data-act="lqNow">Start nå</button>':''}${ph.k!=='end'?'<button class="btn ghost" data-act="lqStop">Avbryt quizen</button>':'<button class="btn" data-act="lqNew">Lag ny quiz</button>'}</div>`}
   const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
   return`<h3>🎯 Felles quiz</h3><p class="muted" style="margin-top:0">Alle pålogget får en invitasjon. De som blir med får de samme spørsmålene samtidig. Flest riktige vinner (ved likt: raskest). Vinneren får premien automatisk.</p>
-  <div class="lqgrid"><label class="sl2"><span>Tema</span><select data-lqf="t">${o('alle','Alle temaer',f.t)}${Object.keys(TOP).map(k=>o(k,TOP[k].n,f.t)).join('')}</select></label>
+  <div class="lqgrid"><label class="sl2"><span>Tema</span><select data-lqf="t">${o('alle','Alle temaer',f.t)}${window.__HARD&&window.__HARD().length?o('hard','🔥 Klassens vanskeligste spørsmål',f.t):''}${Object.keys(TOP).map(k=>o(k,TOP[k].n,f.t)).join('')}</select></label>
   <label class="sl2"><span>Antall spørsmål</span><input type="number" min="1" max="50" data-lqf="n" value="${f.n}"></label>
   <label class="sl2"><span>Sekunder per spørsmål</span><select data-lqf="sec">${[10,15,20,30,45,60].map(v=>o(v,v+' sekunder',f.sec)).join('')}</select></label>
   <label class="sl2"><span>Starter</span><select data-lqf="when">${[['1','om 1 minutt'],['2','om 2 minutter'],['5','om 5 minutter'],['10','om 10 minutter'],['15','om 15 minutter'],['30','om 30 minutter'],['kl','klokka …']].map(([v,n])=>o(v,n,f.when)).join('')}</select></label>
@@ -1318,7 +1321,7 @@
  document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.lqf;if(k){FORM[k]=e.target.value;if(['when','pk'].includes(k)){const b=document.getElementById('lqBox');if(b){b.dataset.k='';e.target.blur();setTimeout(admDraw,0)}}}},true);
  P.ACT.lqSend=async()=>{const n=Math.max(1,Math.min(50,Math.round(+FORM.n)||10)),sec=Math.max(5,Math.min(120,+FORM.sec||20)),start=startFrom(),prize=prizeFromForm();
   if(!start){F.toast('Skriv klokkeslett som 16:00.');return}if(!prize){F.toast('Velg en premie.');return}
-  const pool=P.MCQ.filter(q=>q&&q.id&&(FORM.t==='alle'||q.t===FORM.t)).sort(()=>Math.random()-.5).slice(0,n);if(!pool.length){F.toast('Fant ingen spørsmål.');return}
+  const hard=FORM.t==='hard'&&window.__HARD?window.__HARD().map(x=>x.q):null;const pool=(hard||P.MCQ.filter(q=>q&&q.id&&(FORM.t==='alle'||q.t===FORM.t)).sort(()=>Math.random()-.5)).slice(0,n);if(!pool.length){F.toast('Fant ingen spørsmål.');return}
   const qs=pool.map(q=>({id:q.id,o:(q.o.length===2||/^Yes$|^No$/.test(q.o[0]))?[...q.o.keys()]:[...q.o.keys()].sort(()=>Math.random()-.5)}));
   const d={id:'q'+Date.now().toString(36),by:P.uid,byName:String((P.S||{}).name||'Admin').slice(0,16),st:'on',t:FORM.t,n:qs.length,sec,qs,start,prize,at:Date.now(),awarded:0,win:null};
   try{await P.db.doc('lq/cur').set(d);Q=d;PART={};ANS={};F.toast(`Invitasjon sendt! Quizen starter kl. ${hm(start)}.`);document.getElementById('lqBox').dataset.k='';admDraw()}catch(e){F.toast('Kunne ikke sende invitasjonen.')}};
@@ -1329,11 +1332,11 @@
  /* ================= SPILLER ================= */
  let OV=null,myAns={},myMs={},shownAt={},inviteFor=null;
  const me=()=>PART[P.uid];
- function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k==='off'||ph.k==='end')return;const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
+ function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k!=='wait'){const old=document.getElementById('lqInv');if(old){old.remove();if(!me())F.toast('Felles quiz har startet. Det er for sent å bli med nå.')}return}const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
   const d=document.createElement('div');d.className='lqinv';d.id='lqInv';
-  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>${esc(nm(Q.by,Q.byName))} har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">${ph.k==='wait'?`Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b>`:'Quizen er i gang, du kan fortsatt bli med!'}</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
+  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>Admin har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">Du kan ombestemme deg helt til quizen starter. Etter start er det for sent å bli med.</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
   document.body.appendChild(d);
-  const ans=async ok=>{d.remove();s.lqSeen[Q.id]=ok?'ja':'nei';F.saveS();try{await P.db.doc('lq/'+Q.id+'/p/'+P.uid).set({name:String(s.name||'Trener').slice(0,16),ok:ok?1:0,at:Date.now()});PART[P.uid]={ok:ok?1:0,name:s.name}}catch(e){}if(ok){F.toast('Du er med! Quizen dukker opp når den starter.');draw()}};
+  const ans=ok=>{d.remove();setJoin(ok)};
   d.querySelector('[data-lqi-y]').onclick=()=>ans(true);d.querySelector('[data-lqi-n]').onclick=()=>ans(false)}
  async function pick(r,oi){if(!Q||myAns[r]!=null)return;const ph=phase(Q);if(ph.k!=='q'||ph.r!==r)return;myAns[r]=oi;myMs[r]=Math.round(Date.now()-ph.t0);draw(true);
   try{await P.db.doc('lq/'+Q.id+'/a/'+P.uid).set({name:String((P.S||{}).name||(SOC.pl[P.uid]||{}).name||'Trener').slice(0,16),ans:myAns,ms:myMs,at:Date.now()})}catch(e){F.toast('Svaret ble ikke sendt.')}}
@@ -1347,19 +1350,30 @@
   if(ph.k==='end'){const sc=Q.res||scores(Q.n-1);const w=Q.win||(sc[0]&&sc[0].n>0?sc[0]:null);const mine=sc.find(r=>r.id===P.uid);
    return`<div class="lqo-top"><b>🎯 Felles quiz er ferdig</b></div><div class="lqo-wait"><div class="lqo-big">${w?'🏆':'🤷'}</div><p style="font-size:18px"><b>${w?(w.id===P.uid?'Du vant!':esc(nm(w.id,w.name))+' vant!'):'Ingen vinner denne gangen'}</b></p>${w?`<p>Premie: ${esc(prizeTxt(Q.prize))}${w.id===P.uid&&Q.prize&&Q.prize.kind!=='txt'?' (kommer straks)':''}</p>`:''}${mine?`<p class="muted">Du fikk ${mine.n} av ${Q.n} riktige.</p>`:''}<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(nm(r.id,r.name))}</b> ${r.n} riktige</li>`).join('')}</ol></div>`}
   return''}
- function draw(force){if(!Q||isAdm()){if(OV){OV.remove();OV=null}return}const m=me();const ph=phase(Q);
+ /* bli med / meld av: bare mulig før quizen starter */
+  async function setJoin(ok){if(!Q||!P.uid)return;if(phase(Q).k!=='wait'){F.toast('Felles quiz har startet. Det er for sent å '+(ok?'bli med':'melde seg av')+' nå.');return}
+   const s=P.S||{};s.lqSeen=s.lqSeen||{};s.lqSeen[Q.id]=ok?'ja':'nei';F.saveS();PART[P.uid]={ok:ok?1:0,name:s.name};draw();
+   try{await P.db.doc('lq/'+Q.id+'/p/'+P.uid).set({name:String(s.name||'Trener').slice(0,16),ok:ok?1:0,at:Date.now()})}catch(e){F.toast('Fikk ikke lagret svaret. Prøv igjen.');return}
+   F.toast(ok?'Du er med! Quizen dukker opp når den starter.':'Du er meldt av. Du kan bli med igjen før quizen starter.')}
+  /* liten nedtelling nede i venstre hjørne de siste 15 minuttene før start */
+  let PILL=null;
+  function pill(ph,m){const show=Q&&!isAdm()&&P.uid&&ph.k==='wait'&&ph.left<=15*60000&&!document.getElementById('lqInv');
+   if(!show){if(PILL){PILL.remove();PILL=null}return}const inn=!!(m&&m.ok);
+   if(!PILL){PILL=document.createElement('div');PILL.className='lqmini';PILL.setAttribute('role','timer');PILL.addEventListener('click',e=>{const b=e.target.closest('[data-lqm]');if(b)setJoin(b.dataset.lqm==='y')});document.body.appendChild(PILL)}
+   const k=inn?'y':'n';if(PILL.dataset.k!==k){PILL.dataset.k=k;PILL.classList.toggle('in',inn);PILL.innerHTML=`<span class="lqm-t">🎯 Felles quiz om <b data-lqm-t></b></span><small>${inn?'✅ Du er med':'Du er ikke med'}</small><button type="button" class="lqm-b${inn?' off':''}" data-lqm="${inn?'n':'y'}">${inn?'Meld av':'Bli med'}</button>`}
+   PILL.querySelector('[data-lqm-t]').textContent=mmss(ph.left);PILL.classList.toggle('soon',ph.left<60000)}
+  function draw(force){if(!Q||isAdm()){if(OV){OV.remove();OV=null}pill({k:'off'});return}const m=me();const ph=phase(Q);pill(ph,m);
   const closed=(P.S||{}).lqClosed===Q.id;
   if(!m||!m.ok||ph.k==='off'||closed||(ph.k==='end'&&Date.now()-endAt(Q)>3*60000)){if(OV){OV.remove();OV=null}return}
   /* venter: bare en liten nedtelling i hjørnet, så de kan spille videre */
-  if(ph.k==='wait'){if(OV&&!OV.classList.contains('mini')){OV.remove();OV=null}if(!OV){OV=document.createElement('div');OV.className='lqmini mini';document.body.appendChild(OV)}OV.innerHTML=`🎯 Felles quiz om <b>${mmss(ph.left)}</b>`;return}
-  if(OV&&OV.classList.contains('mini')){OV.remove();OV=null}
-  if(!OV){OV=document.createElement('div');OV.className='lqov';OV.innerHTML='<div class="box lqo"><button type="button" class="lqo-x" aria-label="Lukk quizen">✕</button><div class="lqo-b"></div></div>';document.body.appendChild(OV);
+  if(ph.k==='wait'){if(OV){OV.remove();OV=null}return}
+    if(!OV){OV=document.createElement('div');OV.className='lqov';OV.innerHTML='<div class="box lqo"><button type="button" class="lqo-x" aria-label="Lukk quizen">✕</button><div class="lqo-b"></div></div>';document.body.appendChild(OV);
    OV.querySelector('.lqo-x').onclick=()=>{if(phase(Q).k!=='end'&&!confirmLeave())return;const s=P.S||{};s.lqClosed=Q.id;F.saveS();OV.remove();OV=null};
    OV.addEventListener('click',e=>{const b=e.target.closest('[data-lqo]');if(b&&!b.disabled){const ph=phase(Q);pick(ph.r,+b.dataset.lqo)}})}
   const body=OV.querySelector('.lqo-b');const h=ovHtml(ph);const key=h.replace(/data-lqcd>[^<]*/g,'');
   if(force||body.dataset.k!==key){body.innerHTML=h;body.dataset.k=key}else{const c=body.querySelector('[data-lqcd]');if(c&&ph.k==='q'){c.textContent=mmss(ph.left);c.classList.toggle('hurry',ph.left<5000)}else if(c&&ph.k==='wait')c.textContent=mmss(ph.left)}}
  function confirmLeave(){return window.__lqLeave=(window.__lqLeave||0)+1,window.__lqLeave>1||(F.toast('Trykk ✕ en gang til for å forlate quizen.'),false)}
- document.addEventListener('keydown',e=>{if(!OV||OV.classList.contains('mini')||!Q)return;const t=(e.target.tagName||'').toLowerCase();if(t==='input'||t==='textarea')return;if(/^[1-4]$/.test(e.key)){const ph=phase(Q);if(ph.k!=='q')return;const it=Q.qs[ph.r];const oi=it&&it.o[+e.key-1];if(oi!=null){e.preventDefault();e.stopPropagation();pick(ph.r,oi)}}},true);
+ document.addEventListener('keydown',e=>{if(!OV||!Q)return;const t=(e.target.tagName||'').toLowerCase();if(t==='input'||t==='textarea')return;if(/^[1-4]$/.test(e.key)){const ph=phase(Q);if(ph.k!=='q')return;const it=Q.qs[ph.r];const oi=it&&it.o[+e.key-1];if(oi!=null){e.preventDefault();e.stopPropagation();pick(ph.r,oi)}}},true);
  /* ---- løkke ---- */
  let lastPh='';
  async function tick(){if(!P.db||!P.uid)return;const now=Date.now();if(now-QAt>(Q&&phase(Q).k!=='off'&&phase(Q).k!=='end'?2500:8000))await load();if(!Q)return;
@@ -1485,7 +1499,7 @@
  const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
- const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16)};
+ const nm=(id,fb)=>{const n=window.PMNICK&&window.PMNICK.of(id);return(n||fb||String((SOC.pl[id]||{}).name||'Trener').slice(0,16))+window.PMAT(id)};
  const ST={rows:[],at:0,busy:false,sel:'',inv:null,bk:[],log:[],msg:''};
  async function scan(){if(ST.busy||!P.db)return;ST.busy=true;draw();try{const r=await P.db.collection('stats').get();const rows=[];
    r.docs.forEach(d=>{const s=d.data()||{};let tn=0,tok=0;Object.values(s.tp||{}).forEach(o=>{tn+=+o.n||0;tok+=+o.ok||0});let dn=0,dok=0;(s.days||[]).forEach(x=>{dn+=+x.n||0;dok+=+x.ok||0});
@@ -1498,13 +1512,13 @@
   const worn=inv&&inv.o?Object.values(inv.o).filter(id=>{const c=CL.find(x=>x.id===id);return c&&c.p>0&&!c.adm&&!(inv.w||[]).includes(id)}):[];
   return`<h3>🛟 Reparer fremgang</h3><p class="muted" style="margin-top:0">Sjekker om noen har mistet fremgang. Dagsloggen lagres for seg, så hvis den viser flere svar enn statistikken, har noe blitt satt tilbake. Spillet tar også en sikkerhetskopi av alle hver time.</p>
   <div class="row"><button class="btn ghost" data-act="fxScan"${ST.busy?' disabled':''}>${ST.busy?'Sjekker …':'Sjekk alle'}</button></div>
-  ${ST.rows.length?`<table class="fxt"><thead><tr><th>Spiller</th><th class="n">Svar i dagslogg</th><th class="n">Svar i statistikk</th><th>Status</th><th></th></tr></thead><tbody>${ST.rows.map(x=>`<tr${x.id===ST.sel?' class="on"':''}><td>${esc(nm(x.id,x.name))}</td><td class="n">${x.dn}</td><td class="n">${x.tn}</td><td>${x.lost>20?`<b class="noc">Mistet ca. ${x.lost} svar</b>`:'<span class="okc">OK</span>'}</td><td><button class="btn ghost" data-act="fxSel" data-id="${esc(x.id)}">Se</button></td></tr>`).join('')}</tbody></table>`:''}
+  ${ST.rows.length?`<div class="fxscroll"><table class="fxt"><thead><tr><th>Spiller</th><th class="n">Svar i dagslogg</th><th class="n">Svar i statistikk</th><th>Status</th><th></th></tr></thead><tbody>${ST.rows.map(x=>`<tr${x.id===ST.sel?' class="on"':''}><td>${esc(nm(x.id,x.name))}</td><td class="n">${x.dn}</td><td class="n">${x.tn}</td><td>${x.lost>20?`<b class="noc">Mistet ca. ${x.lost} svar</b>`:'<span class="okc">OK</span>'}</td><td><button class="btn ghost" data-act="fxSel" data-id="${esc(x.id)}">Se</button></td></tr>`).join('')}</tbody></table></div>`:''}
   ${r?`<div class="fxone"><h4>${esc(nm(r.id,r.name))}</h4>
    ${r.lost>20?`<p>Mistet ca. <b>${r.lost}</b> svar (${Math.max(0,r.dok-r.tok)} riktige). «Reparer» legger tilbake statistikken, XP for de svarene, og mynter for de riktige svarene.</p>`:'<p class="muted">Ingen tap i statistikken.</p>'}
    ${worn.length?`<p>Har på seg, men eier ikke: <b>${worn.map(id=>esc((CL.find(c=>c.id===id)||{}).n||id)).join(', ')}</b>. Legges tilbake i garderoben.</p>`:''}
    <div class="row"><button class="btn em" data-act="fxFix" data-id="${esc(r.id)}">Reparer ${esc(nm(r.id,r.name))}</button></div>
    ${ST.log.length?`<h4 style="margin-top:12px">Reparasjoner</h4><ul class="fxl">${ST.log.map(l=>`<li>${new Date(l.at||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}: ${esc((l.done||[]).join(' · ')||'ingen endring')}</li>`).join('')}</ul>`:''}
-   ${ST.bk.length?`<h4 style="margin-top:12px">Sikkerhetskopier (én per time)</h4><table class="fxt"><thead><tr><th>Tid</th><th class="n">XP</th><th class="n">Mynter</th><th class="n">Monstre</th><th class="n">Klær</th><th class="n">Svar</th></tr></thead><tbody>${ST.bk.map(b=>`<tr><td>${new Date(b.at||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td class="n">${b.xp}</td><td class="n">${b.coins}</td><td class="n">${b.mons}</td><td class="n">${(b.w||[]).length}</td><td class="n">${b.tpN}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Ingen sikkerhetskopier ennå. De starter nå og tas hver time mens spilleren er pålogget.</p>'}
+   ${ST.bk.length?`<h4 style="margin-top:12px">Sikkerhetskopier (én per time)</h4><div class="fxscroll"><table class="fxt"><thead><tr><th>Tid</th><th class="n">XP</th><th class="n">Mynter</th><th class="n">Monstre</th><th class="n">Klær</th><th class="n">Svar</th></tr></thead><tbody>${ST.bk.map(b=>`<tr><td>${new Date(b.at||0).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td class="n">${b.xp}</td><td class="n">${b.coins}</td><td class="n">${b.mons}</td><td class="n">${(b.w||[]).length}</td><td class="n">${b.tpN}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ingen sikkerhetskopier ennå. De starter nå og tas hver time mens spilleren er pålogget.</p>'}
    ${ST.msg?`<p class="okc">${esc(ST.msg)}</p>`:''}</div>`:''}`}
  function draw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let box=v.querySelector('#fxBox');
   if(!box){v.insertAdjacentHTML('beforeend','<div class="box gbw fxbox" id="fxBox" style="margin-top:16px"></div>');box=v.querySelector('#fxBox')}const h=html();if(box.dataset.h!==h){box.innerHTML=h;box.dataset.h=h}}
@@ -1546,7 +1560,7 @@
    TOP=best;at=Date.now()}catch(e){}busy=false;paint()}
  function paint(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const here=((P.S||{}).reg||'start')==='start';let g=svg.querySelector('#statue1');
   if(!here||!TOP){if(g)g.remove();return}
-  const nk=window.PMNICK&&window.PMNICK.of(TOP.id);const name=nk||TOP.name;const k=TOP.id+'|'+name+'|'+TOP.ok+'|'+JSON.stringify(TOP.o||{});if(g&&g.dataset.k===k&&g.parentNode===svg&&svg.lastChild===g)return;
+  const nk=window.PMNICK&&window.PMNICK.of(TOP.id);const name=(nk||TOP.name)+window.PMAT(TOP.id);const k=TOP.id+'|'+name+'|'+TOP.ok+'|'+JSON.stringify(TOP.o||{});if(g&&g.dataset.k===k&&g.parentNode===svg&&svg.lastChild===g)return;
   if(g)g.remove();g=document.createElementNS(NS,'g');g.id='statue1';g.setAttribute('class','statue1');g.dataset.k=k;
   let fig='';try{fig=G.trainer(1.75,TOP.o||{})}catch(e){}
   /* gjør hele figuren svart-hvit direkte i tegningen (virker i alle nettlesere) */
@@ -1575,7 +1589,7 @@
 (function(){
  const P=window.PMB;if(!P)return;const G=()=>(window.PM&&window.PM._)||{};
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const nmOf=(id,n)=>{const k=window.PMNICK&&window.PMNICK.of(id);return k||n||'Trener'};
+ const nmOf=(id,n)=>{const k=window.PMNICK&&window.PMNICK.of(id);return(k||n||'Trener')+window.PMAT(id)};
  function dlg(html){document.getElementById('infoDlg')?.remove();const d=document.createElement('div');d.id='infoDlg';d.className='dlg on infodlg';d.style.zIndex=73;d.innerHTML=`<div class="box">${html}<div class="row" style="justify-content:center;margin-top:12px"><button class="btn em" type="button">Lukk</button></div></div>`;
   d.addEventListener('click',e=>{if(e.target===d||e.target.closest('button'))d.remove()});document.body.appendChild(d)}
  function statue(){const T=window.__STATUE&&window.__STATUE();if(!T)return;const me=T.id===P.uid;const nm=nmOf(T.id,T.name);const g=document.querySelector('#statue1 .stfig svg');const fig=g?g.outerHTML.replace(/ y="[^"]*"/,'').replace(/width="[^"]*" height="[^"]*"/,'width="66" height="110"'):'';const pct=T.n?Math.round(100*T.ok/T.n):0;
@@ -1589,13 +1603,53 @@
 })();
 
 
-/* ===== Første gang: velg mellom ny spiller, logg inn eller overfør ===== */
+/* ===== Admin: testbruker for å se appen som en vanlig spiller ===== */
 (function(){
- function add(d){if(!d||d.querySelector('.stfirst')||!window.PM_ACCOUNT)return;const box=d.querySelector('.box');if(!box)return;
-  const w=document.createElement('div');w.className='stfirst';
-  w.innerHTML='<p class="stfq"><b>Har du spilt før?</b> Hent spilleren din, så fortsetter du der du slapp.</p><div class="stfb"><button type="button" class="btn" data-stf="in">🔐 Logg inn</button><button type="button" class="btn" data-stf="mv">📦 Overfør med flyttekode</button></div><p class="stfq"><b>Ny her?</b></p><div class="stfb"><button type="button" class="btn em" data-stf="new">✨ Lag ny spiller</button></div><p class="stfq muted">Skriv navnet ditt og velg et monster under. Lag gjerne konto med e-post og passord etterpå under 🔐, så kan du bruke spilleren på andre enheter.</p>';
-  w.addEventListener('click',e=>{const b=e.target.closest('[data-stf]');if(!b)return;if(b.dataset.stf==='new'){const i=d.querySelector('#stName');if(i){i.scrollIntoView({block:'center',behavior:'smooth'});i.focus()}return}window.PM_ACCOUNT.open({mode:b.dataset.stf})});
-  const h=box.querySelector('h3');box.insertBefore(w,h?h.nextSibling:box.firstChild)}
- add(document.getElementById('stDlg'));
- new MutationObserver(()=>add(document.getElementById('stDlg'))).observe(document.body,{childList:true});
+ const P=window.PMB;if(!P||!P.R)return;
+ function box(){const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on')||v.querySelector('#tstBox')||!window.PM_ACCOUNT||!window.PM_ACCOUNT.toTest)return;
+  const h=v.querySelector('h2');if(!h)return;
+  h.insertAdjacentHTML('afterend','<div class="box gbw tstbox" id="tstBox"><div><b>🧪 Testbruker</b><p class="muted" style="margin:2px 0 0">Spill som en vanlig spiller og sjekk at alt virker. Du kommer tilbake til admin med ett trykk øverst på skjermen.</p></div><button class="btn em" type="button" data-tst>Bytt til testbrukeren</button></div>');
+  v.querySelector('[data-tst]').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Bytter …';try{await window.PM_ACCOUNT.toTest()}catch(er){b.disabled=false;b.textContent='Bytt til testbrukeren';P.fn.toast('Klarte ikke å bytte: '+((er&&er.message)||er))}}}
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{box()}catch(e){}return r}}
+})();
+
+
+/* ===== Admin: klassens vanskeligste spørsmål og nedlasting av resultater ===== */
+(function(){
+ const P=window.PMB;if(!P||!P.R||!window.PM||!window.PM._)return;const F=P.fn,X=window.PM._,SOC=X.SOC;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const isAdm=()=>{try{return!!P.uid&&X.admUid(P.uid)}catch(e){return false}};
+ const byId=id=>(P.MCQ||[]).find(q=>q.id===id);
+ const nm=id=>{const n=window.PMNICK&&window.PMNICK.of(id);return n||String(((SOC.pl||{})[id]||{}).name||((SOC.stats||{})[id]||{}).name||'Trener').slice(0,16)};
+ /* spørsmål flest i klassen bommer på: summerer feilsvar fra alle spillere */
+ function hard(){const agg={};Object.entries(SOC.stats||{}).forEach(([id,st])=>{(Array.isArray(st&&st.miss)?st.miss:[]).forEach(m=>{if(!m||!m.id)return;const q=byId(m.id);if(!q)return;const a=agg[m.id]||(agg[m.id]={q,n:0,wrong:0,ppl:0});const n=+m.n||0,ok=+m.ok||0;a.n+=n;a.wrong+=Math.max(0,n-ok);a.ppl++})});
+  return Object.values(agg).filter(a=>a.wrong>0).sort((a,b)=>b.ppl-a.ppl||b.wrong-a.wrong||(b.wrong/b.n)-(a.wrong/a.n)).slice(0,15)}
+ window.__HARD=hard;
+ let open=false;
+ function html(){const H=hard();const top=open?H:H.slice(0,5);
+  return`<div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">🔥 Klassens vanskeligste spørsmål</h3><button class="btn ghost" type="button" data-hd="csv">⬇️ Last ned resultater (Excel)</button></div>
+  <p class="muted" style="margin:6px 0 10px">Spørsmålene flest spillere har svart feil på. Send ett til alle som er pålogget, eller velg «🔥 Klassens vanskeligste spørsmål» som tema i Felles quiz.</p>
+  ${H.length?`<ol class="hdlist">${top.map(a=>`<li><div><b>${esc(a.q.q)}</b><small class="okc">Riktig: ${esc(a.q.o[a.q.a])}</small><small class="muted">${a.ppl} spiller${a.ppl===1?'':'e'} har bommet · ${a.wrong} feil av ${a.n} svar (${Math.round(100*a.wrong/Math.max(1,a.n))} % feil)</small></div><button class="btn em" type="button" data-hd="send" data-q="${esc(a.q.id)}">Send til alle</button></li>`).join('')}</ol>${H.length>5?`<button class="btn ghost" type="button" data-hd="more">${open?'Vis færre':'Vis alle '+H.length}</button>`:''}`:'<p class="muted">Ingen har bommet på noe ennå.</p>'}`}
+ function draw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let b=v.querySelector('#hdBox');
+  if(!b){const after=v.querySelector('#lqBox')||v.querySelector('.grid')||v.querySelector('h2');if(!after)return;after.insertAdjacentHTML('afterend','<div class="box gbw hdbox" id="hdBox" style="margin-top:16px"></div>');b=v.querySelector('#hdBox')}
+  const h=html();if(b.dataset.h!==h){b.innerHTML=h;b.dataset.h=h}}
+ document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('#hdBox [data-hd]');if(!t)return;const k=t.dataset.hd;
+  if(k==='more'){open=!open;draw();return}
+  if(k==='csv'){csv();return}
+  if(k==='send'){const on=Object.keys(SOC.pl||{}).filter(id=>id!==P.uid&&X.isOnline&&X.isOnline(id));if(!on.length){F.toast('Ingen andre er pålogget nå.');return}t.disabled=true;
+   let n=0;for(const id of on){try{await P.db.collection('quiz/'+id+'/q').add({qid:t.dataset.q,from:P.uid,rw:25,at:Date.now()+n});n++}catch(er){}}
+   F.toast(n?'Spørsmålet er sendt til '+n+' spiller'+(n===1?'':'e')+'.':'Kunne ikke sende.');t.disabled=false}});
+ /* resultater som fil som åpnes i Excel (semikolon og BOM, så æøå og kolonner blir riktige) */
+ function csv(){const td=new Date(),pad=n=>String(n).padStart(2,'0'),today=td.getFullYear()+'-'+pad(td.getMonth()+1)+'-'+pad(td.getDate());
+  const TOP=P.TOP||{},rows=[['Navn','Sist aktiv','XP','Mynter','Svar totalt','Riktig %','Svar i dag','Riktig i dag %','Svakeste tema','Sterkeste tema','Prøveeksamener','Beste prøveeksamen','Monstre fanget']];
+  const ids=[...new Set([...Object.keys(SOC.stats||{}),...Object.keys(SOC.pl||{})])].filter(id=>id!==P.uid);
+  ids.forEach(id=>{const st=(SOC.stats||{})[id]||{},pl=(SOC.pl||{})[id]||{};let n=0,ok=0;const tp=st.tp||{};const r=Object.entries(tp).filter(([k,v])=>TOP[k]&&+v.n>=3).map(([k,v])=>({k,a:(+v.ok||0)/(+v.n||1)}));Object.values(tp).forEach(v=>{n+=+v.n||0;ok+=+v.ok||0});
+   r.sort((a,b)=>a.a-b.a);const day=(st.days||[]).find(d=>d&&d.d===today)||{};const ex=(st.exams||[]);const last=Math.max(+pl.last||0,+st.at||0);
+   rows.push([nm(id),last?new Date(last).toLocaleString('nb-NO'):'',st.xp||0,pl.coins!=null?pl.coins:(st.coins||0),n,n?Math.round(100*ok/n):'',+day.n||0,day.n?Math.round(100*(+day.ok||0)/day.n):'',r[0]?(TOP[r[0].k].n+' ('+Math.round(r[0].a*100)+' %)'):'',r.length>1?(TOP[r[r.length-1].k].n+' ('+Math.round(r[r.length-1].a*100)+' %)'):'',ex.length,ex.length?Math.max(...ex.map(x=>+x.score||0)):'',st.caught||0])});
+  const q=v=>{v=String(v??'');return/[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const body='\ufeff'+rows.map(r=>r.map(q).join(';')).join('\r\n');
+  const url=URL.createObjectURL(new Blob([body],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='prosjektmon-resultater-'+today+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  F.toast('Resultatene er lastet ned ('+(rows.length-1)+' spillere).')}
+ {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{draw()}catch(e){}return r}}
+ setInterval(()=>{if(P.cur==='admin')try{draw()}catch(e){}},5000);
 })();

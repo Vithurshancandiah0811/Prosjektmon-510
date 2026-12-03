@@ -405,7 +405,9 @@ setInterval(()=>{const el=$('#onT');if(el&&ON.room&&ON.room.st==='q'){const t0=O
 const syncTxt=()=>`Synk: ${ON.last?Math.max(0,Math.round((Date.now()-ON.last)/1000))+' s siden':'venter'} · direkte oppdateringer: ${ON.live} · ${ON.perr?'feil: '+ON.perr:'tilkoblet'} · versjon ${VER}`;
 function pCard(id){const R_=ON.room,p=ON.pl[id]||{},k=SPK(p.k)?p.k:'k9',sc=(R_.sc||{})[id]||0,rv=R_.st==='rev'&&R_.rev&&R_.rev[id];const sk=p.stake&&SPK(p.stake.k)?spName(p.stake.k,p.stake.ev)+' nv. '+((+p.stake.lv)|0):'';const old=p.ver!==VER;
  return`<div class="box pcard${R_.st==='rev'&&R_.win===id?' win':''}"><div class="row" style="flex-wrap:nowrap;gap:6px;justify-content:center;align-items:flex-end">${trainer(3,p.o,isAdmId(id))}<span class="spr bob">${sprite(k,p.ev,3)}</span></div><b class="px" style="font-size:10px">${esc(String(p.name||'Trener').slice(0,16))}${id===R_.host?' ★':''}${id===uid?' (deg)':''}</b><span class="big">${+sc||0}</span>${cfgOf(R_).mode==='surv'?`<span class="hearts">${livesOf(R_,id)>0?'♥'.repeat(livesOf(R_,id))+'♡'.repeat(3-livesOf(R_,id)):'Ute'}</span>`:''}<span class="muted">${sk?'Innsats: '+esc(sk):'Ingen innsats'}</span>${p.left?'<span class="noc">Ga opp · 0 poeng</span>':''}${old&&!p.left?'<span class="noc">Gammel versjon! Last siden på nytt</span>':''}${rv?`<span class="${rv.ok?'okc':'noc'}">${rv.ok?'Riktig':'Feil'} · ${((+rv.ms||0)/1000).toFixed(2)} s</span>`:R_.st==='rev'?'<span class="noc">Svarte ikke</span>':''}</div>`}
-const stakeSel=()=>`<label class="sl2"><span>Innsats (kan stjeles hvis du havner sist)</span><select id="onStake"><option value="">Ingen innsats</option>${mons().filter(m=>!m.s).map(m=>`<option value="${esc(m.id)}"${S.stake===m.id?' selected':''}>${esc(mName(m))} nv. ${m.lv}</option>`).join('')}</select></label>`;
+const stakeSel=()=>{const ms=mons().filter(m=>!m.s).slice().sort((a,b)=>(b.lv||0)-(a.lv||0));const cur=ms.find(m=>m.id===S.stake);if(S.stake&&!cur)S.stake=null;
+ return`<div class="stakepick"><div class="sp-h"><b>Innsats</b><small>Kan stjeles hvis du havner sist. ${cur?`Du satser <b>${esc(mName(cur))} nv. ${cur.lv}</b>.`:'Du satser ingenting nå.'}</small></div><div class="sp-grid" role="radiogroup" aria-label="Velg innsats"><button type="button" class="sp-c sp-none${!cur?' on':''}" role="radio" aria-checked="${!cur}" data-act="onStakePick" data-id=""><span class="sp-ic" aria-hidden="true">🚫</span><span class="sp-n">Ingen innsats</span><small>Trygt</small></button>${ms.map(m=>`<button type="button" class="sp-c${S.stake===m.id?' on':''}" role="radio" aria-checked="${S.stake===m.id}" data-act="onStakePick" data-id="${esc(m.id)}"><span class="spr">${sprite(m.k,m.ev,2.4)}</span><span class="sp-n">${esc(mName(m))}</span><small>nv. ${m.lv}</small></button>`).join('')}</div></div>`};
+ACT.onStakePick=b=>{S.stake=b.dataset.id||null;saveS();onMe();render();toast(S.stake?'Innsatsen er valgt.':'Ingen innsats. Ingenting kan stjeles fra deg.')};
 R.online=()=>{const v=$('#v-online'),head='<h2>Online-arena</h2>',err=ON.err?`<p class="box pink">${esc(ON.err)}</p>`:'',sync=`<p class="muted" id="onSync">${ON.code?esc(syncTxt()):''}</p>`;
  if(!db||!uid){v.innerHTML=head+'<div class="box pink"><p>Online-spill trenger lagring. Logg inn og åpne siden på nytt.</p></div>';return}
  if(!ON.code&&S.onRoom&&S.onRoom.code&&!ON.tried){ON.tried=1;v.innerHTML=head+'<p>Kobler deg tilbake til kampen '+esc(S.onRoom.code)+' …</p>';onJoin(S.onRoom.code);return}
@@ -446,7 +448,8 @@ Object.keys(BN).forEach(key=>{const f=R[key];if(!f)return;R[key]=()=>{f();const 
 const SOC={init:false,owner:false,admins:[],ownerUid:null,pl:{},reqs:[],chat:null,msgs:[],unread:{},drafts:{},quiz:null,quizRes:[],form:null,tick:0,busy:false,chatUn:null};
 FROM.gave='Gave';
 SOC.extra=SOC.extra||[];const isAdm=()=>SOC.admins.includes(uid)||SOC.extra.includes(uid);const admUid=id=>!!id&&(SOC.admins.includes(id)||SOC.extra.includes(id));
-const pname=id=>id===uid?(S.name||'Deg'):String(((SOC.pl[id]||{}).name)||'Ukjent trener').slice(0,16);
+const pname=id=>(id===uid?(S.name||'Deg'):String(((SOC.pl[id]||{}).name)||'Ukjent trener').slice(0,16))+atag(id);
+const atag=id=>{try{return isAdmId(id)?' (admin)':''}catch(e){return''}};
 const isOnline=id=>Date.now()-(+((SOC.pl[id]||{}).last)||0)<60000;
 const pairKey=a=>[uid,a].sort().join('~');
 const friends=()=>{if(!Array.isArray(S.friends))S.friends=[];return S.friends};
@@ -2856,6 +2859,6 @@ for(const k of Object.keys(CH)){const g=CH[k];CH[k]=function(){const c=g.apply(t
 TABS.splice(0,TABS.length,['kart','Kart'],['idag','Hjem'],['flervalg','Villmark'],['online','Online-arena'],['toppliste','Toppliste'],['venner','Venner'],['dex','Monstre'],['sykehus','Sykehus'],['butikk','Butikk'],['laer','Lab'],['varianter','Gym'],['lynrunde','Lyn-arena'],['drill','Trening'],['arket','Formelboka'],['pensum','Pensum'],['kort','Kort'],['prove','Prøveeksamen'],['sem','Sems Mesterliga'],['plan','Plan'],['analyse','Trenerkort']);
 const main=document.querySelector('main');TABS.forEach(([k])=>{if(!document.getElementById('v-'+k)){const s=document.createElement('section');s.className='view';s.id='v-'+k;main.appendChild(s)}});
 Object.keys(R).forEach(k=>{const f=R[k];R[k]=()=>{f();try{applyLay(k)}catch(e){}}});TABS.push(['kontroll','Adminkontroll'],['spiller','Spiller']);buildNav();layBar();
-window.PM={hdr:gameHdr,on:gameOn,VER,_:{sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,remind:()=>G.remind,remOff:()=>saveG({...G,remind:{text:'',every:0}})}};
+window.PM={hdr:gameHdr,on:gameOn,VER,_:{atag:id=>atag(id),sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,remind:()=>G.remind,remOff:()=>saveG({...G,remind:{text:'',every:0}})}};
 go(location.hash.slice(1)||'kart');
 })();
