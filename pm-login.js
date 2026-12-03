@@ -15,7 +15,8 @@
 .pmaccbox h3{font:14px/1.5 "Press Start 2P",monospace;margin:0 0 12px}\
 .pmaccbox p{margin:0 0 12px}\
 .pmaccbox label{display:block;font-weight:700;font-size:13px;margin:10px 0 4px}\
-.pmaccbox input,.pmaccbox textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #1d1b33;border-radius:8px;font:16px Inter,system-ui,sans-serif;background:#fff;color:#1d1b33;caret-color:#1d1b33;text-indent:0;-webkit-text-fill-color:#1d1b33}\
+.pmaccbox input,.pmaccbox textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:2px solid #1d1b33;border-radius:8px;font:16px Inter,system-ui,sans-serif;background:#fff!important;color:#1d1b33!important;caret-color:#1d1b33;text-indent:0!important;-webkit-text-fill-color:#1d1b33!important;opacity:1!important}\
+.pmaccbox input:-webkit-autofill,.pmaccbox input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 40px #fff inset!important;-webkit-text-fill-color:#1d1b33!important}\
 .pmaccbox input::placeholder,.pmaccbox textarea::placeholder{color:#8a8698;-webkit-text-fill-color:#8a8698;opacity:1}\
 .pmaccbox input:focus,.pmaccbox textarea:focus{outline:3px solid #e8775a;outline-offset:1px}\
 .pmaccbox textarea{height:90px;font:12px ui-monospace,monospace;padding:8px}\
