@@ -453,7 +453,7 @@ const friends=()=>{if(!Array.isArray(S.friends))S.friends=[];return S.friends};
 async function socInit(){if(SOC.init||!db||!uid||!ready)return;SOC.init=true;
  try{const u=await window.claude.use('user');SOC.owner=u?!!(await u.isOwner()):false}catch(e){}
  try{const c=await db.doc('config/admins').get();const d=c.exists?c.data():{};SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:null;
-  if(SOC.owner&&(d.owner!==uid||d.fix!==2)){if(d.fix!==2)SOC.admins=['u_TlzUbTgjsxJnthmelHodJg'];await db.doc('config/admins').set({owner:uid,uids:SOC.admins,seeded:1,fix:2});SOC.ownerUid=uid}}catch(e){}
+  if(SOC.owner&&(d.owner!==uid||d.fix!==2||!SOC.admins.includes(uid))){if(d.fix!==2)SOC.admins=[];if(!SOC.admins.includes(uid))SOC.admins.push(uid);await db.doc('config/admins').set({owner:uid,uids:SOC.admins,seeded:1,fix:2});SOC.ownerUid=uid}}catch(e){}
  await loadXA();if(isAdm()&&!TABS.some(t=>t[0]==='admin')){TABS.push(['admin','Admin']);buildNav()}
  heartbeat();socPoll();pushProg();render()}
 setInterval(()=>{if(!SOC.init)socInit()},1500);
