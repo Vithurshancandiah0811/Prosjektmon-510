@@ -185,8 +185,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const isOn=id=>Date.now()-num((AU.pl[id]||{}).last)<60000;
  const pname=id=>String((AU.pl[id]||{}).name||(AU.st[id]||{}).name||'Trener').slice(0,16);
  function weak(id){const tp=(AU.st[id]||{}).tp||{};const r=TK.map(k=>{const o=tp[k]||{},m=num(o.n);return{k,m,a:m>=3?num(o.ok)/m:null}});const kn=r.filter(x=>x.a!=null).sort((a,b)=>a.a-b.a),un=r.filter(x=>x.a==null).sort((a,b)=>a.m-b.m);return[...kn.filter(x=>x.a<.8),...un,...kn.filter(x=>x.a>=.8)].slice(0,2)}
- function qsFor(id,n){const ws=weak(id).map(x=>x.k),miss=((AU.st[id]||{}).miss||[]).map(x=>F.byId(x.id)).filter(Boolean),out=[];if(!ws.length)return out;
-  for(let i=0;i<n;i++){const t=ws[i%ws.length];let q=miss.find(x=>x.t===t&&!out.includes(x));if(!q){const pool=MCQ.filter(x=>x.t===t&&!out.includes(x));q=pool[Math.floor(Math.random()*pool.length)]}if(q)out.push(q)}return out}
+ function qsFor(id,n){/* helt tilfeldige spørsmål */const pool=MCQ.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,n)}
  const list=()=>{const uid=P.uid;return Object.keys(AU.pl).filter(id=>id!==uid&&(AU.all||isOn(id))).sort((a,b)=>(isOn(b)-isOn(a))||pname(a).localeCompare(pname(b),'nb'))};
  const chosen=()=>list().filter(id=>AU.pick[id]!==false);
  async function load(){const db=P.db;if(!db)return;try{const [p,s]=await Promise.all([db.collection('profiles').get(),db.collection('stats').get()]);const a={},b={};p.docs.forEach(d=>a[d.id]=d.data()||{});s.docs.forEach(d=>b[d.id]=d.data()||{});AU.pl=a;AU.st=b;AU.at=Date.now()}catch(e){}draw()}
@@ -1002,7 +1001,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  loadVip();
 })();
 
-/* ===== Spørsmål til pålogget: nøyaktig antall, svakeste først, mynter + faste påminnelser ===== */
+/* ===== Spørsmål til pålogget: nøyaktig antall, helt tilfeldige spørsmål, mynter + faste påminnelser ===== */
 (function(){
  const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,ACT=P.ACT,X=window.PM._,SOC=X.SOC;
  const esc=F.esc,toast=F.toast;
@@ -1019,15 +1018,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const evTxt=m=>{const e=EV.find(x=>x[0]===m);return e?e[1].toLowerCase():m%1440===0?'hver '+m/1440+'. dag':m%60===0?'hver '+m/60+'. time':'hvert '+m+'. minutt'};
  const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
  const clampN=v=>Math.max(1,Math.min(50,Math.round(+v)||1));
- /* svakeste spørsmål først: feil flest ganger, så sist feil, så svakeste tema, så usette */
- function pickWeak(qs,tp,n,topic){
-  const pool=P.MCQ.filter(q=>q&&q.id&&(topic==='alle'||q.t===topic));
-  const ta=k=>{const o=tp&&tp[k];return o&&+o.n>=3?(+o.ok||0)/(+o.n):.45};
-  const sc=q=>{const s=qs[q.id];const miss=s?Math.max(0,(+s.n||0)-(+s.ok||0)):0;const last=s&&s.l===0?1:0;
-   if(miss||last)return 1000+miss*20+last*15-(s&&+s.ok||0)*3+Math.random();
-   if(!s)return 200+(1-ta(q.t))*100+Math.random()*40;
-   return (1-ta(q.t))*100-(+s.ok||0)*5+Math.random()*20};
-  return pool.map(q=>[q,sc(q)]).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0])}
+ /* helt tilfeldige spørsmål (før: svakeste først, som ga de samme spørsmålene om og om igjen) */
+ function pickWeak(qs,tp,n,topic){const pool=P.MCQ.filter(q=>q&&q.id&&(topic==='alle'||q.t===topic));
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,n)}
  async function statsOf(id){try{const d=await P.db.doc('stats/'+id).get();if(d.exists)return d.data()}catch(e){}return(SOC.stats||{})[id]||{}}
  function qsFromStats(st){const o={};(Array.isArray(st.miss)?st.miss:[]).forEach(m=>{if(m&&m.id)o[m.id]={n:+m.n||0,ok:+m.ok||0,l:m.l}});return o}
  async function sendTo(id,n,topic,rw,from){const st=await statsOf(id);const list=pickWeak(qsFromStats(st),st.tp||{},n,topic);let i=0;
@@ -1049,7 +1042,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   <div class="rqrow"><label class="sl2"><span>Antall spørsmål</span><input type="number" id="rqN" min="1" max="50" step="1" inputmode="numeric" value="${RQ.n}"></label>
   <label class="sl2"><span>Mynter per riktig svar</span><select id="rqRw">${RW.map(v=>`<option value="${v}"${RQ.rw===v?' selected':''}>${v} mynter</option>`).join('')}</select></label></div>
   <button class="btn em" data-act="rqSend"${on.length&&!RQ.busy?'':' disabled'}>${RQ.busy?'Sender …':`Send ${RQ.n} spørsmål til alle pålogget`}</button>
-  <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne: de spørsmålene hen har svart dårligst på først, så de svakeste temaene. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
+  <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne, helt tilfeldige spørsmål. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
   <h3 style="margin-top:18px">Fast påminnelse</h3>
   ${(()=>{const u=undoGet();if(!u)return'';const r=X.remind&&X.remind();return[u.txt&&!(r&&r.text&&r.every)?`<div class="rqundo"><span>Slettet: tekstpåminnelsen «${esc(u.txt.text)}» ${evTxt(+u.txt.every)}</span><button class="btn" data-act="rqUndoTxt">↩ Angre</button></div>`:'',u.q&&!REMS.some(x=>x.id===u.q.id)?`<div class="rqundo"><span>Slettet: ${u.q.n} spørsmål ${evTxt(u.q.every)}${u.q.txt?' · «'+esc(u.q.txt)+'»':''}</span><button class="btn" data-act="rqUndoQ">↩ Angre</button></div>`:''].join('')})()}
   ${(()=>{const r=X.remind&&X.remind();return r&&r.text&&r.every?`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff">Slå av tekstpåminnelsen</button></div></div>`:''})()}
