@@ -181,17 +181,20 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const ls=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}};
  const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
  const TK=Object.keys(TOP),num=v=>+v||0,MINR=5,MAXR=200;
- const AU={n:3,rw:Math.max(MINR,Math.min(MAXR,+ls('pm-au-rw',25)||25)),pick:{},all:false,sent:{},pl:{},st:{},at:0,busy:false};
+ const AU={n:3,rw:Math.max(MINR,Math.min(MAXR,+ls('pm-au-rw',25)||25)),pick:{},all:false,sent:{},pl:{},st:{},at:0,busy:false,md:ls('pm-au-md','rnd')==='weak'?'weak':'rnd'};
  const isOn=id=>Date.now()-num((AU.pl[id]||{}).last)<60000;
  const pname=id=>String((AU.pl[id]||{}).name||(AU.st[id]||{}).name||'Trener').slice(0,16);
  function weak(id){const tp=(AU.st[id]||{}).tp||{};const r=TK.map(k=>{const o=tp[k]||{},m=num(o.n);return{k,m,a:m>=3?num(o.ok)/m:null}});const kn=r.filter(x=>x.a!=null).sort((a,b)=>a.a-b.a),un=r.filter(x=>x.a==null).sort((a,b)=>a.m-b.m);return[...kn.filter(x=>x.a<.8),...un,...kn.filter(x=>x.a>=.8)].slice(0,2)}
- function qsFor(id,n){/* helt tilfeldige spørsmål */const pool=MCQ.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,n)}
+ const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+ /* tilfeldige spørsmål fra alle temaer, eller tilfeldige spørsmål innen elevens to svakeste temaer */
+ function qsFor(id,n){if(AU.md!=='weak')return shuf(MCQ.slice()).slice(0,n);const tp=weak(id).map(x=>x.k),inT=shuf(MCQ.filter(q=>tp.includes(q.t)));return inT.length>=n?inT.slice(0,n):inT.concat(shuf(MCQ.filter(q=>!tp.includes(q.t))).slice(0,n-inT.length))}
  const list=()=>{const uid=P.uid;return Object.keys(AU.pl).filter(id=>id!==uid&&(AU.all||isOn(id))).sort((a,b)=>(isOn(b)-isOn(a))||pname(a).localeCompare(pname(b),'nb'))};
  const chosen=()=>list().filter(id=>AU.pick[id]!==false);
  async function load(){const db=P.db;if(!db)return;try{const [p,s]=await Promise.all([db.collection('profiles').get(),db.collection('stats').get()]);const a={},b={};p.docs.forEach(d=>a[d.id]=d.data()||{});s.docs.forEach(d=>b[d.id]=d.data()||{});AU.pl=a;AU.st=b;AU.at=Date.now()}catch(e){}draw()}
  const spr=o=>{try{return window.PM&&window.PM._&&window.PM._.trainer?window.PM._.trainer(1.5,o):''}catch(e){return''}};
  function html(){const L=list(),C=chosen(),tot=C.length*AU.n;
-  return`<div class="row"><span>Antall per elev:</span>${[1,2,3,5,8,10].map(n=>`<button class="btn${AU.n===n?' em':' ghost'}" data-act="auN" data-n="${n}">${n}</button>`).join('')}</div>
+  return`<div class="row"><span>Spørsmål:</span><button class="btn${AU.md==='rnd'?' em':' ghost'}" data-act="auMd" data-v="rnd">🎲 Tilfeldige</button><button class="btn${AU.md==='weak'?' em':' ghost'}" data-act="auMd" data-v="weak">🎯 Svakeste temaer</button></div><p class="muted" style="margin:4px 0 10px">${AU.md==='weak'?'Hver elev får tilfeldige spørsmål fra de to temaene de svarer dårligst på. Eleven ser «Dette er dine svakeste temaer».':'Hver elev får helt tilfeldige spørsmål fra alle temaer. Eleven ser «Tilfeldige spørsmål».'}</p>
+  <div class="row"><span>Antall per elev:</span>${[1,2,3,5,8,10].map(n=>`<button class="btn${AU.n===n?' em':' ghost'}" data-act="auN" data-n="${n}">${n}</button>`).join('')}</div>
   <div class="aurw"><span><b>Mynter per riktig svar</b><br><small class="muted">Skriv inn selv (${MINR}–${MAXR}) eller trykk et forslag</small></span><input type="number" id="auRw" min="${MINR}" max="${MAXR}" step="1" value="${AU.rw}" aria-label="Mynter per riktig svar">${[5,10,25,50].map(v=>`<button class="btn${AU.rw===v?' em':' ghost'}" data-act="auRwQ" data-v="${v}">${v}</button>`).join('')}</div>
   <div class="row" style="justify-content:space-between;margin-top:12px"><b>Hvem skal få øvingen? (${C.length} av ${L.length} valgt)</b><span class="row"><button class="btn ghost" data-act="auSel" data-v="1">Velg alle</button><button class="btn ghost" data-act="auSel" data-v="0">Velg ingen</button></span></div>
   <label class="chk" style="padding:4px 0"><input type="checkbox" id="auAll"${AU.all?' checked':''}><span>Vis også de som ikke er pålogget (de får spørsmålene neste gang de åpner spillet)</span></label>
@@ -199,17 +202,18 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   <div class="row" style="margin-top:10px"><button class="btn em" data-act="auSend"${C.length&&!AU.busy?'':' disabled'}>${AU.busy?'Sender …':`Send ${AU.n} spørsmål til ${C.length} valgte (${tot} totalt, ${AU.rw} mynter per riktig)`}</button></div>`}
  function draw(){const box=document.querySelector('#v-admin .autobox');if(!box)return;let mine=box.querySelector('#auMine');
   if(!mine){const kill=[box.querySelector('#autoR')&&box.querySelector('#autoR').closest('.row'),box.querySelector('.autolist'),box.querySelector('[data-act="autoSend"]')&&box.querySelector('[data-act="autoSend"]').closest('.row')];kill.forEach(x=>x&&x.remove());
-   const p=box.querySelector('p.muted');if(p)p.textContent='Hver elev får spørsmål fra de to temaene de svarer dårligst på. Spørsmål de har bommet på før, kommer først. Du velger antall, mynter og hvem som får.';
+   const p=box.querySelector('p.muted');if(p)p.textContent='Velg om elevene skal få tilfeldige spørsmål eller spørsmål fra sine svakeste temaer. Du velger også antall, mynter og hvem som får.';
    (p||box.querySelector('h3')).insertAdjacentHTML('afterend','<div id="auMine"></div>');mine=box.querySelector('#auMine')}
   const a=document.activeElement,keep=a&&a.id==='auRw'?{s:a.selectionStart}:null;mine.innerHTML=html();if(keep){const i=$('#auRw');if(i){i.focus();try{i.setSelectionRange(keep.s,keep.s)}catch(e){}}}}
  const setRw=v=>{AU.rw=Math.max(MINR,Math.min(MAXR,Math.round(+v||0)||AU.rw));lsSet('pm-au-rw',AU.rw)};
  ACT.auN=b=>{AU.n=+b.dataset.n;draw()};
+ ACT.auMd=b=>{AU.md=b.dataset.v==='weak'?'weak':'rnd';lsSet('pm-au-md',AU.md);draw()};
  ACT.auRwQ=b=>{setRw(b.dataset.v);draw()};
  ACT.auSel=b=>{list().forEach(id=>AU.pick[id]=b.dataset.v==='1');draw()};
  document.addEventListener('change',e=>{const t=e.target;if(t.id==='auRw'){setRw(t.value);draw()}else if(t.id==='auAll'){AU.all=t.checked;draw()}else if(t.classList&&t.classList.contains('auChk')){AU.pick[t.value]=t.checked;draw()}});
  document.addEventListener('input',e=>{if(e.target.id==='auRw'){const v=+e.target.value;if(v>=MINR&&v<=MAXR){AU.rw=Math.round(v);lsSet('pm-au-rw',AU.rw);const b=document.querySelector('[data-act="auSend"]');if(b&&!AU.busy)b.textContent=`Send ${AU.n} spørsmål til ${chosen().length} valgte (${chosen().length*AU.n} totalt, ${AU.rw} mynter per riktig)`}}});
  ACT.auSend=async()=>{const db=P.db,uid=P.uid;const ids=chosen();if(!db||!uid||!ids.length||AU.busy)return;const i0=$('#auRw');if(i0)setRw(i0.value);AU.busy=true;draw();let tot=0,i=0;
-  for(const id of ids){for(const q of qsFor(id,AU.n)){try{await db.collection('quiz/'+id+'/q').add({qid:q.id,from:uid,rw:AU.rw,at:Date.now()+i++});tot++}catch(e){}}AU.sent[id]=Date.now()}
+  for(const id of ids){const tp=AU.md==='weak'?weak(id).map(x=>x.k):[];for(const q of qsFor(id,AU.n)){try{await db.collection('quiz/'+id+'/q').add({qid:q.id,from:uid,rw:AU.rw,md:AU.md,tp,at:Date.now()+i++});tot++}catch(e){}}AU.sent[id]=Date.now()}
   AU.busy=false;F.toast(`Sendt ${tot} spørsmål til ${ids.length} elev${ids.length===1?'':'er'} (${AU.rw} mynter per riktig).`);draw()};
  const o=R.admin;R.admin=()=>{if(o)o();try{draw();if(Date.now()-AU.at>20000)load()}catch(e){console.error(e)}};
  setInterval(()=>{if(P.cur==='admin'&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#auMine'))load()},20000);

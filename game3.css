@@ -509,3 +509,9 @@ table.heat th{font-size:12px;text-align:center}
 /* mens et spørsmål er åpent: teksten kan ikke markeres eller kopieres, og den skrives ikke ut */
 body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media print{body.qlock{visibility:hidden}}
+/* admin-spørsmål: tema-linje og myk overgang til neste spørsmål */
+.qtopic{margin:6px 0 0;padding:6px 10px;border-radius:8px;background:#eef1ff;color:#1d1b33;font-size:.9rem}
+.qtopic.weak{background:#ffe9e4}
+.qfade{animation:qfade .35s ease}
+@keyframes qfade{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.qfade{animation:none}}
