@@ -917,7 +917,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  /* kurven: én knapp, «Utfør alt», utfører kurven og det som er valgt i fanen */
  function drawCart(){document.querySelectorAll('.actbox').forEach(box=>{const go=box.querySelector('[data-act="abGo"]');if(!go)return;let c=box.querySelector('.cartwrap');if(!c){go.insertAdjacentHTML('beforebegin',`<button class="btn ghost cartadd" data-act="cartAdd" data-sc="${esc(box.dataset.sc)}">➕ Legg i kurven</button><div class="cartwrap"></div>`);c=box.querySelector('.cartwrap')}c.innerHTML=cartHtml();
   if(CART.length&&go.disabled){go.disabled=false;go.dataset.cartOnly='1'}else if(!CART.length&&go.dataset.cartOnly){delete go.dataset.cartOnly;go.disabled=true}
-  go.textContent=CART.length?`Utfør alt (${CART.length} i kurven${go.dataset.cartOnly?'':' + det du har valgt'})`:'Utfør alt'})}
+  /* «Utfør alt for Hevar og Malla»: alle som får noe, fra kurven og fra det som er valgt nå */
+  const ppl=[...new Set([...CART.map(x=>x.pid),...(go.dataset.cartOnly?[]:chosen(box))])].map(pname),who=ppl.length>3?ppl.slice(0,3).join(', ')+` og ${ppl.length-3} til`:ppl.length>1?ppl.slice(0,-1).join(', ')+' og '+ppl[ppl.length-1]:ppl[0]||'';
+  go.textContent=who?'Utfør alt for '+who:'Utfør alt'})}
  /* 3) vis bare det de valgte spillerne har når du skal ta noe */
  const chosen=box=>[...box.querySelectorAll('.abp input[data-abto]:checked')].map(i=>i.dataset.abto);
  function decorate(){document.querySelectorAll('.actbox').forEach(box=>{const ids=chosen(box);const modeTxt=((box.querySelector('.abmode .btn.em')||{}).textContent||'').trim();const tab=((box.querySelector('.abtabs .btn.em')||{}).textContent||'').trim();const body=box.querySelector('.abbody');if(!body)return;
