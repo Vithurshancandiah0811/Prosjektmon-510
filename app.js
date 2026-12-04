@@ -1310,13 +1310,18 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const joined=()=>Object.entries(PART).filter(([,p])=>p&&p.ok).map(([id,p])=>({id,name:nm(id,p.name),at:+p.at||0}));
  /* ---- premie ---- */
  function prizeTxt(p){if(!p)return'';if(p.kind==='coins')return(+p.n||0)+' mynter';if(p.kind==='cl'){const c=(X.CL||[]).find(x=>x.id===p.id);return c?c.n:'et klesplagg'}if(p.kind==='item'){const it=(X.SHOP_IT||[]).find(x=>x.id===p.id);return(+p.n||1)+' × '+(it?it.n:p.id)}if(p.kind==='txt')return String(p.txt||'').slice(0,80);return''}
- async function award(){if(!Q||!isAdm()||Q.awarded||Q.by!==P.uid)return;if(Date.now()<endAt(Q)+1500)return;await loadAns();const sc=scores(Q.n-1).filter(r=>r.n>0);const w=sc[0]||null;const pz=Q.prize||{};
+ /* premien deles ut bare én gang per quiz: låst mens den deles ut, og husket per quiz-id (også etter omlasting),
+    selv om lq/cur leses inn igjen med awarded:0 før lagringen er ferdig */
+ const AWD=new Set((()=>{try{return JSON.parse(localStorage.getItem('pm-lqawd')||'[]')}catch(e){return[]}})());let awBusy=false;
+ const awMark=id=>{AWD.add(id);try{localStorage.setItem('pm-lqawd',JSON.stringify([...AWD].slice(-30)))}catch(e){}};
+ async function award(){if(!Q||!isAdm()||Q.awarded||Q.by!==P.uid||awBusy||AWD.has(Q.id))return;if(Date.now()<endAt(Q)+1500)return;awBusy=true;const qid=Q.id;
+  try{await loadAns();if(!Q||Q.id!==qid||Q.awarded)return;awMark(qid);const sc=scores(Q.n-1).filter(r=>r.n>0);const w=sc[0]||null;const pz=Q.prize||{};
   try{if(w&&pz.kind&&pz.kind!=='txt'){const g=pz.kind==='coins'?{kind:'coins',n:Math.max(1,Math.min(100000,+pz.n||0))}:pz.kind==='cl'?{kind:'cl',id:pz.id}:{kind:'item',id:pz.id,n:Math.max(1,Math.min(50,+pz.n||1))};
     await P.db.collection('gifts/'+w.id+'/g').add({...g,from:P.uid,note:'Premie for å vinne felles quiz! 🏆',at:Date.now()})}
    Q={...Q,awarded:1,win:w?{id:w.id,name:w.name,n:w.n}:null,res:sc.slice(0,10)};await P.db.doc('lq/cur').set(Q);
    /* automatisk gratulasjon til vinneren: kommer som banner («Melding til alle») hos alle */
    if(w){const wn=String((ANS[w.id]||{}).name||(SOC.pl[w.id]||{}).name||'vinneren').slice(0,16);try{await P.db.collection('bc').add({text:'🏆 Gratulerer '+wn+', du er ordentlig nøøøøøørd!! (vant felles quiz med '+w.n+' av '+Q.n+' riktige)',from:P.uid,at:Date.now()})}catch(e){}}
-   F.toast(w?'🏆 '+w.name+' vant felles quiz'+(pz.kind&&pz.kind!=='txt'?' og fikk premien':'')+'!':'Felles quiz ferdig. Ingen fikk poeng.')}catch(e){}}
+   F.toast(w?'🏆 '+w.name+' vant felles quiz'+(pz.kind&&pz.kind!=='txt'?' og fikk premien':'')+'!':'Felles quiz ferdig. Ingen fikk poeng.')}catch(e){}}finally{awBusy=false}}
  /* ================= ADMIN ================= */
  const FORM={t:'alle',n:10,sec:20,when:'5',clock:'',pk:'coins',pn:500,pcl:'',pit:'candy',pin:3,ptxt:''};
  /* «Lag ny quiz»: den ferdige quizen skjules i admin-boksen, også etter at den lastes inn på nytt fra databasen */

@@ -515,3 +515,16 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .qfade{animation:qfade .35s ease}
 @keyframes qfade{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.qfade{animation:none}}
+/* penger fra venner: Godta / Avslå øverst */
+#payBanner{position:fixed;top:8px;left:50%;z-index:9998;width:min(640px,calc(100vw - 16px));display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;background:#1d1b33;color:#fff;border:2px solid #ffc92e;border-radius:12px;box-shadow:0 6px 18px rgb(0 0 0/.3);padding:10px 12px;font-size:.92rem;transform:translate(-50%,calc(-100% - 20px));transition:transform .35s ease}
+#payBanner.on{transform:translate(-50%,0)}
+#payBanner .pbic{font-size:22px;line-height:1}
+#payBanner .pbtx{flex:1;min-width:160px}
+#payBanner .pbtx p{margin:0;overflow-wrap:anywhere}
+#payBanner .pbtag{font-size:.72rem;color:#ffc92e}
+#payBanner .pbbt{display:flex;gap:8px}
+#payBanner .pbbt .btn{padding:6px 12px;font-size:.88rem}
+@media (prefers-reduced-motion:reduce){#payBanner{transition:none}}
+/* admin: det som venter på spilleren */
+.pgbox{border-color:#ffc92e;background:#fff8e1;margin-bottom:12px}
+.pglist{margin:6px 0 0;padding-left:20px}.pglist li{margin:2px 0}
