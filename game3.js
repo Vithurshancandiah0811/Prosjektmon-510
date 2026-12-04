@@ -621,6 +621,7 @@ function glHas(gs){const done=gs.filter(g=>!g._p&&g.res);if(!done.length)return'
   if(r.w!=null)o.push((r.w?'har ':'har ikke ')+nm);else if(r.car!=null)o.push((r.car?'har ':'har ikke ')+nm);else if(r.it!=null)o.push(k==='itemsTake'?r.it+' gjenstander':r.it+' × '+nm);else if(r.wn!=null)o.push(r.wn+' klesplagg');else if(r.m!=null)o.push(r.m+' monstre')}
  if(done.some(g=>/^coins/.test(g.kind)))o.unshift(last.c+' mynter');if(done.some(g=>/^xp/.test(g.kind)))o.push(last.x+' XP');const t=[...new Set(o)].join(', ');return!t?'':/^har /.test(t)?t:'har nå '+t}
 function glStat(x,ids){const per=[];for(const id of ids){const e=typeof PG!=='undefined'&&PG[id];const gs=e?[...e.values()].filter(g=>g.op===x.op):[];per.push({id,gs,w:gs.some(g=>g._p),k:gs.length>0})}
+ if(per.some(p=>p.gs.some(g=>g._lost)))return`<span class="glst bad" title="Fant den ikke i databasen">⚠️ ble ikke sendt</span> `;
  const known=per.filter(p=>p.k);if(!known.length)return'';const wait=known.filter(p=>p.w).length,got=known.length-wait;
  if(ids.length===1){const p=known[0],h=glHas(p.gs);return p.w?`<span class="glst w" title="Spilleren har ikke fått det ennå">⏳ venter</span> `:`<span class="glst ok" title="Spilleren har fått det">✓ mottatt${h?' · '+esc(h):''}</span> `}
  const det=known.map(p=>esc(pname(p.id))+': '+(p.w?'⏳ venter':'✓ '+esc(glHas(p.gs)||'mottatt'))).join('<br>');
@@ -638,9 +639,10 @@ function pgAdd(id,g){if(!PGK.includes(g.kind))return;const e=PG[id]=PG[id]||new 
 function pgSig(id){const e=PG[id];return e?[...e.values()].map(g=>pgKey(g)+(g._p?'p':'d')).join(','):''}
 async function pgLoad(id){if(!isAdm()||!db||!id)return false;const before=pgSig(id);try{const sn=await db.collection('gifts/'+id+'/g').get();const e=PG[id]=PG[id]||new Map(),live=new Set(),now=Date.now();
  for(const d of sn.docs){const g=d.data()||{};if(!admUid(g.from)||!PGK.includes(g.kind))continue;const k=pgKey(g);live.add(k);const o=e.get(k);e.set(k,{...g,at:+g.at||0,_p:g.got?0:1,_done:g.got?+g.got:0,_seen:o&&o._seen||now})}
- for(const[k,g]of e){if(live.has(k))continue;/* nettopp lagt til og ikke lest tilbake ennå */if(g._p&&!g._seen&&now-g.at<8000)continue;if(g._p){g._p=0;g._done=g._done||now}if(!g._p&&now-(g._done||g.at)>15*60000)e.delete(k)}}catch(err){}return pgSig(id)!==before}
+ for(const[k,g]of e){if(live.has(k))continue;/* nettopp lagt til og ikke lest tilbake ennå */if(g._p&&!g._seen&&now-g.at<8000)continue;
+  /* aldri funnet i databasen: ble ikke lagret. Ikke «mottatt» */if(g._p&&!g._seen){g._p=0;g._lost=1;continue}if(g._lost){if(now-g.at>15*60000)e.delete(k);continue}if(g._p){g._p=0;g._done=g._done||now}if(!g._p&&now-(g._done||g.at)>15*60000)e.delete(k)}}catch(err){}return pgSig(id)!==before}
 /* det som teller med: alt som venter, og det spilleren har fått men som profilen ennå ikke viser */
-function pgList(id){const e=PG[id];if(!e)return[];/* sAt = da mynter og XP sist ble skrevet i profilen. last oppdateres hvert sekund og sier ingenting om dem */const last=num((SOC.pl[id]||{}).sAt);return[...e.values()].filter(g=>g._p||last<(g._done||0)+1500).sort((a,b)=>a.at-b.at)}
+function pgList(id){const e=PG[id];if(!e)return[];/* sAt = da mynter og XP sist ble skrevet i profilen. last oppdateres hvert sekund og sier ingenting om dem */const last=num((SOC.pl[id]||{}).sAt);return[...e.values()].filter(g=>!g._lost&&(g._p||last<(g._done||0)+1500)).sort((a,b)=>a.at-b.at)}
 function pgWait(id){return pgList(id).filter(g=>g._p)}
 function pgProj(id,base,kAdd,kSet){let v=num(base);for(const g of pgList(id)){const n=Math.floor(+g.n||0);if(g.kind===kAdd)v=Math.max(0,v+n);else if(g.kind===kSet)v=Math.max(0,n)}return v}
 function coinsNow(id){const p=SOC.pl[id]||{},st=SOC.stats[id]||{};return pgProj(id,p.coins!=null?p.coins:st.coins,'coins','coinsSet')}
