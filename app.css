@@ -510,3 +510,7 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .undosnack span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .undosnack .btn{white-space:nowrap;padding:6px 12px;min-height:0}.undosnack .usx{background:none;border:0;color:#fff;font-size:16px;cursor:pointer;padding:4px}
 .gllog{border:2px dashed #9aa3bd;border-radius:8px;padding:8px 10px;margin:4px 0 10px}.gllog .glrow{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-top:6px;flex-wrap:wrap}.gllog .glrow span{flex:1 1 180px;min-width:0}
+/* admin: fjern klovnestempel på topplista */
+.lbunsh{margin-left:6px;padding:1px 8px;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:600 .72rem Inter,system-ui,sans-serif;cursor:pointer;vertical-align:middle;opacity:.8}
+.lbunsh:hover{opacity:1;background:rgb(200 16 46/.1)}
+.lbunsh:disabled{opacity:.4;cursor:default}
