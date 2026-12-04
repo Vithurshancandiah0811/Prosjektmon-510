@@ -488,7 +488,7 @@ async function socInit(){if(SOC.init||!db||!uid||!ready)return;SOC.init=true;
  await loadXA();if(isAdm()&&!TABS.some(t=>t[0]==='admin')){TABS.push(['admin','Admin']);buildNav()}
  heartbeat();socPoll();pushProg();render()}
 setInterval(()=>{if(!SOC.init)socInit()},1500);
-async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead();try{await db.doc('profiles/'+uid).set({name:(S.name||'Trener').slice(0,16),k:l?l.k:'k9',ev:l?l.ev:0,lv:l?l.lv:1,o:safeO(outfit()),xp:S.xp||0,coins:S.coins||0,mons:mons().length,...accTot(),tab:String(P.cur||'').slice(0,20),last:Date.now(),ver:VER,...presence()})}catch(e){}}
+async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead();try{await db.doc('profiles/'+uid).set({name:(S.name||'Trener').slice(0,16),k:l?l.k:'k9',ev:l?l.ev:0,lv:l?l.lv:1,o:safeO(outfit()),xp:S.xp||0,coins:S.coins||0,mons:mons().length,...accTot(),tab:String(P.cur||'').slice(0,20),last:Date.now(),sAt:Date.now(),ver:VER,...presence()})}catch(e){}}
 setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},20000);
 /* går du ut av appen, vises du som borte med en gang; kommer du tilbake, som pålogget med en gang */
 document.addEventListener('visibilitychange',()=>{if(!SOC.init||!db||!uid||GS.wiping)return;if(document.visibilityState==='hidden'){db.doc('profiles/'+uid).update({last:Date.now()-61000}).catch(()=>{})}else heartbeat()});
@@ -514,7 +514,7 @@ async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('g
   const ok=admUid(g.from);if(ok)try{applyGift(g)}catch(e){console.error(e)}
   /* mottatt + hva spilleren har etterpå, så admin kan dobbeltsjekke */
   if(!g.got)db.doc(P_+d.id).set({...g,got:now,res:ok?gRes(g):{no:1}}).catch(()=>{})}
- if(ch)saveS()}
+ if(ch){saveS();/* admin skal se de nye tallene med en gang, ikke etter neste 20-sekunders oppdatering */try{heartbeat()}catch(e){}}}
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
   {await loadGone();try{await loadXA();const c=await db.doc('config/admins').get();if(c.exists){const d=c.data();SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:SOC.ownerUid;if(isAdm()&&!TABS.some(t=>t[0]==='admin'))TABS.push(['admin','Admin']);buildNav();if(!isAdm()&&(P.cur==='admin'||P.cur==='kontroll'))go('kart')}}catch(e){}
@@ -640,7 +640,7 @@ async function pgLoad(id){if(!isAdm()||!db||!id)return false;const before=pgSig(
  for(const d of sn.docs){const g=d.data()||{};if(!admUid(g.from)||!PGK.includes(g.kind))continue;const k=pgKey(g);live.add(k);const o=e.get(k);e.set(k,{...g,at:+g.at||0,_p:g.got?0:1,_done:g.got?+g.got:0,_seen:o&&o._seen||now})}
  for(const[k,g]of e){if(live.has(k))continue;/* nettopp lagt til og ikke lest tilbake ennå */if(g._p&&!g._seen&&now-g.at<8000)continue;if(g._p){g._p=0;g._done=g._done||now}if(!g._p&&now-(g._done||g.at)>15*60000)e.delete(k)}}catch(err){}return pgSig(id)!==before}
 /* det som teller med: alt som venter, og det spilleren har fått men som profilen ennå ikke viser */
-function pgList(id){const e=PG[id];if(!e)return[];const last=num((SOC.pl[id]||{}).last);return[...e.values()].filter(g=>g._p||last<(g._done||0)+1500).sort((a,b)=>a.at-b.at)}
+function pgList(id){const e=PG[id];if(!e)return[];/* sAt = da mynter og XP sist ble skrevet i profilen. last oppdateres hvert sekund og sier ingenting om dem */const last=num((SOC.pl[id]||{}).sAt);return[...e.values()].filter(g=>g._p||last<(g._done||0)+1500).sort((a,b)=>a.at-b.at)}
 function pgWait(id){return pgList(id).filter(g=>g._p)}
 function pgProj(id,base,kAdd,kSet){let v=num(base);for(const g of pgList(id)){const n=Math.floor(+g.n||0);if(g.kind===kAdd)v=Math.max(0,v+n);else if(g.kind===kSet)v=Math.max(0,n)}return v}
 function coinsNow(id){const p=SOC.pl[id]||{},st=SOC.stats[id]||{};return pgProj(id,p.coins!=null?p.coins:st.coins,'coins','coinsSet')}
@@ -676,12 +676,12 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><input type="text" class="abMsg" data-sc="${scope}" maxlength="200" value="${esc(A.msg)}" placeholder="F.eks. Bra jobba! / Fokuser nå!"></label>
  <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør</button></div>`}
 function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
- if(A.tab==='coins'){const n=Math.max(0,Math.floor(+A.n||0));if(A.coinMode==='give'&&n)acts.push([{kind:'coins',n},'gi '+n+' mynter']);if(A.coinMode==='take'&&n)acts.push([{kind:'coins',n:-n},'ta '+n+' mynter']);if(A.coinMode==='set')acts.push([{kind:'coinsSet',n},'sett myntene til '+n+(n?'':' (ta alle)')])}
+ if(A.tab==='coins'){const n=Math.max(0,Math.min(100000,Math.floor(+A.n||0)));if(A.coinMode==='give'&&n)acts.push([{kind:'coins',n},'gi '+n+' mynter']);if(A.coinMode==='take'&&n)acts.push([{kind:'coins',n:-n},'ta '+n+' mynter']);if(A.coinMode==='set')acts.push([{kind:'coinsSet',n},'sett myntene til '+n+(n?'':' (ta alle)')])}
  else if(A.tab==='mon')[...A.sel].filter(k=>k.startsWith('mon:')).forEach(k=>{const id=k.slice(4);if(SP[id])acts.push([{kind:'mon',id,n:Math.max(1,Math.min(50,+A.lv||10))},'gi '+SP[id].n[0]+' nv. '+(+A.lv||10)])});
  else if(A.tab==='cl')[...A.sel].forEach(k=>{if(k.startsWith('car:')){const c=carOf(k.slice(4));if(c)acts.push([{kind:A.clMode==='give'?'car':'carTake',id:c.id},(A.clMode==='give'?'gi ':'ta ')+c.n]);return}if(!k.startsWith('cl:'))return;const c=clo(k.slice(3));if(c)acts.push([{kind:A.clMode==='give'?'cl':'clTake',id:c.id},(A.clMode==='give'?'gi ':'ta ')+c.n])});
- else if(A.tab==='item')Object.entries(A.it).forEach(([id,n])=>{n=Math.floor(+n||0);const it=SHOP_IT.find(x=>x.id===id);if(n>0&&it)acts.push([{kind:A.itMode==='give'?'item':'itemTake',id,n},(A.itMode==='give'?'gi ':'ta ')+n+' × '+it.n])});
+ else if(A.tab==='item')Object.entries(A.it).forEach(([id,n])=>{n=Math.max(0,Math.min(50,Math.floor(+n||0)));const it=SHOP_IT.find(x=>x.id===id);if(n>0&&it)acts.push([{kind:A.itMode==='give'?'item':'itemTake',id,n},(A.itMode==='give'?'gi ':'ta ')+n+' × '+it.n])});
  else if(A.tab==='take')[...A.sel].filter(k=>k.startsWith('take:')).forEach(k=>{const m={'take:coinsAll':[{kind:'coinsSet',n:0},'ta alle myntene'],'take:itemsAll':[{kind:'itemsTake'},'ta alle gjenstandene'],'take:clAll':[{kind:'clTakeAll'},'ta alle klærne'],'take:bestMon':[{kind:'monTake'},'ta beste monster']}[k];if(m)acts.push(m)});
- else if(A.tab==='xp'){const n=Math.max(0,Math.floor(+A.xpN||0));if(A.xpMode==='take'&&n)acts.push([{kind:'xp',n:-n},'ta '+n+' XP']);if(A.xpMode==='give'&&n)acts.push([{kind:'xp',n},'gi '+n+' XP']);if(A.xpMode==='set')acts.push([{kind:'xpSet',n},'sett XP til '+n])}
+ else if(A.tab==='xp'){const n=Math.max(0,Math.min(1000000,Math.floor(+A.xpN||0)));if(A.xpMode==='take'&&n)acts.push([{kind:'xp',n:-n},'ta '+n+' XP']);if(A.xpMode==='give'&&n)acts.push([{kind:'xp',n},'gi '+n+' XP']);if(A.xpMode==='set')acts.push([{kind:'xpSet',n},'sett XP til '+n])}
  else if(A.tab==='admin')acts.push([{kind:'admRole'},A.admMode==='add'?'gjør til admin':'fjern admin-rollen'])
  else if(A.tab==='remind'&&A.msg.trim())acts.push([{kind:'remind'},'send påminnelsen']);
  const ok=ids.length&&acts.length;return{ok,ids,acts,txt:!ids.length?'Velg minst én spiller.':!acts.length?(A.tab==='remind'?'Skriv påminnelsen i meldingsfeltet.':'Velg hva som skal skje.'):esc(acts.map(x=>x[1]).join(', '))+' til '+esc(ids.map(pname).join(', '))+(acts.length*ids.length>1?' ('+acts.length*ids.length+' handlinger)':'')}}
@@ -693,8 +693,8 @@ ACT.abNum=b=>{const A=AB[abScope(b)];if(!A)return;A.n=+b.dataset.n;render()};
 ACT.abWho=b=>{const A=AB[abScope(b)];if(!A)return;const w=b.dataset.w,ids=Object.keys(SOC.pl).filter(x=>x!==uid);A.to=new Set(w==='all'?ids:w==='online'?ids.filter(isOnline):[]);render()};
 document.addEventListener('change',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.dataset.abto){t.checked?A.to.add(t.dataset.abto):A.to.delete(t.dataset.abto);render()}});
 document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.classList.contains('abN'))A.n=+t.value;else if(t.classList.contains('abLv'))A.lv=+t.value;else if(t.classList.contains('abItN'))A.it[t.dataset.id]=+t.value;else if(t.classList.contains('abMsg'))A.msg=t.value;else return;const box=t.closest('.actbox'),sum=box&&box.querySelector('.absum'),go_=box&&box.querySelector('[data-act="abGo"]');if(sum){const pl=abPlan(A);sum.innerHTML='<b>Oppsummering:</b> '+pl.txt;go_.disabled=!pl.ok}});
-ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A)return;const pl=abPlan(A);if(!pl.ok)return;b.disabled=true;const note=A.msg.slice(0,200);let i=0;for(const id of pl.ids)for(const [g] of pl.acts){await db.collection('gifts/'+id+'/g').add({...g,from:uid,note,at:Date.now()+i++}).catch(()=>{})}
- toast('Utført: '+pl.acts.length*pl.ids.length+' handling'+(pl.acts.length*pl.ids.length>1?'er':'')+' for '+(pl.ids.length===1?pname(pl.ids[0]):pl.ids.length+' spillere'));A.sel=new Set();A.it={};render()};
+ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A)return;const pl=abPlan(A);if(!pl.ok)return;b.disabled=true;const note=A.msg.slice(0,200);let i=0,ok=0,bad=0;for(const id of pl.ids)for(const [g] of pl.acts){try{await db.collection('gifts/'+id+'/g').add({...g,from:uid,note,at:Date.now()+i++});ok++}catch(e){bad++}}
+ const tot=pl.acts.length*pl.ids.length;toast(bad?`⚠️ ${bad} av ${tot} handlinger ble ikke lagret. Sjekk nettet og prøv igjen.`:'Utført: '+tot+' handling'+(tot>1?'er':'')+' for '+(pl.ids.length===1?pname(pl.ids[0]):pl.ids.length+' spillere')+'. Se ⏳/✓ under «Nylig utført».');A.sel=new Set();A.it={};render()};
 /* «Melding til alle» vises alltid som popup */
 /* «Melding til alle» og faste påminnelser: banner som glir ned fra toppen, ingen mørk bakgrunn.
    Ett banner om gangen; flere venter i kø. Forsvinner selv etter 10 sekunder (BNMS), eller med ✕. */
