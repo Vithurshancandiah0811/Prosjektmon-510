@@ -199,3 +199,18 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 .vlcasadm{margin-top:12px;padding:10px;border:2px dashed #c9a24e;border-radius:10px;background:#fff8e1}
 .vlcasadm h4{margin:0 0 6px}.vlcasadm .row{margin:6px 0;gap:6px;flex-wrap:wrap}
 .vlcasl{display:flex;flex-wrap:wrap;gap:6px}.vlcasl .btn{font-size:.85rem;padding:4px 8px}
+/* Penger mistet på casino: vinduet */
+.vlcs h4{margin:14px 0 6px}
+.vlcs-big{text-align:center;font-size:30px;font-weight:900;margin:4px 0 0}.vlcs-big small{font-size:14px;font-weight:600}
+.vlcs-sub{text-align:center;margin:0 0 10px}
+.vlks{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}
+.vlk{background:#f3f1ea;border-radius:8px;padding:6px 8px;text-align:center}.vlk b{display:block;font-size:1.05rem}.vlk span{font-size:.75rem;color:#5a5f7a}
+.vlk.ok b{color:#1f7a35}.vlk.bad b{color:#b3261e}
+.vlgrow{margin:6px 0}.vlgrow>span{font-weight:700}.vlgrow small{display:block;color:#5a5f7a}
+.vlgbar{height:8px;background:#eee6d2;border-radius:4px;overflow:hidden;margin:3px 0}.vlgbar i{display:block;height:100%;background:linear-gradient(90deg,#ffc92e,#e3350d)}
+.vlcstop{padding-left:22px;margin:4px 0}.vlcstop li{display:flex;justify-content:space-between;gap:8px;padding:2px 0}.vlcstop li.me{font-weight:800;background:#fff3c4;border-radius:6px;padding:2px 6px}
+.vlcsmy{margin:6px 0;padding-left:20px}.vlcs-tip{text-align:center;margin-top:12px}
+/* tallet over bunken spretter når noen taper */
+.vlcaspile.bump{animation:vlbump .6s ease}
+@keyframes vlbump{0%{transform:translateY(0)}30%{transform:translateY(-4px)}100%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.vlcaspile.bump{animation:none}}
