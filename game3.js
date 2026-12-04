@@ -674,7 +674,7 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  const plan=abPlan(A);
  return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox(to&&to!=='online'?to:'')}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
  <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><input type="text" class="abMsg" data-sc="${scope}" maxlength="200" value="${esc(A.msg)}" placeholder="F.eks. Bra jobba! / Fokuser nå!"></label>
- <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør</button></div>`}
+ <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør alt</button></div>`}
 function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
  if(A.tab==='coins'){const n=Math.max(0,Math.min(100000,Math.floor(+A.n||0)));if(A.coinMode==='give'&&n)acts.push([{kind:'coins',n},'gi '+n+' mynter']);if(A.coinMode==='take'&&n)acts.push([{kind:'coins',n:-n},'ta '+n+' mynter']);if(A.coinMode==='set')acts.push([{kind:'coinsSet',n},'sett myntene til '+n+(n?'':' (ta alle)')])}
  else if(A.tab==='mon')[...A.sel].filter(k=>k.startsWith('mon:')).forEach(k=>{const id=k.slice(4);if(SP[id])acts.push([{kind:'mon',id,n:Math.max(1,Math.min(50,+A.lv||10))},'gi '+SP[id].n[0]+' nv. '+(+A.lv||10)])});
