@@ -1,7 +1,7 @@
 /* ===== Villa H&V: Hevar og Vithus mansion =====
    Hage med privatjet (TikTok-kulisse), 5 etasjer + kjeller og Tullerommene.
    Bare eierne går rett inn. Andre må spørre om lov ved porten i Boligfeltet.
-   Eierne ligger i Supabase (config/villa), så admin kan endre dem uten ny kode. */
+   Eierne ligger i Supabase (config/villa). Bare eierne selv (og appens eier) kan endre dem, ikke vanlige admins. */
 (function(){
 'use strict';
 const P=window.PMB,G=window.PM&&window.PM._;if(!P||!G||!G.hook||!G.REG)return;
@@ -42,7 +42,8 @@ const VS={owners:[],open:'',loaded:0,reqs:{},handled:{},wait:null};
 const db=()=>P.db,uid=()=>P.uid;
 const ownerList=()=>VS.owners.length?VS.owners:(SOC.ownerUid?[SOC.ownerUid]:[]);
 const isOwner=id=>ownerList().includes(id||uid());
-const canManage=()=>isOwner()||H.isAdm();
+/* bare villaens eiere styrer villaen (vanlige admins kan ikke). Appens eier kan alltid, så eierne aldri blir låst ute. */
+const canManage=()=>isOwner()||(!!uid()&&uid()===SOC.ownerUid);
 const pn=id=>{if(id===uid())return myName();const p=(SOC.pl||{})[id]||{};return String(p.name||'Ukjent').slice(0,16)};
 const ownerNames=()=>{const n=ownerList().map(pn);return n.length?n.join(' og '):'Hevar og Vithu'};
 const online=id=>Date.now()-(+(((SOC.pl||{})[id]||{}).last)||0)<60000;
@@ -86,7 +87,7 @@ function knock(id,name,at){if(document.querySelector('.vlov')){KQ.push([id,name,
 setInterval(()=>{if(KQ.length&&!document.querySelector('.vlov')){const k=KQ.shift();if(Date.now()-k[2]<180000)knock(...k)}},1500);
 function manager(){const all=Object.keys(SOC.pl||{}).concat(uid()?[uid()]:[]).filter((v,i,a)=>a.indexOf(v)===i);
  const sorted=all.sort((a,b)=>{const s=id=>/hevar|vithu/i.test(pn(id))?0:1;return s(a)-s(b)||pn(a).localeCompare(pn(b))});
- const o=ov('🏰 Eiere av Villa H&V',`<p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Navn med «Hevar» eller «Vithu» står øverst.</p>
+ const o=ov('🏰 Eiere av Villa H&V',`<p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Bare eierne kan endre dette, ikke admins. Navn med «Hevar» eller «Vithu» står øverst.</p>
  <div class="vlown">${sorted.map(id=>`<label class="vlownr"><input type="checkbox" data-o="${esc(id)}"${VS.owners.includes(id)?' checked':''}> <b>${esc(pn(id))}</b>${id===uid()?' <small>(deg)</small>':''}</label>`).join('')||'<p>Ingen spillere funnet.</p>'}</div>
  <label class="vlownr" style="margin-top:10px"><input type="checkbox" data-open${VS.open===day()?' checked':''}> <b>Åpent hus i dag</b> <small>(alle kan gå inn uten å spørre)</small></label>
  <div class="row" style="margin-top:10px"><button class="btn em" data-v="save">Lagre</button></div>`,o=>{
