@@ -153,9 +153,12 @@ function knock(id,name,at){if(document.getElementById('vlKnock')){if(!KQ.some(k=
  document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
  const hide=()=>{if(n._gone)return;n._gone=1;clearTimeout(tm);clearInterval(chk);n.classList.remove('on');setTimeout(()=>{n.remove();knockNext()},350)};
  const tm=setTimeout(hide,left);
- /* har en annen eier allerede svart? da forsvinner banneret */
- const chk=setInterval(async()=>{try{const a=await db().doc('villaok/'+id).get();if(a.exists&&+(a.data()||{}).req===at)hide()}catch(e){}},4000);
- const ans=async ok=>{n.querySelectorAll('button').forEach(b=>b.disabled=true);try{await db().doc('villaok/'+id).set({ok:ok?1:0,by:myName(),at:Date.now(),req:at});toast(ok?name+' er sluppet inn.':'Du sa nei til '+name+'.')}catch(e){toast('Kunne ikke sende svaret.');n.querySelectorAll('button').forEach(b=>b.disabled=false);return}hide()};
+ /* har en annen eier allerede svart? da står det hvem som slapp inn (eller sa nei), og banneret forsvinner etter 4 sek */
+ const chk=setInterval(async()=>{if(n._mine||n._done)return;try{const a=await db().doc('villaok/'+id).get();const v=a.exists?a.data()||{}:null;if(!v||+v.req!==at||n._mine||n._done)return;
+  n._done=1;clearTimeout(tm);clearInterval(chk);const by=String(v.by||'En annen eier').slice(0,16);
+  n.querySelector('.vktx').innerHTML=`<p class="vktag">Det banket på porten til Villa H&amp;V</p><p>${v.ok?'✅':'🚫'} <b>${esc(by)}</b> ${v.ok?'slapp':'sa nei til'} <b>${esc(name)}</b>${v.ok?' inn':''}.</p>`;
+  const bt=n.querySelector('.vkbt');if(bt)bt.remove();const bar=n.querySelector('.vkbar');if(bar)bar.remove();setTimeout(hide,4000)}catch(e){}},2000);
+ const ans=async ok=>{if(n._done)return;n._mine=1;n.querySelectorAll('button').forEach(b=>b.disabled=true);try{await db().doc('villaok/'+id).set({ok:ok?1:0,by:myName(),at:Date.now(),req:at});toast(ok?name+' er sluppet inn.':'Du sa nei til '+name+'.')}catch(e){toast('Kunne ikke sende svaret.');n._mine=0;n.querySelectorAll('button').forEach(b=>b.disabled=false);return}hide()};
  n.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)ans(b.dataset.k==='yes')})}
 function knockNext(){while(KQ.length){const k=KQ.shift();if(Date.now()-k[2]<KMS){knock(...k);return}}}
 function manager(){if(!isOwner()){toast('Bare eierne kan endre villaen.');return}
