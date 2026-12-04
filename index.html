@@ -25,21 +25,31 @@
 <script src="pm-login.js" defer></script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 <script>/* Ny versjon publisert? Appen henter endringene av seg selv:
-   CSS byttes direkte uten omlasting, kode lastes på nytt så snart ingen er midt i noe. */
+   CSS byttes direkte uten omlasting, kode lastes på nytt så snart ingen er midt i noe.
+   Tvungen oppdatering: når ny kode er funnet, har spilleren 1 minutt (MUST) på seg, med nedtelling øverst.
+   Da låses spillet og appen lastes på nytt, selv om man er midt i noe. */
 (function(){if(!/^https?:$/.test(location.protocol))return;
- var F=['index.html','game3.js','app.js','villa.js','game3.css','app.css','villa.css','pm-backend.js','pm-login.js','config.js','sw.js','manifest.webmanifest'],base=null,newer=false,act=Date.now(),run=false;
+ var F=['index.html','game3.js','app.js','villa.js','game3.css','app.css','villa.css','pm-backend.js','pm-login.js','config.js','sw.js','manifest.webmanifest'],base=null,newer=false,act=Date.now(),run=false,MUST=60000,dl=0;
  ['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true})});
  async function sig(){var a=await Promise.all(F.map(function(f){return fetch(f+'?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''}).catch(function(){return null})}));return a.indexOf(null)>=0?null:a}
  function busy(){var a=document.activeElement;return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.getElementById('popDlg')||!!document.querySelector('[data-busy]')}
  function idle(){return !busy()&&Date.now()-act>8000}
  function go(){if(go.d)return;go.d=1;setTimeout(function(){location.reload()},600)}
  function css(f){var l=document.querySelector('link[rel=stylesheet][href^="'+f+'"]');if(!l)return;var n=l.cloneNode();n.href=f+'?v='+Date.now();n.onload=function(){l.remove()};l.after(n)}
- function banner(){if(document.getElementById('pmUpd'))return;var b=document.createElement('button');b.id='pmUpd';b.type='button';b.textContent='✨ Ny versjon av appen. Trykk for å oppdatere';b.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:3000;padding:10px 16px;border:2px solid #1d1b33;border-radius:999px;background:#ffe14a;color:#1d1b33;font:800 14px Inter,system-ui,sans-serif;box-shadow:0 4px 0 #1d1b33;cursor:pointer';b.onclick=function(){location.reload()};document.body.appendChild(b)}
+ function left(){return Math.max(0,Math.ceil((dl-Date.now())/1000))}
+ function banner(){var b=document.getElementById('pmUpd');if(!b){b=document.createElement('button');b.id='pmUpd';b.type='button';b.style.cssText='position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:2147483000;padding:10px 16px;border:2px solid #1d1b33;border-radius:999px;background:#ffe14a;color:#1d1b33;font:800 14px Inter,system-ui,sans-serif;box-shadow:0 4px 0 #1d1b33;cursor:pointer;max-width:calc(100vw - 20px)';b.onclick=function(){location.reload()};document.body.appendChild(b)}
+  b.textContent='✨ Ny versjon! Appen oppdateres om '+left()+' sek. Trykk for å oppdatere nå'}
+ /* tiden er ute: spillet låses og appen lastes på nytt */
+ function lock(){if(!document.getElementById('pmMust')){var o=document.createElement('div');o.id='pmMust';o.style.cssText='position:fixed;inset:0;z-index:2147483001;background:rgb(10 6 20/.92);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;font:600 16px Inter,system-ui,sans-serif';o.innerHTML='<div style="font-size:40px">✨</div><b style="font-size:20px">Appen må oppdateres</b><p style="margin:0;max-width:360px">Du kan ikke spille videre før appen er oppdatert. Fremgangen din er lagret.</p><button type="button" style="padding:12px 20px;border:2px solid #1d1b33;border-radius:999px;background:#ffe14a;color:#1d1b33;font:800 15px Inter,system-ui,sans-serif;cursor:pointer">Oppdater nå</button>';o.querySelector('button').onclick=function(){location.reload()};
+  ['keydown','keyup','pointerdown','click','touchstart'].forEach(function(e){o.addEventListener(e,function(ev){ev.stopPropagation()},true)});document.body.appendChild(o)}
+  try{document.activeElement&&document.activeElement.blur()}catch(e){}if(!lock.d){lock.d=1;setTimeout(function(){location.reload()},800);setInterval(function(){location.reload()},15000)}}
+ setInterval(function(){if(!newer)return;if(Date.now()>=dl)lock();else banner()},1000);
+ addEventListener('keydown',function(e){if(document.getElementById('pmMust')){e.preventDefault();e.stopImmediatePropagation()}},true);
  async function check(){if(run||document.visibilityState!=='visible')return;run=true;try{
   if(newer){if(idle())go();return}
   var s=await sig();if(!s)return;if(base===null){base=s;return}
   var hard=false;s.forEach(function(v,i){if(v===base[i])return;if(/\.css$/.test(F[i]))css(F[i]);else hard=true});base=s;
-  if(hard){newer=true;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})}catch(e){}banner();if(idle())go()}
+  if(hard){newer=true;dl=Date.now()+MUST;try{navigator.serviceWorker&&navigator.serviceWorker.getRegistration().then(function(r){r&&r.update()})}catch(e){}banner();if(idle())go()}
  }finally{run=false}}
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'){if(newer)go();else check()}});
  addEventListener('online',check);addEventListener('focus',check);
