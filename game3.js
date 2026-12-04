@@ -2993,6 +2993,7 @@ const main=document.querySelector('main');TABS.forEach(([k])=>{if(!document.getE
 Object.keys(R).forEach(k=>{const f=R[k];R[k]=()=>{f();try{applyLay(k)}catch(e){}}});TABS.push(['kontroll','Adminkontroll'],['spiller','Spiller']);buildNav();layBar();
 /* krok for egne filer (villa.js): lar dem utvide kartet, bevegelse og tegning */
 const HOOK={wrap:(k,f)=>{if(k==='step')step=f(step);else if(k==='mapSvg')mapSvg=f(mapSvg);else if(k==='enterB')enterB=f(enterB)},travel:(r,x,y)=>travel(r,x,y),pos:()=>pos(),tile:(x,y)=>tile(x,y),moveTo:(x,y)=>moveTo(x,y),WALK:c=>WALK(c),GS,FLY,BLD,EXN,coin:n=>coin(n),isAdm:()=>imAdm(),pname:id=>pname(id),sfx:k=>sfx(k),posDirty:()=>posDirty(),outfit:()=>outfit()};
+HOOK.ask=(t,q,d,x)=>pqAsk(t,q,d,x);HOOK.rq=()=>rq();/* spørsmålsvinduet brukes også i villaen (kasinoet) */
 window.PM={hdr:gameHdr,on:gameOn,VER,_:{hook:HOOK,atag:id=>atag(id),gun:GUN,sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,remind:()=>G.remind,remOff:()=>saveG({...G,remind:{text:'',every:0}}),remSet:r=>saveG({...G,remind:{text:String(r.text||'').slice(0,200),every:+r.every||0}})}};
 go(location.hash.slice(1)||'kart');
 })();
