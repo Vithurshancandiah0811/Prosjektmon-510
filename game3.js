@@ -498,14 +498,22 @@ document.addEventListener('visibilitychange',()=>{if(!SOC.init||!db||!uid||GS.wi
    den merkes got (= admin ser «mottatt»), hvert sted husker selv hva det har tatt imot (S.gDone), og gaven
    slettes først etter 2 døgn. Sletting av brukeren (wipe) tas fortsatt med en gang. */
 const GKEEP=2*864e5;
+function gRes(g){const r={c:Math.floor(S.coins||0),x:Math.floor(S.xp||0)},k=g.kind;
+ if(k==='cl'||k==='clTake')r.w=(Array.isArray(S.wardrobe)?S.wardrobe:[]).includes(g.id)?1:0;
+ else if(k==='car'||k==='carTake')r.car=myCars().includes(g.id)?1:0;
+ else if(k==='item'||k==='itemTake')r.it=Math.floor((S.items||{})[g.id]||0);
+ else if(k==='itemsTake')r.it=Object.values(S.items||{}).reduce((a,v)=>a+(+v||0),0);
+ else if(k==='clTakeAll')r.wn=(Array.isArray(S.wardrobe)?S.wardrobe:[]).length;
+ else if(/^mon/.test(k))r.m=mons().length;return r}
 async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('gifts/'+uid+'/g').get();if(!Array.isArray(S.gDone))S.gDone=[];const now=Date.now();let ch=false;
  for(const d of gs.docs.slice().sort((a,b)=>(+(a.data()||{}).at||0)-(+(b.data()||{}).at||0))){const g=d.data()||{};
   if(g.kind==='wipe'){await db.doc(P_+d.id).delete().catch(()=>{});if(admUid(g.from))applyGift(g);continue}
   if(S.gDone.includes(d.id)){if(!g.got)db.doc(P_+d.id).set({...g,got:now}).catch(()=>{});else if(now-(+g.got||0)>GKEEP)db.doc(P_+d.id).delete().catch(()=>{});continue}
   if(g.got&&now-(+g.got||0)>GKEEP){db.doc(P_+d.id).delete().catch(()=>{});continue}
   S.gDone.push(d.id);if(S.gDone.length>400)S.gDone=S.gDone.slice(-400);ch=true;
-  if(!g.got)db.doc(P_+d.id).set({...g,got:now}).catch(()=>{});
-  if(admUid(g.from))applyGift(g)}
+  const ok=admUid(g.from);if(ok)try{applyGift(g)}catch(e){console.error(e)}
+  /* mottatt + hva spilleren har etterpå, så admin kan dobbeltsjekke */
+  if(!g.got)db.doc(P_+d.id).set({...g,got:now,res:ok?gRes(g):{no:1}}).catch(()=>{})}
  if(ch)saveS()}
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
@@ -607,8 +615,16 @@ async function undoOp(op,only){const l=glGet(),e=l.find(x=>x.op===op);if(!e||e.u
  e.un=[...(e.un||[]),...ids];if(!glLeft(e).length)e.undone=true;glSet(l);toast('Angret: '+e.lab.join(', ')+' for '+(ids.length===1?pname(ids[0]):ids.length+' spillere')+'. Spillere som ikke er pålogget, får det rettet når de åpner appen.');render()}
 ACT.glUndo=b=>undoOp(b.dataset.op,b.dataset.id||'');
 /* ⏳ venter / ✓ mottatt, ut fra det admin har lest fra gifts/ (PG). Ukjent ennå = ingenting */
-function glStat(x,ids){let wait=0,got=0;for(const id of ids){const e=typeof PG!=='undefined'&&PG[id];if(!e)continue;const gs=[...e.values()].filter(g=>g.op===x.op);if(!gs.length)continue;if(gs.some(g=>g._p))wait++;else got++}
- if(wait)return`<span class="glst w" title="Spilleren har ikke fått det ennå">⏳ venter${ids.length>1?' ('+wait+')':''}</span> `;if(got)return`<span class="glst ok" title="Spilleren har fått det">✓ mottatt</span> `;return''}
+/* hva spilleren hadde etter å ha tatt imot handlingen, f.eks. «har nå 1000 mynter», «har Svart durag» */
+function glHas(gs){const done=gs.filter(g=>!g._p&&g.res);if(!done.length)return'';const last=done.sort((a,b)=>(+a.got||0)-(+b.got||0))[done.length-1].res;if(last.no)return'avvist';const o=[];
+ for(const g of done){const r=g.res||{},k=g.kind,nm=k==='cl'||k==='clTake'?((clo(g.id)||{}).n||g.id):k==='car'||k==='carTake'?((carOf(g.id)||{}).n||g.id):k==='item'||k==='itemTake'?((SHOP_IT.find(x=>x.id===g.id)||{}).n||g.id):'';
+  if(r.w!=null)o.push((r.w?'har ':'har ikke ')+nm);else if(r.car!=null)o.push((r.car?'har ':'har ikke ')+nm);else if(r.it!=null)o.push(k==='itemsTake'?r.it+' gjenstander':r.it+' × '+nm);else if(r.wn!=null)o.push(r.wn+' klesplagg');else if(r.m!=null)o.push(r.m+' monstre')}
+ if(done.some(g=>/^coins/.test(g.kind)))o.unshift(last.c+' mynter');if(done.some(g=>/^xp/.test(g.kind)))o.push(last.x+' XP');const t=[...new Set(o)].join(', ');return!t?'':/^har /.test(t)?t:'har nå '+t}
+function glStat(x,ids){const per=[];for(const id of ids){const e=typeof PG!=='undefined'&&PG[id];const gs=e?[...e.values()].filter(g=>g.op===x.op):[];per.push({id,gs,w:gs.some(g=>g._p),k:gs.length>0})}
+ const known=per.filter(p=>p.k);if(!known.length)return'';const wait=known.filter(p=>p.w).length,got=known.length-wait;
+ if(ids.length===1){const p=known[0],h=glHas(p.gs);return p.w?`<span class="glst w" title="Spilleren har ikke fått det ennå">⏳ venter</span> `:`<span class="glst ok" title="Spilleren har fått det">✓ mottatt${h?' · '+esc(h):''}</span> `}
+ const det=known.map(p=>esc(pname(p.id))+': '+(p.w?'⏳ venter':'✓ '+esc(glHas(p.gs)||'mottatt'))).join('<br>');
+ return`<span class="glst ${wait?'w':'ok'}">${wait?'⏳':'✓'} ${got} av ${ids.length} mottatt</span><details class="gldet"><summary>Vis hver spiller</summary><small>${det}</small></details> `}
 /* på en spillerside vises bare det som ble gjort med den spilleren */
 function glBox(only){const l=glGet().filter(x=>!x.undone&&(only?glLeft(x).includes(only):glLeft(x).length)).reverse();if(!l.length)return'';
  return`<div class="gllog"><b>↩ Nylig utført${only?' for '+esc(pname(only)):''} (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>{const L=glLeft(x);return`<div class="glrow"><span>${glStat(x,only?[only]:L)}${esc(x.lab.join(', '))}${only?'':' · '+esc(L.length===1?pname(L[0]):L.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}"${only?` data-id="${esc(only)}"`:''}>Angre</button></div>`}).join('')}</div>`}
