@@ -402,7 +402,7 @@ const SPOT={
  v_ute:{d:()=>go('v_e1',7,8),r:()=>go('v_k',13,8),g:()=>go('bolig',8,8),j:()=>tiktok(),f:()=>fountain()},
  v_e1:{d:()=>go('v_ute',7,4),E:elevator,t:trophies,k:()=>burger(),i:()=>burger(),v:()=>info('📺 Villa TV','<p>Nyhetene: «Villa H&V kåret til Boligfeltets fineste hus for fjerde år på rad. Naboene er sjokkerte. Igjen.»</p>'),o:()=>toast('Du synker ned i fløyelssofaen. Den er så myk at du nesten ikke kommer opp igjen.'),g:gallery,n:()=>toast('Spisebordet er dekket til 8 personer. Butleren dekker alltid på til gjester som aldri kommer.'),b:butler,f:()=>toast('Peisen knitrer. Det lukter bål og … pizza?'),l:()=>toast('En stor monstera. Butleren har gitt den navnet Monstera Margrethe.')},
  v_k:{E:elevator,v:()=>cave(),a:()=>carPop('a'),b:()=>carPop('b'),c:()=>carPop('c'),e:()=>carPop('e'),o:()=>toast('Gamingsofaen har innebygd kjøleskap, massasje og 14 USB-porter.'),u:()=>toast('Du sank så dypt ned i saccosekken at du nesten ble borte.'),h:()=>info('🧃 Minikjøleskapet','<p>Inni: 14 energidrikker, pizza fra i går, og én sjokolademelk med lapp: <b>«VITHU – IKKE RØR»</b>.</p>'),r:()=>go('v_ute',11,4)},
- v_e2:{E:elevator,z:()=>racing(),y:()=>shooting(),l:()=>slots(),h:()=>bar(),q:()=>billiard(),k:()=>poker(),n:()=>poker(),j:()=>blackjack(),u:()=>blackjack(),m:()=>jukebox()},
+ v_e2:{E:elevator,z:()=>racing(),y:()=>shooting(),l:()=>casGate(slots),h:()=>bar(),q:()=>billiard(),k:()=>casGate(poker),n:()=>casGate(poker),j:()=>casGate(blackjack),u:()=>casGate(blackjack),m:()=>jukebox()},
  v_e3:{E:elevator,b:()=>dive(),a:()=>garden(),f:()=>garden(),e:()=>toast('Du setter deg på benken i vinterhagen. Det er stille, bortsett fra bassengrobotene som synger.'),l:()=>toast('Du legger deg i solsenga. Butleren kommer med en paraplydrink uten alkohol.')},
  v_e4:{E:elevator,g:(x)=>wardrobe(x),v:()=>info('📺 Soveroms-TV','<p>På skjermen: «IND510: hele pensum på to timer». Noen har sovnet foran den før.</p>'),b:(x)=>toast(x<8?'Du la deg i Hevars seng. Den er så myk at du sovnet i tre sekunder.':'Du la deg i Vithus seng. Under puta ligger en sjokolademelk.'),m:()=>toast(rnd(['Speilet: «Du ser bra ut i dag.»','Speilet: «Har du sovet i det hele tatt?»','Speilet: «Klar for eksamen? Nei? Greit.»'])),x:()=>go('v_tull',13,7)},
  v_e5:{E:elevator,f:()=>view('f'),e:()=>view('e'),y:()=>view('y'),t:()=>info('🔭 Kikkerten',`<p>${esc(rnd(TELE))}</p>`),i:()=>music('piano'),d:()=>music('drums'),g:()=>music('guitar'),h:()=>music('harp'),x:()=>music('sax'),m:()=>music('karaoke'),j:()=>music('dj')},
@@ -594,12 +594,29 @@ function blackjack(){let D=shoe(4),st={bet:0,ph:'bet'};
   if(p>21){msg='Over 21. Huset vinner.'}else if(d>21){win=st.bet*2;msg='Dealeren gikk over 21! Du vinner.'}else if(p>d){win=st.bet*2;msg='Du slo meg. Godt spilt!'}else if(p===d){win=st.bet;msg='Likt. Du får innsatsen tilbake.'}else msg='Dealeren vinner denne.';
   if(win)pay(win);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
  const dealer=()=>{st.ph='dealer';ui();const t=()=>{if(val(st.d)<17){st.d.push(draw());tone(900,.05,'square',.04);ui();setTimeout(t,550)}else settle()};setTimeout(t,500)};
- o.on('deal',()=>{if(st.bet<10||st.bet>coins())return;pay(-st.bet);st.p=[draw(),draw()];st.d=[draw(),draw()];st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
+ o.on('deal',()=>{if(st.bet<10||st.bet>coins())return;if(!casUse(o,blackjack))return;pay(-st.bet);st.p=[draw(),draw()];st.d=[draw(),draw()];st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
   const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
  o.on('hit',()=>{st.p.push(draw());tone(900,.05,'square',.04);if(val(st.p)>21){st.ph='dealer';settle()}else if(val(st.p)===21)dealer();else ui()});
  o.on('stand',()=>dealer());
  o.on('dbl',()=>{if(coins()<st.bet)return;pay(-st.bet);st.bet*=2;st.p.push(draw());if(val(st.p)>21)settle();else dealer()});
  o.on('new',()=>{const b=Math.min(st.bet,coins(),500);st={bet:b>=10?b:0,ph:'bet'};say('Plasser innsatsen din.');chips(o);ui()})})}
+
+/* ---- Kasinoet: 10 spørsmål gir 5 runder (blackjack, poker og spilleautomaten til sammen) ---- */
+const CQN=10,CRN=5;
+const casLeft=()=>{const c=S().casino;return c&&+c.left>0?+c.left:0};
+/* viser hvor mange runder som er igjen, øverst i spillvinduet */
+function casBadge(o){if(!o)return;let b=o.querySelector('.vlcas');if(!b){const bd=o.querySelector('.vlbd');if(!bd)return;bd.insertAdjacentHTML('afterbegin','<p class="vlcas"></p>');b=o.querySelector('.vlcas')}const n=casLeft();b.textContent=n?'🎟️ '+n+' av '+CRN+' runder igjen':'🎟️ Ingen runder igjen. Neste runde krever '+CQN+' nye spørsmål.';b.classList.toggle('none',!n)}
+function casGate(fn){if(casLeft()>0){fn();casBadge(document.querySelector('.vlov'));return}
+ ov('🎰 Kasino H&amp;V',`<p>Vil du spille i kasinoet, må du først svare på <b>${CQN} spørsmål</b>. Da får du <b>${CRN} runder</b> til sammen på blackjack, poker og spilleautomaten.</p><p class="muted">Når rundene er brukt opp, får du ${CQN} nye spørsmål.</p><div class="row"><button class="btn em" data-v="go">Start spørsmålene</button><button class="btn ghost" data-v="no">Ikke nå</button></div>`,o=>{o.on('go',()=>{closeOv();casQuiz(fn)});o.on('no',()=>closeOv())})}
+function casQuiz(fn){const R={i:0,ok:0,used:[]};
+ const next=()=>{if(R.i>=CQN){S().casino={left:CRN,at:Date.now()};save();sfx('lvl');
+   ov('🎰 Klar for kasinoet!',`<p>Du svarte riktig på <b>${R.ok} av ${CQN}</b>. Du har nå <b>${CRN} runder</b>.</p><div class="row"><button class="btn em" data-v="go">Spill</button></div>`,o=>o.on('go',()=>{closeOv();fn();casBadge(document.querySelector('.vlov'))}));return}
+  let q,t=0;do{q=H.rq()}while(R.used.includes(q.id)&&t++<50);R.used.push(q.id);
+  H.ask(`🎰 Kasinoet · spørsmål ${R.i+1} av ${CQN} · ${R.ok} riktige`,q,ok=>{R.i++;if(ok)R.ok++;next()},()=>toast('Du ga opp. Svar på '+CQN+' spørsmål for å spille i kasinoet.'))};
+ next()}
+/* bruker én runde. Er rundene brukt opp, lukkes spillet og spørsmålene starter (så åpnes samme spill igjen) */
+function casUse(o,game){if(casLeft()<=0){closeOv();toast('Rundene dine er brukt opp. Svar på '+CQN+' nye spørsmål for å spille videre.');casGate(game);return false}
+ S().casino.left--;save();casBadge(o);return true}
 
 /* ---- Poker (Casino Hold'em mot dealeren) ---- */
 const CAT=['Høyeste kort','Ett par','To par','Tre like','Straight','Flush','Hus','Fire like','Straight flush'];
@@ -621,7 +638,7 @@ function poker(){let st={ante:0,ph:'bet'};
  const ev5pad=cs=>cs.length>=5?(cs.length===5?ev5(cs):best7(cs)):[0];
  chips(o);ui();
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;if(!v)st.ante=0;else if((st.ante+v)*3<=coins()&&st.ante+v<=250)st.ante+=v;else{toast('Du trenger 3 × ante i mynter, og maks ante er 250.');return}tone(1200,.04,'square',.05);ui()});
- o.on('deal',()=>{if(st.ante<10||coins()<st.ante*3)return;pay(-st.ante);const D=shoe(1);st.D=D;st.p=[D.pop(),D.pop()];st.d=[D.pop(),D.pop()];st.b=[D.pop(),D.pop(),D.pop()];st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
+ o.on('deal',()=>{if(st.ante<10||coins()<st.ante*3)return;if(!casUse(o,poker))return;pay(-st.ante);const D=shoe(1);st.D=D;st.p=[D.pop(),D.pop()];st.d=[D.pop(),D.pop()];st.b=[D.pop(),D.pop(),D.pop()];st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
  o.on('fold',()=>{st.ph='done';say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
  o.on('call',()=>{if(coins()<st.ante*2){toast('Ikke nok mynter.');return}pay(-st.ante*2);st.b.push(st.D.pop(),st.D.pop());st.ph='done';const ph=best7(st.p.concat(st.b)),dh=best7(st.d.concat(st.b));const q=dh[0]>=2||(dh[0]===1&&dh[1]>=4);let back=0,msg='';
   if(!q){back=st.ante+st.ante*antePay(ph)+st.ante*2;msg=`Jeg kvalifiserer ikke (${hname(dh)}). Du vinner ante ${antePay(ph)}× og får synet tilbake.`}
@@ -635,7 +652,7 @@ function slots(){const SY=['🍒','🍋','🍔','💎','🏆','7️⃣'],WT=[30,
  const o=ov('🎰 Spilleautomaten',`<div class="vlslot"><div class="vlreels"><span>7️⃣</span><span>7️⃣</span><span>7️⃣</span></div><div class="vlbet"><span>Innsats: <b id="slB">10</b></span><span class="muted">Du har <b id="slC">${coins()}</b> mynter</span></div><div class="row">${[10,50,100].map(v=>`<button class="btn ghost" data-v="b" data-c="${v}">${v}</button>`).join('')}<button class="btn em" data-v="spin">🎰 Spinn!</button></div><p id="slR" class="vlres"></p><small class="muted">Tre like: 🍒 5× · 🍋 8× · 🍔 10× · 💎 20× · 🏆 40× · 7️⃣ 77×. To 🍒: 2×.</small></div>`,o=>{
  const upd=()=>{o.querySelector('#slB').textContent=bet;o.querySelector('#slC').textContent=coins()};
  o.on('b',b=>{bet=+b.dataset.c;upd()});
- o.on('spin',()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}spin=true;pay(-bet);upd();const res=[pick(),pick(),pick()],els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
+ o.on('spin',()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}if(!casUse(o,slots))return;spin=true;pay(-bet);upd();const res=[pick(),pick(),pick()],els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
   els.forEach((el,i)=>{el.classList.add('spin');const iv=setInterval(()=>{el.textContent=rnd(SY);tone(500+Math.random()*400,.03,'square',.03)},70);setTimeout(()=>{clearInterval(iv);el.textContent=res[i];el.classList.remove('spin');tone(300,.08,'square',.06)},800+i*450)});
   setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
 

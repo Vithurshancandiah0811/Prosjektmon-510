@@ -192,3 +192,6 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 #vlKnock.on .vkbar i{animation:abFill linear forwards}
 @keyframes abFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){#vlKnock{transition:none}}
+/* kasinoet: runder igjen */
+.vlcas{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#fff4c2;color:#1d1b33;font-weight:700;font-size:.9rem;text-align:center}
+.vlcas.none{background:#ffd6d6}
