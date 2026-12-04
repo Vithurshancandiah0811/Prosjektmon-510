@@ -141,7 +141,7 @@ button,.btn,.opt,.move,.gym,a{touch-action:manipulation;-webkit-tap-highlight-co
  .mgscene{height:120px;border-bottom:0}
 }
 /* ri dragen */
-#trn.riding{transition-property:transform;transition-timing-function:ease-out}
+#trn.riding{transition-property:transform;transition-timing-function:linear}
 .rider .rshadow{transition:all .2s}
 .rider.over .rshadow{transform:translateY(10px) scale(.75);transform-box:fill-box;transform-origin:center;opacity:.6}
 @media(prefers-reduced-motion:no-preference){.rider .rbob{animation:rBob 1.4s ease-in-out infinite}@keyframes rBob{50%{transform:translateY(-2px)}}.rider.over .rbob{animation-duration:.9s}
