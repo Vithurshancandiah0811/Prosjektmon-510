@@ -885,7 +885,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const worn=p=>{const o=(INV[p]||{}).o||{};return Object.values(o).filter(id=>typeof id==='string'&&!NOCL.includes(id)&&!/^hud-/.test(id))};
  const ownsCl=(p,id)=>{const v=INV[p]||{};return(Array.isArray(v.w)&&v.w.includes(id))||worn(p).includes(id)};
  /* gratis-/spesialklær som ikke står i rutenettet, men som noen kan ha på seg */
- const XCL={'cap-r':['hat','Rød caps'],'sk-b':['shirt','Blå jakke'],'sk-angel':['shirt','Englekjortel (admin)'],'wings':['acc','Englevinger (admin)'],'kappe-champ':['acc','Mesterkappe (slo Sem)']};
+ const XCL={'cap-r':['hat','Rød caps'],'sk-b':['shirt','Blå jakke'],'sk-angel':['shirt','Englekjortel (admin)'],'wings':['acc','Englevinger (admin)'],'kappe-champ':['acc','Mesterkappe (slo Sem)'],'sjeik-hat':['hat','Sjeik-hodeplagg (admin)'],'sjeik':['shirt','Sjeik-kappe (admin)']};
  const MIR={};
  let SKIP=0;function adjust(pid,g){const v=INV[pid];if(!v)return g;const has=a=>Array.isArray(a)?a:[];const ms=has(v.mons).filter(m=>!m.s&&m.from!=='start');
   switch(g.kind){case'clTake':return ownsCl(pid,g.id)?g:null;case'carTake':return has(v.cars).includes(g.id)?g:null;
@@ -898,11 +898,11 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  A.cartAdd=async b=>{const sc=b.dataset.sc,box=document.querySelector(`.actbox[data-sc="${CSS.escape(sc)}"]`);if(!box)return;const go=box.querySelector('[data-act="abGo"]');let n=0;
   const tab=(box.querySelector('.abtabs .btn.em')||{}).textContent||'';
   if(tab.trim()==='Admin-rolle'){F.toast('Admin-rollen kan ikke legges i kurven. Bruk «Utfør» for den.');return}
-  SKIP=0;if(go&&!go.disabled)n+=await capture(box,()=>ORIG_GO(go));
+  SKIP=0;await loadInv(true);if(go&&!go.disabled)n+=await capture(box,()=>ORIG_GO(go));
   n+=addTM();const sk=skipMsg();if(!n){F.toast(sk?'Ingen av de valgte spillerne har dette.':'Velg spiller og hva som skal skje først.');drawCart();return}setTimeout(()=>F.toast(`Lagt i kurven: ${n} handling${n===1?'':'er'}.${sk} Velg mer, eller trykk «Utfør alt».`),30);drawCart()};
  /* vanlig «Utfør» på en ta-fane går også gjennom sjekken */
  {const _s=A.abSel,_t=A.abTab;A.abSel=b=>{const sc=b.dataset.sc,k=b.dataset.k;const m=MIR[sc]=MIR[sc]||new Set();m.has(k)?m.delete(k):m.add(k);return _s(b)};A.abTab=b=>{delete MIR[b.dataset.sc];return _t(b)}}
- const ORIG_GO0=A.abGo;const ORIG_GO=b=>{const sc=b.dataset.sc;return Promise.resolve(ORIG_GO0(b)).finally(()=>{delete MIR[sc]})};A.abGo=async b=>{const box=b.closest('.actbox');if(!box||!takeTab(box)||!P.db)return ORIG_GO(b);const tmp=[];SKIP=0;await capture(box,()=>ORIG_GO(b),tmp);const sk=skipMsg();if(!tmp.length){setTimeout(()=>F.toast('Ingen av de valgte spillerne har dette. Ingenting ble tatt.'),30);return}await runItems(tmp,sk)};
+ const ORIG_GO0=A.abGo;const ORIG_GO=b=>{const sc=b.dataset.sc;return Promise.resolve(ORIG_GO0(b)).finally(()=>{delete MIR[sc]})};A.abGo=async b=>{const box=b.closest('.actbox');if(!box||!takeTab(box)||!P.db)return ORIG_GO(b);/* fersk oversikt over hva spillerne har, ellers kan noe de nettopp fikk bli hoppet over */await loadInv(true);const tmp=[];SKIP=0;await capture(box,()=>ORIG_GO(b),tmp);const sk=skipMsg();if(!tmp.length){setTimeout(()=>F.toast('Ingen av de valgte spillerne har dette. Ingenting ble tatt.'),30);return}await runItems(tmp,sk)};
  function addTM(){let n=0;TM.forEach(key=>{const[pid,mid]=key.split('|');const m=((INV[pid]||{}).mons||[]).find(x=>x.id===mid);if(!m)return;CART.push({pid,g:{kind:'monTakeId',mid,k:m.k,nm:((SP[m.k]||{}).n||[m.k])[m.ev|0]||m.k},label:'ta '+(((SP[m.k]||{}).n||[m.k])[m.ev|0]||m.k)+' nv. '+m.lv});n++});TM=new Set();return n}
  A.cartDel=b=>{CART.splice(+b.dataset.i,1);drawCart()};A.cartClear=()=>{CART.length=0;drawCart()};
  A.cartRun=async b=>{if(!CART.length)return;b.disabled=true;const list=CART.splice(0);await runItems(list)};
