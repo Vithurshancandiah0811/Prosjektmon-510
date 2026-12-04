@@ -195,3 +195,7 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 /* kasinoet: runder igjen */
 .vlcas{margin:0 0 8px;padding:6px 10px;border-radius:8px;background:#fff4c2;color:#1d1b33;font-weight:700;font-size:.9rem;text-align:center}
 .vlcas.none{background:#ffd6d6}
+/* adminpanel for «Penger mistet på casino» */
+.vlcasadm{margin-top:12px;padding:10px;border:2px dashed #c9a24e;border-radius:10px;background:#fff8e1}
+.vlcasadm h4{margin:0 0 6px}.vlcasadm .row{margin:6px 0;gap:6px;flex-wrap:wrap}
+.vlcasl{display:flex;flex-wrap:wrap;gap:6px}.vlcasl .btn{font-size:.85rem;padding:4px 8px}

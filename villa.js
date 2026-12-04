@@ -626,10 +626,16 @@ function casUse(o,game){if(casLeft()<=0){closeOv();toast('Rundene dine er brukt 
 let CASTOT=null,casT=0;
 const fmtN=n=>Math.max(0,Math.floor(+n||0)).toLocaleString('nb-NO');
 function casLoss(n){n=Math.floor(+n||0);if(!(n>0))return;const s=S();s.casLost=(+s.casLost||0)+n;save();
- try{db().doc('caslost/'+uid()).set({lost:s.casLost,name:myName(),at:Date.now()})}catch(e){}if(CASTOT!=null){CASTOT+=n;casShow()}}
+ try{db().doc('caslost/'+uid()).set({lost:s.casLost,name:myName(),at:Date.now()})}catch(e){}if(CASTOT!=null&&!((isAdm(uid())&&!CASCFG.adm)||CASCFG.skip.includes(uid()))){CASTOT+=n;casShow()}}
 function casShow(){const el=document.getElementById('vlCasTot');if(el&&CASTOT!=null)el.textContent=fmtN(CASTOT)}
-async function casLoad(force){if(!force&&Date.now()-casT<20000)return CASTOT;casT=Date.now();try{const sn=await db().collection('caslost').get();let t=0;const L=[];
- for(const d of sn.docs){const v=d.data()||{},n=Math.floor(+v.lost||0);if(n>0){t+=n;L.push([String(v.name||'Ukjent').slice(0,16),n])}}CASTOT=t;casLoad.top=L.sort((x,y)=>y[1]-x[1]).slice(0,5);casShow()}catch(e){}return CASTOT}
+/* admin justerer statistikken i config/caslost: adm = tell med admins (av som standard, så admin med mange mynter
+   ikke ødelegger tallet), skip = spillere som ikke telles, adj = pluss/minus på totalen. Gjelder bare når satt av en admin. */
+let CASCFG={adm:false,skip:[],adj:0};
+async function casLoad(force){if(!force&&Date.now()-casT<20000)return CASTOT;casT=Date.now();try{const[sn,cf]=await Promise.all([db().collection('caslost').get(),db().doc('config/caslost').get().catch(()=>null)]);
+ const c=cf&&cf.exists?cf.data()||{}:{};CASCFG=isAdm(c.by)?{adm:!!c.adm,skip:Array.isArray(c.skip)?c.skip.filter(x=>typeof x==='string'):[],adj:Math.floor(+c.adj||0)}:{adm:false,skip:[],adj:0};
+ let t=0;const L=[],ALL=[];
+ for(const d of sn.docs){const v=d.data()||{},n=Math.floor(+v.lost||0);if(n<=0)continue;const nm=String(v.name||'Ukjent').slice(0,16),ad=isAdm(d.id),off=(ad&&!CASCFG.adm)||CASCFG.skip.includes(d.id);ALL.push({id:d.id,nm,n,ad,off});if(off)continue;t+=n;L.push([nm,n])}
+ CASTOT=Math.max(0,t+CASCFG.adj);casLoad.raw=t;casLoad.all=ALL.sort((x,y)=>y.n-x.n);casLoad.top=L.sort((x,y)=>y[1]-x[1]).slice(0,5);casShow()}catch(e){}return CASTOT}
 setInterval(()=>{if(P.cur==='kart'&&rk()==='v_ute'&&document.visibilityState==='visible'){casShow();casLoad()}},4000);
 function casPile(X,Y,W,Hh){const bag=(x,y,k)=>{const w=18*k,h=20*k;return`<g transform="translate(${x},${y})"><path d="M${-w/2} ${-h*.15}q${-w*.12} ${h*.75} ${w*.15} ${h*.7}h${w*.7}q${w*.27} ${h*.05} ${w*.15} ${-h*.7}q${-w*.2} ${-h*.35} ${-w*.32} ${-h*.42}h${-w*.36}q${-w*.12} ${h*.07} ${-w*.32} ${h*.42}z" fill="#d8b86a" stroke="${INK}" stroke-width="1.5"/><path d="M${-w*.2} ${-h*.6}l${w*.2} ${h*.06}l${w*.2} ${-h*.06}l${-w*.06} ${h*.18}h${-w*.28}z" fill="#c9a24e" stroke="${INK}" stroke-width="1.2"/><rect x="${-w*.22}" y="${-h*.6}" width="${w*.44}" height="${h*.08}" fill="#8a2a1a"/><text x="0" y="${h*.32}" text-anchor="middle" font-size="${9*k}" font-weight="900" fill="#6a4a10">$</text></g>`};
  const cx=X+W/2,b=Y+Hh-4;let s=`<ellipse cx="${cx}" cy="${b+1}" rx="${W/2-2}" ry="5" fill="#000" opacity=".2"/>`;
@@ -638,7 +644,20 @@ function casPile(X,Y,W,Hh){const bag=(x,y,k)=>{const w=18*k,h=20*k;return`<g tra
  const ty=Y-30;s+=`<g class="vlcaspile">${r(cx-56,ty,112,30,'#1d1b33','rx="6" opacity=".92"')}<text id="vlCasTot" x="${cx}" y="${ty+15}" text-anchor="middle" font-size="14" font-weight="900" fill="#ffc92e">${CASTOT==null?'…':fmtN(CASTOT)}</text>${tx(cx,ty+26,'Penger mistet på casino',3.6,'#fff')}</g>`;
  return s}
 async function casInfo(){const t=await casLoad(true),L=casLoad.top||[],me=Math.floor(+S().casLost||0);
- ov('💰 Penger mistet på casino',`<p style="text-align:center;font-size:28px;font-weight:900;margin:6px 0">${fmtN(t)} <small>mynter</small></p><p class="muted" style="text-align:center">Så mye har alle til sammen tapt på kasinoet i 2. etasje.</p>${L.length?`<p><b>Størst tap</b></p><ol>${L.map(([n,v])=>`<li>${esc(n)}: ${fmtN(v)}</li>`).join('')}</ol>`:''}<p>Ditt tap: <b>${fmtN(me)}</b> mynter.</p>`)}
+ ov('💰 Penger mistet på casino',`<p style="text-align:center;font-size:28px;font-weight:900;margin:6px 0">${fmtN(t)} <small>mynter</small></p><p class="muted" style="text-align:center">Så mye har alle til sammen tapt på kasinoet i 2. etasje.</p>${L.length?`<p><b>Størst tap</b></p><ol>${L.map(([n,v])=>`<li>${esc(n)}: ${fmtN(v)}</li>`).join('')}</ol>`:''}<p>Ditt tap: <b>${fmtN(me)}</b> mynter.</p>${isAdm(uid())?casAdm():''}`,o=>{
+  const saveCfg=async(ch,msg)=>{const c={...CASCFG,...ch,by:uid(),at:Date.now()};try{await db().doc('config/caslost').set(c);toast(msg)}catch(e){toast('Kunne ikke lagre.');return}await casLoad(true);closeOv();casInfo()};
+  o.on('cAdm',()=>saveCfg({adm:!CASCFG.adm},CASCFG.adm?'Admins telles ikke med lenger.':'Admins telles med.'));
+  o.on('cSkip',b=>{const id=b.dataset.id,on=CASCFG.skip.includes(id);saveCfg({skip:on?CASCFG.skip.filter(x=>x!==id):[...CASCFG.skip,id]},on?'Telles med igjen.':'Telles ikke med.')});
+  o.on('cAdj',()=>{const v=Math.floor(+(o.querySelector('#casAdj')||{}).value||0);if(!v){toast('Skriv et tall, f.eks. -5000 eller 2000.');return}saveCfg({adj:CASCFG.adj+v},`Justert med ${v>0?'+':''}${v.toLocaleString('nb-NO')}.`)});
+  o.on('cSet',()=>{const v=Math.floor(+(o.querySelector('#casSet')||{}).value);if(!(v>=0)){toast('Skriv totalen du vil vise.');return}saveCfg({adj:v-(casLoad.raw||0)},`Totalen er satt til ${v.toLocaleString('nb-NO')}.`)});
+  o.on('cReset',()=>saveCfg({adj:0},'Justeringen er fjernet.'))})}
+/* adminpanel for statistikken */
+function casAdm(){const A=casLoad.all||[];return`<div class="vlcasadm"><h4>🛠️ Admin: juster statistikken</h4>
+ <p class="muted">Utregnet fra spillerne: <b>${fmtN(casLoad.raw||0)}</b>. Justering: <b>${CASCFG.adj>0?'+':''}${(CASCFG.adj||0).toLocaleString('nb-NO')}</b>. Vises: <b>${fmtN(CASTOT)}</b>.</p>
+ <div class="row"><button class="btn${CASCFG.adm?' em':' ghost'}" data-v="cAdm">${CASCFG.adm?'✓ Admins telles med':'Admins telles ikke med'}</button></div>
+ <div class="row"><input type="number" id="casAdj" placeholder="+/- f.eks. -5000" style="width:10em"><button class="btn ghost" data-v="cAdj">Juster</button></div>
+ <div class="row"><input type="number" id="casSet" min="0" placeholder="Ny total" style="width:10em"><button class="btn ghost" data-v="cSet">Sett totalen</button>${CASCFG.adj?'<button class="btn ghost" data-v="cReset">Fjern justering</button>':''}</div>
+ ${A.length?`<p><b>Hver spiller</b> <small class="muted">trykk for å ta med eller ikke</small></p><div class="vlcasl">${A.map(x=>`<button class="btn ${x.off?'ghost':''}" data-v="cSkip" data-id="${esc(x.id)}"${x.ad&&!CASCFG.adm?' disabled title="Admin: styres av knappen over"':''}>${x.off?'⛔':'✓'} ${esc(x.nm)}${x.ad?' (admin)':''}: ${fmtN(x.n)}</button>`).join('')}</div>`:''}</div>`}
 
 /* ---- Poker (Casino Hold'em mot dealeren) ---- */
 const CAT=['Høyeste kort','Ett par','To par','Tre like','Straight','Flush','Hus','Fire like','Straight flush'];
