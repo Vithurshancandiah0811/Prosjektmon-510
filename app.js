@@ -1698,18 +1698,13 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const day=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  const has=()=>{const s=P.S||{};return(Array.isArray(s.mons)?s.mons:[]).some(m=>m&&m.k==='mt')};
  const seen=()=>{const s=P.S||{};let l='';try{l=localStorage.getItem(LS)||''}catch(e){}return s.mtNudge===day()||l===day()};
- const MSG=[
-  ['Ta en matcha fra Sem i dag 🍵','Har du fått Sems matcha drage ennå? Gå innom tehuset, ta en kopp matcha og be Sem om unnskyldning. 30 riktige svar, så er dragen din.'],
-  ['Sem har satt over vannet 🍵','Tid for en matcha! Sem venter i tehuset, og matcha-dragen hans er fortsatt ikke din.'],
-  ['En matcha om dagen … 🍵','… holder dårlige karakterer unna, sier Sem. Ta en kopp hos ham og prøv deg på de 30 spørsmålene. Dragen venter.'],
-  ['Matcha-pause? 🌸','Kirsebærtrærne blomstrer i Sems Matcha Garden. Ta en matcha fra Sem og vis at du kan pensum, så får du dragen hans.'],
-  ['Sem skjenker matcha 🍵','«En god matcha og 30 riktige svar gjør underverker.» Kom innom tehuset og få Sems matcha drage på nivå 50.']];
+ const MSG=[['Ta en matcha fra Sem i dag 🍵','Har du fått Sems matcha drage ennå? Gå innom tehuset, ta en kopp matcha.']];
  function busy(){const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return true;
   if(H.GS&&H.GS.busy)return true;return!!document.querySelector('#popDlg,.pq,.dlg.on,#lqInv,#admBanner,#mtBanner,#pmMust,#vlKnock,[data-busy]')}
  function show(){const s=P.S||{},d=day();s.mtNudge=d;try{localStorage.setItem(LS,d)}catch(e){}try{F.saveS()}catch(e){}
-  const i=Math.floor(Date.now()/864e5)%MSG.length,[h,t]=MSG[i],poor=(+s.coins||0)<100;
+  const [h,t]=MSG[0];
   const n=document.createElement('div');n.id='mtBanner';n.setAttribute('role','status');n.setAttribute('aria-live','polite');
-  n.innerHTML=`<span class="mbic">🐉</span><div class="mbtx"><p class="mbtag">Fra Sems Matcha Garden</p><p><b>${esc(h)}</b><br>${esc(t)}${poor?' <small>(Matchaboksen koster 100 mynter.)</small>':''}</p></div><div class="mbbt"><button type="button" class="btn em" data-mb="go">🍵 Gå til Sem</button></div><button type="button" class="anx" data-mb="x" aria-label="Lukk">✕</button><div class="abbar" aria-hidden="true"><i style="animation-duration:${MS}ms"></i></div>`;
+  n.innerHTML=`<span class="mbic">🐉</span><div class="mbtx"><p class="mbtag">Fra Sems Matcha Garden</p><p><b>${esc(h)}</b><br>${esc(t)}</p></div><div class="mbbt"><button type="button" class="btn em" data-mb="go">🍵 Gå til Sem</button></div><button type="button" class="anx" data-mb="x" aria-label="Lukk">✕</button><div class="abbar" aria-hidden="true"><i style="animation-duration:${MS}ms"></i></div>`;
   document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
   const hide=()=>{if(n._g)return;n._g=1;clearTimeout(tm);n.classList.remove('on');setTimeout(()=>n.remove(),350)},tm=setTimeout(hide,MS);
   n.addEventListener('click',e=>{const b=e.target.closest('[data-mb]');if(!b)return;hide();if(b.dataset.mb==='go'){try{F.go('kart')}catch(e){}try{H.travel('dal',8,4)}catch(e){}}})}
