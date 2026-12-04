@@ -2,7 +2,7 @@
    Hage med privatjet (TikTok-kulisse), 5 etasjer + kjeller og Tullerommene.
    Bare eierne går rett inn. Andre må spørre om lov ved porten i Boligfeltet.
    Hver eier har sitt eget dokument villaown/<bruker>, signert med den hemmelige eierkoden (ECDSA P-256).
-   Bare dokumenter med gyldig signatur for nettopp den brukeren teller, så admins kan ikke gjøre seg selv til eier. */
+   Bare dokumenter med gyldig signatur for nettopp den brukeren teller. Ordkoden (nøkkel ADMK) teller bare for admins. */
 (function(){
 'use strict';
 const P=window.PMB,G=window.PM&&window.PM._;if(!P||!G||!G.hook||!G.REG)return;
@@ -32,6 +32,8 @@ const V={
  v_tull:{n:'Villa H&V · Tullerommene',map:['WWWWWWWWWWWWWWWW','WWaWWbWWcWWdWWWW','W..............W','W..............W','W..............W','W......k.......W','W..............W','W..............W','WWeWWfWWgWWhWxxW','WWWWWWWWWWWWWWWW']}
 };
 const VK=Object.keys(V);
+const ADMK=2;/* nøkkelen til ordkoden: gjelder bare for admins */
+const isAdm=id=>{try{return!!(G.admUid&&G.admUid(id))}catch(e){return false}};
 VK.forEach(k=>{REG[k]={n:V[k].n,pal:{g:'#cfc6b0',g2:'#c6bda6'},map:V[k].map.slice(),ex:{}}});
 const inV=()=>VK.includes(rk());
 H.FLY.v_ute=[7,8];
@@ -56,7 +58,7 @@ const vmsg=id=>new TextEncoder().encode('villa-hv:'+id);
 const PUBK={};const pubKey=async n=>PUBK[n]||(PUBK[n]=await crypto.subtle.importKey('jwk',VPUBS[n],{name:'ECDSA',namedCurve:'P-256'},false,['verify']));
 const VOK={};async function sigOk(id,sig,n){n=+n||0;if(!VPUBS[n])return false;const k_=id+'|'+n+'|'+sig;if(k_ in VOK)return VOK[k_];let ok=false;try{ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},await pubKey(n),ub64(sig),vmsg(id))}catch(e){}return VOK[k_]=ok}
 async function loadCfg(){try{const d=db();if(!d)return;const sn=await d.collection('villaown').get();const own=[];let open='';VS.mine=null;
- for(const doc of sn.docs){const v=doc.data()||{};if(typeof v.sig!=='string'||!(await sigOk(doc.id,v.sig,v.k)))continue;own.push(doc.id);if(v.open===day())open=v.open;if(doc.id===uid())VS.mine=v}
+ for(const doc of sn.docs){const v=doc.data()||{};if(typeof v.sig!=='string'||!(await sigOk(doc.id,v.sig,v.k)))continue;if(+v.k===ADMK&&!isAdm(doc.id))continue;own.push(doc.id);if(v.open===day())open=v.open;if(doc.id===uid())VS.mine=v}
  VS.owners=own;VS.open=open;VS.loaded=Date.now()}catch(e){}}
 async function saveMine(patch){const v={...(VS.mine||{}),...patch,at:Date.now()};await db().doc('villaown/'+uid()).set(v);VS.mine=v}
 setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTimeout(()=>loadCfg().then(claim),2500);
@@ -74,7 +76,7 @@ async function claimCode(c){if(!uid()||!db())return{ok:false,wait:true,msg:'Spil
  if(!(await signWith(c,'test')))return{ok:false,msg:'Eierkoden er feil. Sjekk at du har kopiert hele koden.'};
  if(!(await realUser()))return{ok:false,wait:true,msg:'Du er ikke logget inn på brukeren din her. Logg inn (🔐 nede i hjørnet), så blir du eier av villaen med en gang.'};
  await loadCfg();if(VS.owners.includes(uid()))return{ok:true,msg:'Du er allerede eier av Villa H&V.'};
- const sg=await signWith(c,uid());if(!sg)return{ok:false,msg:'Klarte ikke å lage eierbeviset. Prøv igjen.'};
+ const sg=await signWith(c,uid());if(sg&&sg.k===ADMK&&!isAdm(uid()))return{ok:false,msg:'Denne eierkoden virker bare for admins.'};if(!sg)return{ok:false,msg:'Klarte ikke å lage eierbeviset. Prøv igjen.'};
  try{await saveMine({sig:sg.sig,k:sg.k,name:myName()})}catch(e){return{ok:false,msg:'Databasen ville ikke lagre deg som eier ('+(e&&(e.code||e.message)||'feil')+').'}}
  await loadCfg();if(!VS.owners.includes(uid()))return{ok:false,msg:'Lagringen ble ikke med. Prøv igjen om litt.'};
  return{ok:true,msg:'🏰 Du er nå eier av Villa H&V!'}}
@@ -125,7 +127,7 @@ function knock(id,name,at){if(document.querySelector('.vlov')){KQ.push([id,name,
   o.on('yes',()=>ans(true));o.on('no',()=>ans(false))},true)}
 setInterval(()=>{if(KQ.length&&!document.querySelector('.vlov')){const k=KQ.shift();if(Date.now()-k[2]<180000)knock(...k)}},1500);
 function manager(){if(!isOwner()){toast('Bare eierne kan endre villaen.');return}
- const o=ov('🏰 Eiere av Villa H&V',`<p>Eiere: <b>${esc(ownerNames())}</b></p><p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Man blir eier med den hemmelige eierkoden, og ingen andre (heller ikke admins) kan endre det.</p>
+ const o=ov('🏰 Eiere av Villa H&V',`<p>Eiere: <b>${esc(ownerNames())}</b></p><p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Man blir eier med den hemmelige eierkoden, og ingen andre kan endre det. Admins kan bli eier med admin-koden.</p>
  <label class="vlownr" style="margin-top:10px"><input type="checkbox" data-open${VS.open===day()?' checked':''}> <b>Åpent hus i dag</b> <small>(alle kan gå inn uten å spørre)</small></label>
  <div class="row" style="margin-top:10px"><button class="btn em" data-v="save">Lagre</button></div>`,o=>{
   o.on('save',async()=>{const on=o.querySelector('[data-open]').checked;try{await saveMine({open:on?day():''})}catch(e){toast('Kunne ikke lagre ('+(e&&(e.code||e.message)||'feil')+').');return}await loadCfg();closeOv();toast(on?'Åpent hus i dag! Alle kan gå inn.':'Villaen er privat igjen.');try{F.render()}catch(e){}})})}
