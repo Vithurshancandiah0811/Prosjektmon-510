@@ -2,6 +2,12 @@
 <html lang="no">
 <head>
 <meta charset="utf-8">
+<script>/* Pynteeffekter på kartet (gnistspor, gress som rister) skal ikke få alle sideovervåkerne til å gå gjennom hele siden på hvert steg */
+(function(){var MO=window.MutationObserver;if(!MO)return;var FX=['rtrail','rustle','pmfx'];
+ function fx(n){if(!n||n.nodeType!==1||!n.classList)return false;for(var i=0;i<FX.length;i++)if(n.classList.contains(FX[i]))return true;return false}
+ function only(recs){if(!recs.length)return false;for(var i=0;i<recs.length;i++){var r=recs[i];if(r.type!=='childList')return false;var a=r.addedNodes,d=r.removedNodes,j;if(!a.length&&!d.length)return false;for(j=0;j<a.length;j++)if(!fx(a[j]))return false;for(j=0;j<d.length;j++)if(!fx(d[j]))return false}return true}
+ function P(cb){return new MO(function(recs,o){if(only(recs))return;return cb.call(this,recs,o)})}
+ P.prototype=MO.prototype;window.MutationObserver=P})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1b2a6b">
 <meta name="mobile-web-app-capable" content="yes">

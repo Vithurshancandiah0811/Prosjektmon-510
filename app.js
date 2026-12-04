@@ -494,8 +494,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  function moveTo(x,y,dur){const s=S();const op=pos();trail(op.x,op.y,tile(op.x,op.y)==='w');s.pos={x,y};place(x,y,dur);{const t=document.getElementById('trn'),r=t&&t.querySelector('.rider');if(r){r.classList.add('moving');clearTimeout(moveTo.m);moveTo.m=setTimeout(()=>r.classList.remove('moving'),(dur||.12)*1000+260)}}const t=document.getElementById('trn');const g=t&&t.querySelector('.rider');if(g)g.classList.toggle('over',tile(x,y)==='w'||tile(x,y)==='r');clearTimeout(moveTo.t);moveTo.t=setTimeout(()=>F.saveS(),700)}
  function setFace(dx){if(!dx)return;face=dx<0?-1:1;const f=document.getElementById('rface');if(f)f.setAttribute('transform',face<0?'translate(44,0) scale(-1,1)':'')}
  function travel(c){const e=(REG[reg()]||{}).ex&&REG[reg()].ex[c];if(!e||!REG[e[0]])return;const s=S();s.reg=e[0];s.pos={x:e[1],y:e[2]};F.saveS();if(indoor(e[0])&&s.ride){F.toast('Dragen venter utenfor. Du går inn til fots.')}F.render()}
- function step(dx,dy){if(busy)return;const now=Date.now();if(now-last<85)return;last=now;const p=pos(),x=p.x+dx,y=p.y+dy,c=tile(x,y);setFace(dx);
-  if(isEx(c)){travel(c);return}if(x<0||y<0||x>15||y>9)return;if(fly(c)){moveTo(x,y,.12);return}delegate(()=>MV0&&MV0({dataset:{d:dx+','+dy}}))}
+ function step(dx,dy){if(busy)return;const now=Date.now();if(now-last<75)return;last=now;const p=pos(),x=p.x+dx,y=p.y+dy,c=tile(x,y);setFace(dx);
+  if(isEx(c)){travel(c);return}if(x<0||y<0||x>15||y>9)return;if(fly(c)){moveTo(x,y,.1);return}delegate(()=>MV0&&MV0({dataset:{d:dx+','+dy}}))}
  /* ting dragen ikke kan fly over (hus, dører, folk): la spillet ta seg av det. Gresset håndterer vi selv, så det kommer aldri ville monstre. */
  const GW=c=>c==='.'||c===','||c==='p'||c==='s'||/[1-9]/.test(c);
  const isEx=c=>!!(((REG[reg()]||{}).ex)||{})[c];
@@ -535,12 +535,19 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  /* tastatur, knapper og klikk når du rir */
  window.addEventListener('keydown',e=>{if(P.cur!=='kart'||!riding()||document.querySelector('.dlg.on,#popDlg,#dfGame')||(e.target.closest&&e.target.closest('input,textarea,select')))return;
   const D={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0],W:[0,-1],S:[0,1],A:[-1,0],D:[1,0]}[e.key];
-  if(D){e.preventDefault();e.stopImmediatePropagation();step(D[0],D[1])}else if(e.key===' '||e.key==='f'||e.key==='F'){e.preventDefault();e.stopImmediatePropagation();breath()}},true);
+  if(D){e.preventDefault();e.stopImmediatePropagation();if(e.repeat)return;rideHold(e.key,D)}else if(e.key===' '||e.key==='f'||e.key==='F'){e.preventDefault();e.stopImmediatePropagation();breath()}},true);
  const MV0=A.mv;let ptrAt=0,hold=null;
+ /* hold inne: jevn takt (6 bilder = 100 ms per rute) styrt av skjermens oppdatering, ikke av tastaturets gjentakelse */
+ const RH={k:null,raf:0};
+ function rideStop(){cancelAnimationFrame(RH.raf);RH.raf=0;RH.k=null}
+ function rideHold(k,D,ptr){RH.k=k;cancelAnimationFrame(RH.raf);last=0;step(D[0],D[1]);let next=performance.now()+200;
+  const tick=t=>{if(RH.k!==k)return;if(P.cur!=='kart'||!riding()||document.querySelector('.dlg.on,#popDlg,#dfGame')){rideStop();return}if(t>=next-4){if(ptr)ptrAt=Date.now();last=0;step(D[0],D[1]);next+=100;if(next<t)next=t+100}RH.raf=requestAnimationFrame(tick)};RH.raf=requestAnimationFrame(tick)}
+ window.addEventListener('keyup',e=>{if(RH.k&&RH.k!=='ptr'&&e.key.toLowerCase()===String(RH.k).toLowerCase())rideStop()},true);
+ window.addEventListener('blur',rideStop);document.addEventListener('visibilitychange',()=>{if(document.hidden)rideStop()});
  {const o=A.mv;A.mv=(b,...r)=>{if(!riding())return o&&o(b,...r);if(Date.now()-ptrAt<700)return;const[x,y]=String(b.dataset.d||'0,0').split(',').map(Number);step(x,y)}}
  /* pilknappene på mobil: spillet går ellers direkte (med ville monstre) når man holder inne. Når du rir, styrer dragen selv. */
- window.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.dpad [data-act="mv"]');if(!b||!riding())return;e.stopImmediatePropagation();ptrAt=Date.now();const[x,y]=String(b.dataset.d||'0,0').split(',').map(Number);clearInterval(hold);last=0;step(x,y);hold=setInterval(()=>{ptrAt=Date.now();if(!riding()){clearInterval(hold);return}step(x,y)},150)},true);
- ['pointerup','pointercancel','pointerleave'].forEach(ev=>window.addEventListener(ev,()=>{clearInterval(hold);hold=null},true));
+ window.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.dpad [data-act="mv"]');if(!b||!riding())return;e.stopImmediatePropagation();ptrAt=Date.now();const[x,y]=String(b.dataset.d||'0,0').split(',').map(Number);clearInterval(hold);last=0;step(x,y);rideHold('ptr',[x,y],true)},true);
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>window.addEventListener(ev,()=>{clearInterval(hold);hold=null;if(RH.k==='ptr')rideStop()},true));
  /* inne i et hus: ta bort dragen fra figuren med en gang */
  setInterval(()=>{if(P.cur==='kart'&&!riding()&&document.querySelector('#trn .rider')){clearInterval(hold);window.__pmAct=Date.now();window.__pmSwitch=1;F.render()}},400);
  {const o=A.mapClick;A.mapClick=(b,e,...r)=>{if(!riding())return o&&o(b,e,...r);const rc=b.getBoundingClientRect(),x=Math.floor((e.clientX-rc.left)/rc.width*16),y=Math.floor((e.clientY-rc.top)/rc.height*10),c=tile(x,y);
