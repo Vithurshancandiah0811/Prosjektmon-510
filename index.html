@@ -21,7 +21,7 @@
 <script>/* Ny versjon publisert? Appen henter endringene av seg selv:
    CSS byttes direkte uten omlasting, kode lastes på nytt så snart ingen er midt i noe. */
 (function(){if(!/^https?:$/.test(location.protocol))return;
- var F=['index.html','game3.js','app.js','villa.js','game3.css','app.css','villa.css','pm-backend.js','pm-login.js','config.js','sw.js','manifest.webmanifest'],base=null,newer=false,act=Date.now(),run=false;
+ var F=['index.html','game3.js','app.js','villa.js','vargen.js','game3.css','app.css','villa.css','pm-backend.js','pm-login.js','config.js','sw.js','manifest.webmanifest'],base=null,newer=false,act=Date.now(),run=false;
  ['pointerdown','keydown','touchstart'].forEach(function(e){addEventListener(e,function(){act=Date.now()},{passive:true})});
  async function sig(){var a=await Promise.all(F.map(function(f){return fetch(f+'?v='+Date.now(),{method:'HEAD',cache:'no-store'}).then(function(r){return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''}).catch(function(){return null})}));return a.indexOf(null)>=0?null:a}
  function busy(){var a=document.activeElement;return (a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.getElementById('popDlg')||!!document.querySelector('[data-busy]')}
@@ -1112,6 +1112,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 }
 </script>
 <script src="game3.js"></script>
+<script src="vargen.js"></script>
 <script src="app.js"></script>
 <script src="villa.js"></script>
 </body>
