@@ -629,7 +629,7 @@ ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A)return;const pl=abPlan(A);if(!pl
 const BNQ=[],BNMS=10000;
 function miniNote(tag,head,text){BNQ.push({tag,head,text});if(!$('#admBanner'))bnNext()}
 function bnNext(){const x=BNQ.shift();if(!x)return;const n=document.createElement('div');n.id='admBanner';n.setAttribute('role','status');n.setAttribute('aria-live','polite');
- n.innerHTML=`<span class="abic">📣</span><div class="abtx"><p class="admtag">${esc(x.tag)}</p><p>${x.head?`<b>${esc(x.head)}</b> `:''}${esc(String(x.text||'').slice(0,400))}</p></div><button class="anx" data-act="noteClose" aria-label="Lukk">✕</button>`;
+ n.innerHTML=`<span class="abic">📣</span><div class="abtx"><p class="admtag">${esc(x.tag)}</p><p>${x.head?`<b>${esc(x.head)}</b> `:''}${esc(String(x.text||'').slice(0,400))}</p></div><button class="anx" data-act="noteClose" aria-label="Lukk">✕</button><div class="abbar" aria-hidden="true"><i style="animation-duration:${BNMS}ms"></i></div>`;
  document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
  const tm=setTimeout(()=>bnHide(n),BNMS);
  n._tm=()=>clearTimeout(tm)}
