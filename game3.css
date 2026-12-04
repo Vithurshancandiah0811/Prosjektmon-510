@@ -533,3 +533,4 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .glst.w{background:#fff3c4;color:#7a5a00}.glst.ok{background:#dff5e3;color:#1f7a35}
 .gldet{display:inline-block;margin:0 4px}.gldet summary{cursor:pointer;font-size:.75rem;color:#5a5f7a}.gldet small{display:block;line-height:1.5;margin-top:2px}
 .glst.bad{background:#ffe0dc;color:#a8241a}
+.lockbox{margin-bottom:12px}
