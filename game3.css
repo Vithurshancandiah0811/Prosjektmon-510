@@ -528,3 +528,6 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 /* admin: det som venter på spilleren */
 .pgbox{border-color:#ffc92e;background:#fff8e1;margin-bottom:12px}
 .pglist{margin:6px 0 0;padding-left:20px}.pglist li{margin:2px 0}
+/* Nylig utført: om spilleren har fått det */
+.glst{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px;vertical-align:1px}
+.glst.w{background:#fff3c4;color:#7a5a00}.glst.ok{background:#dff5e3;color:#1f7a35}

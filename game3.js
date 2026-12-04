@@ -492,11 +492,26 @@ async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead()
 setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},20000);
 /* går du ut av appen, vises du som borte med en gang; kommer du tilbake, som pålogget med en gang */
 document.addEventListener('visibilitychange',()=>{if(!SOC.init||!db||!uid||GS.wiping)return;if(document.visibilityState==='hidden'){db.doc('profiles/'+uid).update({last:Date.now()-61000}).catch(()=>{})}else heartbeat()});
+
+/* Gaver og trekk fra admin. Har spilleren spillet åpent flere steder (mobil og PC), må alle stedene få endringen,
+   ellers lagrer det stedet som ikke fikk den over med gamle tall. Derfor slettes ikke gaven når den leses:
+   den merkes got (= admin ser «mottatt»), hvert sted husker selv hva det har tatt imot (S.gDone), og gaven
+   slettes først etter 2 døgn. Sletting av brukeren (wipe) tas fortsatt med en gang. */
+const GKEEP=2*864e5;
+async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('gifts/'+uid+'/g').get();if(!Array.isArray(S.gDone))S.gDone=[];const now=Date.now();let ch=false;
+ for(const d of gs.docs.slice().sort((a,b)=>(+(a.data()||{}).at||0)-(+(b.data()||{}).at||0))){const g=d.data()||{};
+  if(g.kind==='wipe'){await db.doc(P_+d.id).delete().catch(()=>{});if(admUid(g.from))applyGift(g);continue}
+  if(S.gDone.includes(d.id)){if(!g.got)db.doc(P_+d.id).set({...g,got:now}).catch(()=>{});else if(now-(+g.got||0)>GKEEP)db.doc(P_+d.id).delete().catch(()=>{});continue}
+  if(g.got&&now-(+g.got||0)>GKEEP){db.doc(P_+d.id).delete().catch(()=>{});continue}
+  S.gDone.push(d.id);if(S.gDone.length>400)S.gDone=S.gDone.slice(-400);ch=true;
+  if(!g.got)db.doc(P_+d.id).set({...g,got:now}).catch(()=>{});
+  if(admUid(g.from))applyGift(g)}
+ if(ch)saveS()}
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
   {await loadGone();try{await loadXA();const c=await db.doc('config/admins').get();if(c.exists){const d=c.data();SOC.admins=Array.isArray(d.uids)?d.uids.filter(x=>typeof x==='string'):[];SOC.ownerUid=typeof d.owner==='string'?d.owner:SOC.ownerUid;if(isAdm()&&!TABS.some(t=>t[0]==='admin'))TABS.push(['admin','Admin']);buildNav();if(!isAdm()&&(P.cur==='admin'||P.cur==='kontroll'))go('kart')}}catch(e){}
    const ps=await db.collection('profiles').get();const o={};ps.docs.forEach(d=>o[d.id]=d.data());SOC.pl=noGone(o)}
-  const gs=await db.collection('gifts/'+uid+'/g').get();for(const d of gs.docs){const g=d.data();await db.doc('gifts/'+uid+'/g/'+d.id).delete().catch(()=>{});if(admUid(g.from))applyGift(g)}
+  await takeGifts();
   {const qs=await db.collection('quiz/'+uid+'/q').get();const val=qs.docs.filter(x=>admUid(x.data().from)&&byId(x.data().qid)&&!(SOC.qDone||{})[x.id]).sort((a,b)=>(+a.data().at||0)-(+b.data().at||0));for(const x of qs.docs)if(!val.includes(x))db.doc('quiz/'+uid+'/q/'+x.id).delete().catch(()=>{});
    SOC.quizQ=val.map(x=>({id:x.id,d:x.data()}));const left=val.length,ch=left!==SOC.quizLeft;SOC.quizLeft=left;if(!SOC.quiz&&val[0])showQuiz(val[0].id,val[0].data());else if(ch&&SOC.quiz&&SOC.quiz.pick==null&&$('#popDlg [data-act="quizPick"]'))drawQuiz()}
   const rq=await db.collection('freq/'+uid+'/r').get();SOC.reqs=rq.docs.map(d=>d.id).filter(id=>!friends().includes(id));
@@ -591,9 +606,12 @@ async function undoOp(op,only){const l=glGet(),e=l.find(x=>x.op===op);if(!e||e.u
  for(const id of ids){const pe=PG[id];if(pe)for(const[k,g]of pe)if(g.op===op)pe.delete(k)}
  e.un=[...(e.un||[]),...ids];if(!glLeft(e).length)e.undone=true;glSet(l);toast('Angret: '+e.lab.join(', ')+' for '+(ids.length===1?pname(ids[0]):ids.length+' spillere')+'. Spillere som ikke er pålogget, får det rettet når de åpner appen.');render()}
 ACT.glUndo=b=>undoOp(b.dataset.op,b.dataset.id||'');
+/* ⏳ venter / ✓ mottatt, ut fra det admin har lest fra gifts/ (PG). Ukjent ennå = ingenting */
+function glStat(x,ids){let wait=0,got=0;for(const id of ids){const e=typeof PG!=='undefined'&&PG[id];if(!e)continue;const gs=[...e.values()].filter(g=>g.op===x.op);if(!gs.length)continue;if(gs.some(g=>g._p))wait++;else got++}
+ if(wait)return`<span class="glst w" title="Spilleren har ikke fått det ennå">⏳ venter${ids.length>1?' ('+wait+')':''}</span> `;if(got)return`<span class="glst ok" title="Spilleren har fått det">✓ mottatt</span> `;return''}
 /* på en spillerside vises bare det som ble gjort med den spilleren */
 function glBox(only){const l=glGet().filter(x=>!x.undone&&(only?glLeft(x).includes(only):glLeft(x).length)).reverse();if(!l.length)return'';
- return`<div class="gllog"><b>↩ Nylig utført${only?' for '+esc(pname(only)):''} (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>{const L=glLeft(x);return`<div class="glrow"><span>${esc(x.lab.join(', '))}${only?'':' · '+esc(L.length===1?pname(L[0]):L.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}"${only?` data-id="${esc(only)}"`:''}>Angre</button></div>`}).join('')}</div>`}
+ return`<div class="gllog"><b>↩ Nylig utført${only?' for '+esc(pname(only)):''} (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>{const L=glLeft(x);return`<div class="glrow"><span>${glStat(x,only?[only]:L)}${esc(x.lab.join(', '))}${only?'':' · '+esc(L.length===1?pname(L[0]):L.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}"${only?` data-id="${esc(only)}"`:''}>Angre</button></div>`}).join('')}</div>`}
 
 /* ===== Admin ser endringer med en gang =====
    Det admin gir eller tar, ligger i gifts/<id>/g til spilleren åpner appen, også om hen er logget av.
@@ -603,8 +621,8 @@ const pgKey=g=>[+g.at||0,g.kind,g.id||g.mid||'',g.n||'',g.op||''].join('|');
 function pgAdd(id,g){if(!PGK.includes(g.kind))return;const e=PG[id]=PG[id]||new Map();e.set(pgKey(g),{...g,at:+g.at||Date.now(),_p:1});pgSoon()}
 function pgSig(id){const e=PG[id];return e?[...e.values()].map(g=>pgKey(g)+(g._p?'p':'d')).join(','):''}
 async function pgLoad(id){if(!isAdm()||!db||!id)return false;const before=pgSig(id);try{const sn=await db.collection('gifts/'+id+'/g').get();const e=PG[id]=PG[id]||new Map(),live=new Set(),now=Date.now();
- for(const d of sn.docs){const g=d.data()||{};if(!admUid(g.from)||!PGK.includes(g.kind))continue;const k=pgKey(g);live.add(k);const o=e.get(k);e.set(k,{...g,at:+g.at||0,_p:1,_seen:o&&o._seen||now})}
- for(const[k,g]of e){if(live.has(k))continue;/* nettopp lagt til og ikke lest tilbake ennå */if(g._p&&!g._seen&&now-g.at<8000)continue;if(g._p){g._p=0;g._done=now}if(!g._p&&now-(g._done||g.at)>15*60000)e.delete(k)}}catch(err){}return pgSig(id)!==before}
+ for(const d of sn.docs){const g=d.data()||{};if(!admUid(g.from)||!PGK.includes(g.kind))continue;const k=pgKey(g);live.add(k);const o=e.get(k);e.set(k,{...g,at:+g.at||0,_p:g.got?0:1,_done:g.got?+g.got:0,_seen:o&&o._seen||now})}
+ for(const[k,g]of e){if(live.has(k))continue;/* nettopp lagt til og ikke lest tilbake ennå */if(g._p&&!g._seen&&now-g.at<8000)continue;if(g._p){g._p=0;g._done=g._done||now}if(!g._p&&now-(g._done||g.at)>15*60000)e.delete(k)}}catch(err){}return pgSig(id)!==before}
 /* det som teller med: alt som venter, og det spilleren har fått men som profilen ennå ikke viser */
 function pgList(id){const e=PG[id];if(!e)return[];const last=num((SOC.pl[id]||{}).last);return[...e.values()].filter(g=>g._p||last<(g._done||0)+1500).sort((a,b)=>a.at-b.at)}
 function pgWait(id){return pgList(id).filter(g=>g._p)}
