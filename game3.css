@@ -496,3 +496,13 @@ table.heat th{font-size:12px;text-align:center}
 #admBanner.on .abbar i{animation:abFill linear forwards}
 @keyframes abFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){#admBanner{transition:none}}
+/* spørsmålsvinduene (vekteren m.fl.) er alltid lyse, så teksten på svarknappene synes også i mørkt tema */
+.pqbox{color-scheme:light;position:relative}
+.pqbox .btn:not(.em):not(.ghost){background:#1d1b33;color:#fff;border-color:#1d1b33}
+.pqbox .btn.ghost{background:#fff;color:#1d1b33;border-color:#1d1b33}
+.pqbox .pqq,.pqbox .pqf,.pqbox details{color:#1d1b33}
+.pqo .btn.pqok{background:#d4f8e0;color:#1d1b33;border-color:#2f9a5a}
+.pqo .btn.pqno{background:#ffd6d6;color:#1d1b33;border-color:#c43b4b}
+.pqbox .pqx{position:absolute;top:8px;right:8px;width:32px;height:32px;border:2px solid #1d1b33;border-radius:8px;background:#fff;color:#1d1b33;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;line-height:1}
+.pqbox .pqx:hover{background:#ffd6d6}
+.pqbox:has(.pqx) .pqh{padding-right:40px}

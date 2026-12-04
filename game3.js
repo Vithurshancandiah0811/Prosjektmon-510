@@ -1204,10 +1204,11 @@ const nearBar=()=>{const p=pos();return (S.reg||'start')==='rabalder'&&((p.y===2
  o+=`<g pointer-events="none"><line x1="${8*TS}" y1="0" x2="${8*TS}" y2="${2*TS+4}" stroke="#888" stroke-width="1"/><circle cx="${8*TS}" cy="${2*TS+12}" r="9" fill="#d8d8e8" stroke="#1d1b33" stroke-width="1.5"/><path d="M${8*TS-9} ${2*TS+12}h18M${8*TS} ${2*TS+3}v18M${8*TS-6} ${2*TS+6}l12 12M${8*TS+6} ${2*TS+6}l-12 12" stroke="#9a9ab0" stroke-width=".8"/><polygon fill-opacity=".18" class="beam b1" points="${8*TS},${2*TS+12} ${4*TS},${7*TS} ${6*TS},${7*TS}" fill="#ff2a8a"/><polygon fill-opacity=".18" class="beam b2" points="${8*TS},${2*TS+12} ${10*TS},${7*TS} ${12*TS},${7*TS}" fill="#2ad0ff"/><polygon fill-opacity=".14" class="beam b3" points="${8*TS},${2*TS+12} ${7*TS},${7*TS} ${9*TS},${7*TS}" fill="#ffe02a"/></g>`;
  return s+o}}
 /* felles spørsmålsvindu */
-function pqAsk(title,q,done){const raw=q,t=tq(q),ord=[...t.o.keys()].sort(()=>Math.random()-.5);const ov=document.createElement('div');ov.className='pq';
- ov.innerHTML=`<div class="pqbox"><div class="pqh">${title}</div><p class="pqq">${esc(t.q)}</p><div class="pqo">${ord.map(i=>`<button class="btn ghost" data-pq="${i}">${esc(t.o[i])}</button>`).join('')}</div><div class="pqf"></div></div>`;
+/* quit: valgfri. Gis den, får vinduet en ✕ som avbryter (quit kalles) */
+function pqAsk(title,q,done,quit){const raw=q,t=tq(q),ord=[...t.o.keys()].sort(()=>Math.random()-.5);const ov=document.createElement('div');ov.className='pq';
+ ov.innerHTML=`<div class="pqbox">${quit?'<button type="button" class="pqx" data-pqquit aria-label="Avbryt" title="Avbryt">✕</button>':''}<div class="pqh">${title}</div><p class="pqq">${esc(t.q)}</p><div class="pqo">${ord.map(i=>`<button class="btn ghost" data-pq="${i}">${esc(t.o[i])}</button>`).join('')}</div><div class="pqf"></div></div>`;
  document.body.appendChild(ov);let answered=false;
- ov.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-pq],[data-pqnext]');if(!b)return;
+ ov.addEventListener('click',e=>{if(quit&&e.target.closest&&e.target.closest('[data-pqquit]')){ov.remove();quit();return}const b=e.target.closest&&e.target.closest('[data-pq],[data-pqnext]');if(!b)return;
   if(b.dataset.pqnext!=null){ov.remove();done(b.dataset.pqnext==='1');return}
   if(answered)return;answered=true;const i=+b.dataset.pq,ok=i===raw.a;sfx(ok?'ok':'no');
   ov.querySelectorAll('[data-pq]').forEach(x=>{const k=+x.dataset.pq;x.disabled=true;x.classList.add(k===raw.a?'pqok':k===i?'pqno':'pqdim')});
@@ -1221,12 +1222,14 @@ const DOOR={};FLY.rabalder=[7,8];{const _f=ACT.fly;ACT.fly=b=>{if(b.dataset.r===
 ACT.promReset=()=>{if(!isAdm())return;setProm(0);toast('Promillen er nullstilt.');render()};
 const doorNeed=()=>(S.items&&S.items.rekom>0)?6:8;
 function doorStart(){if(S.clubPass===today()||isAdm()){travel('rabalder',7,8);return}
- if(GS.doorCd&&Date.now()<GS.doorCd){toast('Vekteren: «Du igjen? Kom tilbake om '+Math.ceil((GS.doorCd-Date.now())/1000)+' sekunder.»');return}
+ if(GS.doorCd&&Date.now()<GS.doorCd){const n=Math.ceil((GS.doorCd-Date.now())/1000);toast(GS.doorFull?'Vekteren: «Du er fortsatt for full. Kom tilbake om '+n+' sekunder.»':'Vekteren: «Du igjen? Kom tilbake om '+n+' sekunder.»');return}
  pqMsg('Vekteren','«Stopp der. Vil du inn på Rabalder, må du svare på <b>10 spørsmål</b>. Minst <b>'+doorNeed()+' riktige</b>, ellers står du ute.»'+(doorNeed()<8?'<br><small>Rekom-kortet ditt gjelder: 6 riktige holder.</small>':''),'Kjør på',()=>{Object.assign(DOOR,{i:0,ok:0,bad:0,used:[]});doorNext()})}
-function doorNext(){if(DOOR.bad>10-doorNeed()){GS.doorCd=Date.now()+30000;sfx('no');pqMsg('Vekteren',`«${DOOR.ok} av ${DOOR.i} riktige? Nei, du kommer ikke inn i kveld.»<br><small>Du kan prøve igjen om 30 sekunder.</small>`,'OK');return}
+function doorNext(){if(DOOR.bad>10-doorNeed()){GS.doorCd=Date.now()+30000;GS.doorFull=0;sfx('no');pqMsg('Vekteren',`«${DOOR.ok} av ${DOOR.i} riktige? Nei, du kommer ikke inn i kveld.»<br><small>Du kan prøve igjen om 30 sekunder.</small>`,'OK');return}
  if(DOOR.i>=10){S.clubPass=today();saveS();sfx('lvl');pqMsg('Vekteren',`«${DOOR.ok} av 10. Greit, du er inne. Kos deg, og ikke drikk deg i hjel.»`,'Gå inn',()=>travel('rabalder',7,8));return}
  let q;do{q=rq()}while(DOOR.used.includes(q.id)&&DOOR.used.length<MCQ.length);DOOR.used.push(q.id);
- pqAsk(`Vekteren · spørsmål ${DOOR.i+1} av 10 · ${DOOR.ok} riktige`,q,ok=>{DOOR.i++;if(ok)DOOR.ok++;else DOOR.bad++;doorNext()})}
+ pqAsk(`Vekteren · spørsmål ${DOOR.i+1} av 10 · ${DOOR.ok} riktige`,q,ok=>{DOOR.i++;if(ok)DOOR.ok++;else DOOR.bad++;doorNext()},doorQuit)}
+/* gir du opp midt i, er du «for full»: samme 30 sekunders pause som når du stryker */
+function doorQuit(){GS.doorCd=Date.now()+30000;GS.doorFull=1;sfx('no');pqMsg('Vekteren','«Gir du opp allerede? Du er for full til å komme inn nå.»<br><small>Du kan prøve igjen om 30 sekunder.</small>','OK')}
 {const _eb=enterB;enterB=function(c){if(c==='R'){if(GS.busy)return;doorStart();return}return _eb(c)}}
 /* baren */
 function drinkIt(d){const v=prom()+d[2];setProm(v);toast(d[2]>0?`Skål! ${d[1]} drukket. Promille: ${v.toFixed(2)}`:d[2]<0?`Vann. Promille: ${v.toFixed(2)}`:`${d[1]}. Promille: ${v.toFixed(2)}`);sfx('ok');if(v>=PROM_DIE){dieDrunk(v);return}render()}
