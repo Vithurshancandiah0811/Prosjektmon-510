@@ -22,7 +22,7 @@ const rnd=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------------- kartene ---------------- */
 const V={
- v_ute:{n:'Villa H&V · Hagen',map:['mmmmmmmmmmmmaaaa','mmmmmmmmmmmm...a','mmmmmmmmmmmm...a','mmmmmmmdmmmr...a','a..............a','a....ff...jjjjj.','a....ff...jjjjj.','a..............a','a..............a','aaaaaaaggaaaaaaa']},
+ v_ute:{n:'Villa H&V · Hagen',map:['mmmmmmmmmmmmaaaa','mmmmmmmmmmmm...a','mmmmmmmmmmmm...a','mmmmmmmdmmmr...a','a..............a','a.bb.ff...jjjjj.','a.bb.ff...jjjjj.','a..............a','a..............a','aaaaaaaggaaaaaaa']},
  v_e1:{n:'Villa H&V · 1. etasje',map:['WWWWWWWWWWWWWWWW','WttttttEEkkkkkkW','W..............W','g.vvv.....iiii.W','W.........iiii.W','W.ooo..........W','g.....l...nnnn.g','Wff......bnnnn.W','W..............W','WWWWWWWddWWWWWWW']},
  v_k:{n:'Villa H&V · Kjelleren',map:['WWWWWWWWWWWWWWWW','WvvvvvEEWaa..bbW','W.......W......W','W.......W......W','W.ooooo.Wcc..eeW','W..............W','Wuu.....W......W','Wh.....uW......W','W.......W......W','WWWWWWWWWWWWrrrW']},
  v_e2:{n:'Villa H&V · 2. etasje',map:['WWWWWWWWWWWWWWWW','WzzyyllEE..hhhhW','W.........n....W','W.qqq....kkkk..W','W.qqq....kkkk..W','W.........u....W','W........jjjj..W','W.mm.....jjjj..W','W..............W','WWWWWWWWWWWWWWWW']},
@@ -245,6 +245,7 @@ const DR={
    s+=r(X+11*T+1,Y+3*T+3,30,29,'#9aa0ad',sk())+[0,1,2,3,4].map(i=>r(X+11*T+3,Y+3*T+6+i*5,26,2,'#6a707d')).join('')+tx(X+11*T+16,Y+3*T,'GARASJE',3.5,'#1d1b33');
    s+=`<g opacity=".95">${tx(X+60,Y+Hh-6,'HEVAR',5,'#c81e1e')}${tx(X+W-70,Y+Hh-6,'VITHU',5,'#2f5fd0')}</g>`;return s},
   a:(X,Y)=>palm(X,Y),
+  b:(X,Y,W,Hh)=>casPile(X,Y,W,Hh),
   f:(X,Y,W,Hh)=>`${sh(X+4,Y+Hh-2,W-8)}<ellipse cx="${X+W/2}" cy="${Y+Hh/2+6}" rx="${W/2-2}" ry="${Hh/2-8}" fill="#e8e0d0" ${sk()}/><ellipse cx="${X+W/2}" cy="${Y+Hh/2+6}" rx="${W/2-7}" ry="${Hh/2-13}" fill="#4aa8e8"/>${r(X+W/2-4,Y+12,8,24,'#e8e0d0',sk(1.5))}<g class="vlfount"><path d="M${X+W/2} ${Y+12}q-12 -10 -20 8M${X+W/2} ${Y+12}q12 -10 20 8M${X+W/2} ${Y+12}v-10" stroke="#bfe6ff" stroke-width="3" fill="none" stroke-linecap="round"/></g>`,
   j:(X,Y,W,Hh)=>{const cx=X+W/2,cy=Y+Hh/2;return`${r(X-4,Y+Hh-6,W+8,10,'#5a5e68')}${[0,1,2,3,4,5].map(i=>r(X+i*28,Y+Hh-2,14,2,'#fff')).join('')}<ellipse cx="${cx}" cy="${cy+18}" rx="${W/2-6}" ry="6" fill="#000" opacity=".18"/>
    <path d="M${X+8} ${cy}q4 -12 30 -12h${W-60}q22 0 30 12q-8 12 -30 12h-${W-60}q-26 0 -30 -12z" fill="#fbfbff" ${sk()}/><path d="M${cx-20} ${cy-10}l-14 -24h16l20 24zM${cx-20} ${cy+10}l-14 24h16l20 -24z" fill="#e8ecf6" ${sk(1.5)}/><path d="M${X+W-20} ${cy-6}l10 -14h8l-4 16z" fill="#c81e1e" ${sk(1.2)}/>
@@ -399,7 +400,7 @@ function tull(c){const me=H.outfit();
  if(c==='h')return info('🤏 Rommet som er for lite',`<p>Du åpner døra. Rommet er 30 × 30 centimeter. Du får inn én fot.</p><p class="muted">Arkitekten ble sparket. Han jobber nå i Bananrommet.</p>`);
  if(c==='k'){document.documentElement.classList.add('vlflip');noise(.6,.25,200,0,'lowpass');tone(110,.5,'sawtooth',.12,0,60);setTimeout(()=>document.documentElement.classList.remove('vlflip'),2600);toast('Du trykket. Selvfølgelig trykket du.');return}}
 const SPOT={
- v_ute:{d:()=>go('v_e1',7,8),r:()=>go('v_k',13,8),g:()=>go('bolig',8,8),j:()=>tiktok(),f:()=>fountain()},
+ v_ute:{d:()=>go('v_e1',7,8),r:()=>go('v_k',13,8),g:()=>go('bolig',8,8),j:()=>tiktok(),f:()=>fountain(),b:()=>casInfo()},
  v_e1:{d:()=>go('v_ute',7,4),E:elevator,t:trophies,k:()=>burger(),i:()=>burger(),v:()=>info('📺 Villa TV','<p>Nyhetene: «Villa H&V kåret til Boligfeltets fineste hus for fjerde år på rad. Naboene er sjokkerte. Igjen.»</p>'),o:()=>toast('Du synker ned i fløyelssofaen. Den er så myk at du nesten ikke kommer opp igjen.'),g:gallery,n:()=>toast('Spisebordet er dekket til 8 personer. Butleren dekker alltid på til gjester som aldri kommer.'),b:butler,f:()=>toast('Peisen knitrer. Det lukter bål og … pizza?'),l:()=>toast('En stor monstera. Butleren har gitt den navnet Monstera Margrethe.')},
  v_k:{E:elevator,v:()=>cave(),a:()=>carPop('a'),b:()=>carPop('b'),c:()=>carPop('c'),e:()=>carPop('e'),o:()=>toast('Gamingsofaen har innebygd kjøleskap, massasje og 14 USB-porter.'),u:()=>toast('Du sank så dypt ned i saccosekken at du nesten ble borte.'),h:()=>info('🧃 Minikjøleskapet','<p>Inni: 14 energidrikker, pizza fra i går, og én sjokolademelk med lapp: <b>«VITHU – IKKE RØR»</b>.</p>'),r:()=>go('v_ute',11,4)},
  v_e2:{E:elevator,z:()=>racing(),y:()=>shooting(),l:()=>casGate(slots),h:()=>bar(),q:()=>billiard(),k:()=>casGate(poker),n:()=>casGate(poker),j:()=>casGate(blackjack),u:()=>casGate(blackjack),m:()=>jukebox()},
@@ -595,10 +596,10 @@ function blackjack(){let D=shoe(4),st={bet:0,ph:'bet'};
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;st.all=0;if(!v){st.bet=0}else if(st.bet+v<=Math.min(500,coins()))st.bet+=v;else{toast('Du har ikke nok mynter, eller maks er 500. Vil du satse alt, trykk All in.');return}tone(1200,.04,'square',.05);ui()});
  const settle=()=>{st.ph='done';const p=val(st.p),d=val(st.d);let win=0,msg='';
   if(p>21){msg='Over 21. Huset vinner.'}else if(d>21){win=st.bet*2;msg='Dealeren gikk over 21! Du vinner.'}else if(p>d){win=st.bet*2;msg='Du slo meg. Godt spilt!'}else if(p===d){win=st.bet;msg='Likt. Du får innsatsen tilbake.'}else msg='Dealeren vinner denne.';
-  if(win)pay(win);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
+  if(win)pay(win);casLoss(st.bet-win);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
  const dealer=()=>{st.ph='dealer';ui();const t=()=>{if(val(st.d)<17){st.d.push(draw());tone(900,.05,'square',.04);ui();setTimeout(t,550)}else settle()};setTimeout(t,500)};
  o.on('deal',()=>{if(st.bet<10||st.bet>coins())return;if(!casUse(o,blackjack))return;pay(-st.bet);st.p=[draw(),draw()];st.d=[draw(),draw()];st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
-  const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
+  const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{casLoss(st.bet);say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
  o.on('hit',()=>{st.p.push(draw());tone(900,.05,'square',.04);if(val(st.p)>21){st.ph='dealer';settle()}else if(val(st.p)===21)dealer();else ui()});
  o.on('stand',()=>dealer());
  o.on('dbl',()=>{if(coins()<st.bet)return;pay(-st.bet);st.bet*=2;st.p.push(draw());if(val(st.p)>21)settle();else dealer()});
@@ -621,6 +622,24 @@ function casQuiz(fn){const R={i:0,ok:0,used:[]};
 function casUse(o,game){if(casLeft()<=0){closeOv();toast('Rundene dine er brukt opp. Svar på '+CQN+' nye spørsmål for å spille videre.');casGate(game);return false}
  S().casino.left--;save();casBadge(o);return true}
 
+/* ---- Penger mistet på casino: tapet per spiller ligger i caslost/<uid>, hagen viser summen for alle ---- */
+let CASTOT=null,casT=0;
+const fmtN=n=>Math.max(0,Math.floor(+n||0)).toLocaleString('nb-NO');
+function casLoss(n){n=Math.floor(+n||0);if(!(n>0))return;const s=S();s.casLost=(+s.casLost||0)+n;save();
+ try{db().doc('caslost/'+uid()).set({lost:s.casLost,name:myName(),at:Date.now()})}catch(e){}if(CASTOT!=null){CASTOT+=n;casShow()}}
+function casShow(){const el=document.getElementById('vlCasTot');if(el&&CASTOT!=null)el.textContent=fmtN(CASTOT)}
+async function casLoad(force){if(!force&&Date.now()-casT<20000)return CASTOT;casT=Date.now();try{const sn=await db().collection('caslost').get();let t=0;const L=[];
+ for(const d of sn.docs){const v=d.data()||{},n=Math.floor(+v.lost||0);if(n>0){t+=n;L.push([String(v.name||'Ukjent').slice(0,16),n])}}CASTOT=t;casLoad.top=L.sort((x,y)=>y[1]-x[1]).slice(0,5);casShow()}catch(e){}return CASTOT}
+setInterval(()=>{if(P.cur==='kart'&&rk()==='v_ute'&&document.visibilityState==='visible'){casShow();casLoad()}},4000);
+function casPile(X,Y,W,Hh){const bag=(x,y,k)=>{const w=18*k,h=20*k;return`<g transform="translate(${x},${y})"><path d="M${-w/2} ${-h*.15}q${-w*.12} ${h*.75} ${w*.15} ${h*.7}h${w*.7}q${w*.27} ${h*.05} ${w*.15} ${-h*.7}q${-w*.2} ${-h*.35} ${-w*.32} ${-h*.42}h${-w*.36}q${-w*.12} ${h*.07} ${-w*.32} ${h*.42}z" fill="#d8b86a" stroke="${INK}" stroke-width="1.5"/><path d="M${-w*.2} ${-h*.6}l${w*.2} ${h*.06}l${w*.2} ${-h*.06}l${-w*.06} ${h*.18}h${-w*.28}z" fill="#c9a24e" stroke="${INK}" stroke-width="1.2"/><rect x="${-w*.22}" y="${-h*.6}" width="${w*.44}" height="${h*.08}" fill="#8a2a1a"/><text x="0" y="${h*.32}" text-anchor="middle" font-size="${9*k}" font-weight="900" fill="#6a4a10">$</text></g>`};
+ const cx=X+W/2,b=Y+Hh-4;let s=`<ellipse cx="${cx}" cy="${b+1}" rx="${W/2-2}" ry="5" fill="#000" opacity=".2"/>`;
+ [[-21,-6,1],[0,-6,1.05],[21,-6,1],[-11,-22,1],[11,-22,1],[0,-38,.95]].forEach(([dx,dy,k])=>s+=bag(cx+dx,b+dy-6,k));
+ [[-28,-2],[-18,0],[18,-1],[28,-3],[4,1]].forEach(([dx,dy])=>s+=`<ellipse cx="${cx+dx}" cy="${b+dy}" rx="4" ry="2" fill="#ffc92e" stroke="#a87a00" stroke-width=".8"/>`);
+ const ty=Y-30;s+=`<g class="vlcaspile">${r(cx-56,ty,112,30,'#1d1b33','rx="6" opacity=".92"')}<text id="vlCasTot" x="${cx}" y="${ty+15}" text-anchor="middle" font-size="14" font-weight="900" fill="#ffc92e">${CASTOT==null?'…':fmtN(CASTOT)}</text>${tx(cx,ty+26,'Penger mistet på casino',3.6,'#fff')}</g>`;
+ return s}
+async function casInfo(){const t=await casLoad(true),L=casLoad.top||[],me=Math.floor(+S().casLost||0);
+ ov('💰 Penger mistet på casino',`<p style="text-align:center;font-size:28px;font-weight:900;margin:6px 0">${fmtN(t)} <small>mynter</small></p><p class="muted" style="text-align:center">Så mye har alle til sammen tapt på kasinoet i 2. etasje.</p>${L.length?`<p><b>Størst tap</b></p><ol>${L.map(([n,v])=>`<li>${esc(n)}: ${fmtN(v)}</li>`).join('')}</ol>`:''}<p>Ditt tap: <b>${fmtN(me)}</b> mynter.</p>`)}
+
 /* ---- Poker (Casino Hold'em mot dealeren) ---- */
 const CAT=['Høyeste kort','Ett par','To par','Tre like','Straight','Flush','Hus','Fire like','Straight flush'];
 function ev5(cs){const rs=cs.map(c=>c.r).sort((a,b)=>b-a),fl=cs.every(c=>c.s===cs[0].s),cnt={};rs.forEach(x=>cnt[x]=(cnt[x]||0)+1);const g_=Object.entries(cnt).map(([k,n])=>[n,+k]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);const u=[...new Set(rs)];let st=0;if(u.length===5){if(u[0]-u[4]===4)st=u[0];else if(u[0]===14&&u[1]===5)st=5}
@@ -642,11 +661,11 @@ function poker(){let st={ante:0,ph:'bet'};
  chips(o);ui();
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;if(!v)st.ante=0;else if((st.ante+v)*3<=coins()&&st.ante+v<=250)st.ante+=v;else{toast('Du trenger 3 × ante i mynter, og maks ante er 250.');return}tone(1200,.04,'square',.05);ui()});
  o.on('deal',()=>{if(st.ante<10||coins()<st.ante*3)return;if(!casUse(o,poker))return;pay(-st.ante);const D=shoe(1);st.D=D;st.p=[D.pop(),D.pop()];st.d=[D.pop(),D.pop()];st.b=[D.pop(),D.pop(),D.pop()];st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
- o.on('fold',()=>{st.ph='done';say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
+ o.on('fold',()=>{st.ph='done';casLoss(st.ante);say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
  o.on('call',()=>{if(coins()<st.ante*2){toast('Ikke nok mynter.');return}pay(-st.ante*2);st.b.push(st.D.pop(),st.D.pop());st.ph='done';const ph=best7(st.p.concat(st.b)),dh=best7(st.d.concat(st.b));const q=dh[0]>=2||(dh[0]===1&&dh[1]>=4);let back=0,msg='';
   if(!q){back=st.ante+st.ante*antePay(ph)+st.ante*2;msg=`Jeg kvalifiserer ikke (${hname(dh)}). Du vinner ante ${antePay(ph)}× og får synet tilbake.`}
   else{const c=cmpH(ph,dh);if(c>0){back=st.ante+st.ante*antePay(ph)+st.ante*4;msg=`${hname(ph)} slår ${hname(dh).toLowerCase()}. Du vinner!`}else if(c===0){back=st.ante*3;msg='Helt likt. Alle får innsatsen tilbake.'}else msg=`${hname(dh)} slår ${hname(ph).toLowerCase()}. Huset vinner.`}
-  if(back)pay(back);const net=back-st.ante*3;say(msg+(net>0?` (+${net})`:''));if(net>0)sfx('catch');else if(net<0)sfx('no');ui()});
+  if(back)pay(back);const net=back-st.ante*3;if(net<0)casLoss(-net);say(msg+(net>0?` (+${net})`:''));if(net>0)sfx('catch');else if(net<0)sfx('no');ui()});
  o.on('new',()=>{const a=st.ante;st={ante:a*3<=coins()?a:0,ph:'bet'};say('Ny hånd. Legg inn ante.');chips(o);ui()})})}
 
 /* ---- Spilleautomaten ---- */
@@ -657,7 +676,7 @@ function slots(){const SY=['🍒','🍋','🍔','💎','🏆','7️⃣'],WT=[30,
  o.on('b',b=>{bet=+b.dataset.c;upd()});
  o.on('spin',()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}if(!casUse(o,slots))return;spin=true;pay(-bet);upd();const res=[pick(),pick(),pick()],els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
   els.forEach((el,i)=>{el.classList.add('spin');const iv=setInterval(()=>{el.textContent=rnd(SY);tone(500+Math.random()*400,.03,'square',.03)},70);setTimeout(()=>{clearInterval(iv);el.textContent=res[i];el.classList.remove('spin');tone(300,.08,'square',.06)},800+i*450)});
-  setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
+  setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;casLoss(bet-w);if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
 
 /* ---- Musikkrommet ---- */
 function music(which){const TABS_=[['piano','🎹 Piano'],['drums','🥁 Trommer'],['guitar','🎸 Gitar'],['harp','🪕 Harpe'],['sax','🎷 Saksofon'],['dj','🎧 DJ'],['karaoke','🎤 Karaoke']];let beat=null;
