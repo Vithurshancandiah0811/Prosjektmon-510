@@ -624,7 +624,12 @@ document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.s
 ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A)return;const pl=abPlan(A);if(!pl.ok)return;b.disabled=true;const note=A.msg.slice(0,200);let i=0;for(const id of pl.ids)for(const [g] of pl.acts){await db.collection('gifts/'+id+'/g').add({...g,from:uid,note,at:Date.now()+i++}).catch(()=>{})}
  toast('Utført: '+pl.acts.length*pl.ids.length+' handling'+(pl.acts.length*pl.ids.length>1?'er':'')+' for '+(pl.ids.length===1?pname(pl.ids[0]):pl.ids.length+' spillere'));A.sel=new Set();A.it={};render()};
 /* «Melding til alle» vises alltid som popup */
-function showBc(b){if(b.kind==='remind'){popBox(`<p class="admtag">Påminnelse fra admin ${esc(pname(b.from))}</p><p class="qq">${esc(String(b.text||'').slice(0,400))}</p><button class="btn em" data-act="popClose">Skjønner!</button>`,false,'mini');sfx('msg');return}popBox(`<p class="admtag">Melding fra admin</p><h3>${esc(pname(b.from))} sier:</h3><p class="qq">${esc(String(b.text||'').slice(0,400))}</p><button class="btn em" data-act="popClose">OK</button>`,false,'mini');sfx('lvl')}
+/* «Melding til alle» og faste påminnelser: liten lapp i hjørnet, ingen mørk bakgrunn, stopper ikke det du holder på med */
+function miniNote(tag,head,text){let w=$('#admNotes');if(!w){w=document.createElement('div');w.id='admNotes';w.setAttribute('aria-live','polite');document.body.appendChild(w)}
+ const n=document.createElement('div');n.className='admnote';n.innerHTML=`<button class="anx" data-act="noteClose" aria-label="Lukk">✕</button><p class="admtag">${esc(tag)}</p>${head?`<b>${esc(head)}</b>`:''}<p>${esc(String(text||'').slice(0,400))}</p>`;
+ w.appendChild(n);while(w.children.length>3)w.firstChild.remove()}
+ACT.noteClose=b=>{const n=b.closest('.admnote');if(n)n.remove()};
+function showBc(b){if(b.kind==='remind'){miniNote('Påminnelse fra admin '+pname(b.from),'',b.text);sfx('msg');return}miniNote('Melding fra admin',pname(b.from)+' sier:',b.text);sfx('msg')}
 const POPQ=[];/* adm==='mini': liten popup («Melding til alle»). Annen adm: stor engel-popup (Admin-handling o.l.) */
 function popBox(html,force,adm){if(adm==='mini')html=`<div class="admmini">${html}</div>`;else if(adm)html=`<div class="admpop"><div class="angel">${angel(5)}<span class="sparkle s1">✦</span><span class="sparkle s2">✦</span><span class="sparkle s3">✦</span></div><div class="admbody">${html}</div></div>`;let d=$('#popDlg');if(d&&!force){POPQ.push(html);return}if(!d){d=document.createElement('div');d.id='popDlg';d.className='dlg on';document.body.appendChild(d)}const isA=html.indexOf('class="admpop"')>=0,isM=!isA&&html.indexOf('class="admmini"')>=0;d.innerHTML=`<div class="box gbw popbox${isA?' admbox':isM?' admminibox':''}">${html}</div>`}
 ACT.wipeReload=()=>location.reload();
@@ -706,7 +711,7 @@ ACT.admGiftAll=async()=>{const on=Object.keys(SOC.pl).filter(id=>id!==uid&&isOnl
 ACT.admGiftEvery=async()=>{const all=Object.keys(SOC.pl).filter(id=>id!==uid);for(const id of all)await sendGift(id).catch(()=>{});toast('Gave sendt til '+all.length+' trenere')};
 ACT.remSave=()=>{const t=(($('#remT')||{}).value||'').trim(),e=evRead('remE');if(e<0){toast('Skriv inn hvor ofte påminnelsen skal komme.');return}saveG({...G,remind:{text:t,every:t?e:0}})};
 /* Tidspunktet for siste påminnelse huskes på enheten, så lange intervaller (f.eks. 2 ganger om dagen) virker selv om appen lukkes innimellom */
-GS.remAt=(()=>{try{return+localStorage.getItem('pm-remAt')||Date.now()}catch(e){return Date.now()}})();setInterval(()=>{const r=G.remind;if(!r||!r.text||!r.every||isAdm())return;if(Date.now()-GS.remAt>=r.every*6e4){GS.remAt=Date.now();try{localStorage.setItem('pm-remAt',String(GS.remAt))}catch(e){}popBox(`<div class="remind"><h3>Påminnelse</h3><p class="qq">${esc(r.text)}</p><button class="btn em" data-act="popClose">Skjønner!</button></div>`);sfx('msg')}},20000);
+GS.remAt=(()=>{try{return+localStorage.getItem('pm-remAt')||Date.now()}catch(e){return Date.now()}})();setInterval(()=>{const r=G.remind;if(!r||!r.text||!r.every||isAdm())return;if(Date.now()-GS.remAt>=r.every*6e4){GS.remAt=Date.now();try{localStorage.setItem('pm-remAt',String(GS.remAt))}catch(e){}miniNote('Påminnelse','',r.text);sfx('msg')}},20000);
 /* slett bruker: spilleren sletter sine egne data neste gang den er på, og skjules med en gang */
 const canDel=id=>!!id&&id!==uid&&id!==SOC.ownerUid&&(SOC.owner||!admUid(id));
 const noGone=o=>{const g=SOC.gone||{};Object.keys(g).forEach(id=>{if(o[id]&&(+o[id].last||0)<=(+g[id]||0))delete o[id]});return o};
