@@ -1,7 +1,7 @@
 /* ===== Villa H&V: Hevar og Vithus mansion =====
    Hage med privatjet (TikTok-kulisse), 5 etasjer + kjeller og Tullerommene.
    Bare eierne går rett inn. Andre må spørre om lov ved porten i Boligfeltet.
-   Eierne ligger i Supabase (config/villa). Bare eierne selv (og appens eier) kan endre dem, ikke vanlige admins. */
+   Eierne ligger i Supabase (config/villa). Bare eierne selv kan endre dem, ikke admins. Første eier blir man med den hemmelige eierlenken. */
 (function(){
 'use strict';
 const P=window.PMB,G=window.PM&&window.PM._;if(!P||!G||!G.hook||!G.REG)return;
@@ -40,16 +40,25 @@ if(REG.bolig&&REG.bolig.map[9]){const m=REG.bolig.map;m[9]=m[9].slice(0,8)+'v'+m
 /* ---------------- eiere og lov til å gå inn ---------------- */
 const VS={owners:[],open:'',loaded:0,reqs:{},handled:{},wait:null};
 const db=()=>P.db,uid=()=>P.uid;
-const ownerList=()=>VS.owners.length?VS.owners:(SOC.ownerUid?[SOC.ownerUid]:[]);
+const ownerList=()=>VS.owners;
 const isOwner=id=>ownerList().includes(id||uid());
-/* bare villaens eiere styrer villaen (vanlige admins kan ikke). Appens eier kan alltid, så eierne aldri blir låst ute. */
-const canManage=()=>isOwner()||(!!uid()&&uid()===SOC.ownerUid);
+/* bare villaens eiere styrer villaen: ikke admins og ikke appens eier */
+const canManage=()=>isOwner();
 const pn=id=>{if(id===uid())return myName();const p=(SOC.pl||{})[id]||{};return String(p.name||'Ukjent').slice(0,16)};
 const ownerNames=()=>{const n=ownerList().map(pn);return n.length?n.join(' og '):'Hevar og Vithu'};
 const online=id=>Date.now()-(+(((SOC.pl||{})[id]||{}).last)||0)<60000;
 async function loadCfg(){try{const d=db();if(!d)return;const c=await d.doc('config/villa').get();const v=c.exists?c.data()||{}:{};VS.owners=Array.isArray(v.owners)?v.owners.filter(x=>typeof x==='string'):[];VS.open=typeof v.open==='string'?v.open:'';VS.loaded=Date.now()}catch(e){}}
 async function saveCfg(){try{await db().doc('config/villa').set({owners:VS.owners,open:VS.open||''})}catch(e){toast('Kunne ikke lagre. Prøv igjen.')}}
-setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTimeout(loadCfg,2500);
+setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTimeout(()=>loadCfg().then(claim),2500);
+/* hemmelig eierlenke (?villa=…): den som åpner den mens den er logget inn, blir eier. Bare fingeravtrykket av koden står her. */
+const VHASH='0ef011f1bc4ec863c2f61e2a563339f42abe54fab8a26c53e9200272b30ddc3a';
+async function claim(){const q=new URLSearchParams(location.search),c=q.get('villa');if(!c)return;
+ const done=()=>{q.delete('villa');const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)};
+ if(!uid()||!db()){setTimeout(()=>loadCfg().then(claim),1500);return}
+ let hx='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c));hx=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
+ done();if(hx!==VHASH){toast('Eierlenken til villaen er feil.');return}
+ await loadCfg();if(VS.owners.includes(uid())){toast('Du er allerede eier av Villa H&V.');return}
+ VS.owners=[...VS.owners,uid()].slice(0,6);await saveCfg();toast('🏰 Du er nå eier av Villa H&V!');try{F.render()}catch(e){}}
 
 const hasPass=()=>{const p=S().villaPass;return isOwner()||(p&&p.day===day())||VS.open===day()};
 function gate(){if(H.GS.busy)return;
