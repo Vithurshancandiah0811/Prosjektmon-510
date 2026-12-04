@@ -48,8 +48,8 @@ const canManage=()=>isOwner();
 const pn=id=>{if(id===uid())return myName();const p=(SOC.pl||{})[id]||{};return String(p.name||'Ukjent').slice(0,16)};
 const ownerNames=()=>{const n=ownerList().map(pn);return n.length?n.join(' og '):'Hevar og Vithu'};
 const online=id=>Date.now()-(+(((SOC.pl||{})[id]||{}).last)||0)<60000;
-/* to eiernøkler: én til Hevar og én til Vithu. Bare de offentlige delene står her. */
-const VPUBS=[{kty:'EC',crv:'P-256',x:'CPK0f7fTFc3JY9gEJlAaPfdYToCQKCZUts8Ag8RzZtM',y:'EdSvPsoEF-jrOL8XMWM2u3xhz1IXanstXV3x3xeRzmY'},{kty:'EC',crv:'P-256',x:'UDrYdqxyao171ABjD7z29ts2W4qFecii30rwIRvl9LE',y:'_P7YwR8vBSGTn4U4e6T_Z4kh_h_StAWRk5AuHN_3OeU'}];
+/* eiernøkler: én til Hevar, én til Vithu og én ordkode. Bare de offentlige delene står her. */
+const VPUBS=[{kty:'EC',crv:'P-256',x:'CPK0f7fTFc3JY9gEJlAaPfdYToCQKCZUts8Ag8RzZtM',y:'EdSvPsoEF-jrOL8XMWM2u3xhz1IXanstXV3x3xeRzmY'},{kty:'EC',crv:'P-256',x:'UDrYdqxyao171ABjD7z29ts2W4qFecii30rwIRvl9LE',y:'_P7YwR8vBSGTn4U4e6T_Z4kh_h_StAWRk5AuHN_3OeU'},{kty:'EC',crv:'P-256',x:'MeM9glwzFDuEbe6vE2mGFsfZZjaDR4w9uLomavznpqs',y:'oD-xoRcVyO7HXxBs_QJOa038hlG9BbpDQNfeRfauXMQ'}];
 const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const ub64=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s_=atob(t),u=new Uint8Array(s_.length);for(let i=0;i<s_.length;i++)u[i]=s_.charCodeAt(i);return u};
 const vmsg=id=>new TextEncoder().encode('villa-hv:'+id);
@@ -64,7 +64,9 @@ setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTi
 /* den hemmelige eierkoden er den private nøkkelen (d). Med den signerer du din egen bruker. */
 const VKEY='pm-villa-code';
 /* prøv koden mot begge nøklene. Svarer med signatur og hvilken nøkkel, eller null. */
-async function signWith(c,id){for(let n=0;n<VPUBS.length;n++){try{const key=await crypto.subtle.importKey('jwk',{...VPUBS[n],d:String(c).trim(),ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);const sig=b64u(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,vmsg(id)));if(await sigOk(id,sig,n))return{sig,k:n}}catch(e){}}return null}
+/* en kort kode (som et ord) gjøres om til nøkkel med SHA-256, så selve ordet står aldri i koden */
+async function codeKeys(c){c=String(c).trim();const ds=[c];try{ds.push(b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c))))}catch(e){}return ds}
+async function signWith(c,id){const ds=await codeKeys(c);for(const d of ds)for(let n=0;n<VPUBS.length;n++){try{const key=await crypto.subtle.importKey('jwk',{...VPUBS[n],d,ext:true},{name:'ECDSA',namedCurve:'P-256'},false,['sign']);const sig=b64u(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,vmsg(id)));if(await sigOk(id,sig,n))return{sig,k:n}}catch(e){}}return null}
 /* er du logget inn på en ekte konto (ikke en tom gjestespiller)? I Claude-versjonen finnes ikke gjester. */
 async function realUser(){try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(!c)return true;const r=await c.auth.getUser();const u=r&&r.data&&r.data.user;return!!(u&&!u.is_anonymous)}catch(e){return true}}
 /* gjør deg til eier med koden. Svarer med en melding om hvordan det gikk. */
