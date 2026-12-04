@@ -41,7 +41,7 @@ H.FLY.v_ute=[7,8];
 if(REG.bolig&&REG.bolig.map[9]){const m=REG.bolig.map;m[9]=m[9].slice(0,8)+'v'+m[9].slice(9)}
 
 /* ---------------- eiere og lov til å gå inn ---------------- */
-const VS={owners:[],open:'',mine:null,loaded:0,reqs:{},handled:{},wait:null};
+const VS={owners:[],open:'',mine:null,loaded:0,reqs:{},handled:{},wait:null,guest:[]};
 const db=()=>P.db,uid=()=>P.uid;
 const ownerList=()=>VS.owners;
 const isOwner=id=>ownerList().includes(id||uid());
@@ -57,9 +57,9 @@ const ub64=t=>{t=String(t).replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)
 const vmsg=id=>new TextEncoder().encode('villa-hv:'+id);
 const PUBK={};const pubKey=async n=>PUBK[n]||(PUBK[n]=await crypto.subtle.importKey('jwk',VPUBS[n],{name:'ECDSA',namedCurve:'P-256'},false,['verify']));
 const VOK={};async function sigOk(id,sig,n){n=+n||0;if(!VPUBS[n])return false;const k_=id+'|'+n+'|'+sig;if(k_ in VOK)return VOK[k_];let ok=false;try{ok=await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},await pubKey(n),ub64(sig),vmsg(id))}catch(e){}return VOK[k_]=ok}
-async function loadCfg(){try{const d=db();if(!d)return;const sn=await d.collection('villaown').get();const own=[];let open='';VS.mine=null;
- for(const doc of sn.docs){const v=doc.data()||{};if(typeof v.sig!=='string'||!(await sigOk(doc.id,v.sig,v.k)))continue;if(+v.k===ADMK&&!isAdm(doc.id))continue;own.push(doc.id);if(v.open===day())open=v.open;if(doc.id===uid())VS.mine=v}
- VS.owners=own;VS.open=open;VS.loaded=Date.now()}catch(e){}}
+async function loadCfg(){try{const d=db();if(!d)return;const sn=await d.collection('villaown').get();const own=[],guest=[];let open='';VS.mine=null;
+ for(const doc of sn.docs){const v=doc.data()||{};if(typeof v.sig!=='string'||!(await sigOk(doc.id,v.sig,v.k)))continue;if(+v.k===ADMK&&!isAdm(doc.id))continue;own.push(doc.id);if(v.open===day())open=v.open;if(v.gk&&typeof v.gk.h==='string'&&+v.gk.exp>Date.now())guest.push({h:v.gk.h,exp:+v.gk.exp,by:String(v.gk.by||v.name||'').slice(0,16)});if(doc.id===uid())VS.mine=v}
+ VS.owners=own;VS.open=open;VS.guest=guest;VS.loaded=Date.now()}catch(e){}}
 async function saveMine(patch){const v={...(VS.mine||{}),...patch,at:Date.now()};await db().doc('villaown/'+uid()).set(v);VS.mine=v}
 setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTimeout(()=>loadCfg().then(claim),2500);
 /* hemmelig eierlenke (?villa=…): den som åpner den mens den er logget inn, blir eier. Bare fingeravtrykket av koden står her. */
@@ -88,6 +88,27 @@ async function claim(){const q=new URLSearchParams(location.search),c=q.get('vil
  if(res.wait){if(!claim.told&&uid()){claim.told=1;toast(res.msg)}setTimeout(claim,4000);return}
  try{localStorage.removeItem(VKEY)}catch(e){}toast(res.msg);if(res.ok)try{F.render()}catch(e){}}
 
+/* ---------------- gjestekode: en eier lager en kode som virker i 10 minutter ----------------
+   Bare fingeravtrykket (SHA-256) av koden lagres i eierens villaown-dokument, sammen med når den går ut. */
+const GMIN=10,GCH='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const gnorm=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function sha(t){return b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}
+const ghash=c=>sha('villa-guest:'+gnorm(c));
+/* koden admin virker for admins (fingeravtrykket av ordet, ikke ordet selv) */
+const ADMH='jGl25bVBBBW96Qi9Te4V37Fnqchz_Eu4qB9vKrRIqRg';
+async function makeGuest(){const r=crypto.getRandomValues(new Uint8Array(6));const c=[...r].map(x=>GCH[x%GCH.length]).join('');
+ const exp=Date.now()+GMIN*60000;await saveMine({gk:{h:await ghash(c),exp,by:myName()}});return{c,exp}}
+async function useGuest(c){if(!uid()||!db())return{ok:false,msg:'Spillet er ikke ferdig lastet ennå.'};
+ const raw=String(c||'').trim();if(!raw)return{ok:false,msg:'Skriv inn gjestekoden først.'};
+ let by='';if(await sha(raw)===ADMH){if(!isAdm(uid()))return{ok:false,msg:'Denne koden virker bare for admins.'};by='admin'}
+ else{await loadCfg();const h=await ghash(raw),g=VS.guest.find(x=>x.h===h&&x.exp>Date.now());if(!g)return{ok:false,msg:'Gjestekoden er feil eller har gått ut. Gjestekoder virker bare i '+GMIN+' minutter.'};by=g.by||'eieren'}
+ S().villaPass={day:day(),by};S().villaBan=null;save();return{ok:true,msg:'🎟️ Gjestekoden virker! Velkommen til Villa H&V.'}}
+const mmss=ms=>{ms=Math.max(0,ms);return Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0')};
+function guestWin(c,exp){const o=ov('🎟️ Gjestekode',`<p>Gi denne koden til den som skal inn. Den skrives inn ved porten.</p><div class="oncode" style="font-size:28px;letter-spacing:4px;text-align:center;margin:10px 0;user-select:all">${esc(c)}</div><p class="muted" style="text-align:center" data-gt>Virker i ${mmss(exp-Date.now())}</p><p class="muted">Den som bruker koden, får pass ut dagen. En ny kode erstatter den gamle.</p><div class="row"><button class="btn" data-v="copy">📋 Kopier</button><button class="btn ghost" data-v="kill">Slett koden</button></div>`,o=>{
+  const t=setInterval(()=>{const e=o.querySelector('[data-gt]');if(!e)return;const l=exp-Date.now();e.textContent=l>0?'Virker i '+mmss(l):'Koden har gått ut.'},1000);o._stop=()=>clearInterval(t);
+  o.on('copy',()=>{try{navigator.clipboard.writeText(c);toast('Koden er kopiert.')}catch(e){toast('Kunne ikke kopiere. Skriv den av.')}});
+  o.on('kill',async()=>{try{await saveMine({gk:null});await loadCfg();closeOv();toast('Gjestekoden er slettet.')}catch(e){toast('Kunne ikke slette koden.')}})})}
+
 const banned=()=>{const b=S().villaBan;return!!(b&&b.day===day())};
 const hasPass=()=>{const p=S().villaPass;if(isOwner())return true;if(banned())return false;return!!(p&&p.day===day())||VS.open===day()};
 function gate(){if(H.GS.busy)return;
@@ -96,8 +117,10 @@ function gate(){if(H.GS.busy)return;
  ov('🔒 Villa H&V er privat',`<div class="vlgate">${gateSvg()}</div><p>Bare <b>${esc(ownerNames())}</b> kan gå rett inn. Vil du inn, må du spørre en av dem om lov.</p>${banned()?`<p><b>🚪 Du ble kastet ut i dag av ${esc(S().villaBan.by||'eieren')}.</b> Du kan spørre om lov igjen, men en eier må slippe deg inn.</p>`:''}
  <p class="muted">${on.length?'Pålogget nå: '+esc(on.map(pn).join(', '))+'.':'Ingen av eierne er pålogget akkurat nå, men du kan prøve likevel. Forespørselen venter i 3 minutter.'}</p>
  <div class="row"><button class="btn em" data-v="ask">🔔 Spør om lov</button>${canManage()?'<button class="btn ghost" data-v="mgr">Hvem eier villaen?</button>':''}</div>
- <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🔑 Jeg er eier og har eierkode</summary><div class="row" style="margin-top:8px"><input type="text" data-vcode placeholder="Lim inn eierkoden" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-v="code">Bli eier</button></div><p class="muted" data-vmsg style="margin:6px 0 0"></p></details>`,o=>{
+ <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🎟️ Jeg har gjestekode</summary><div class="row" style="margin-top:8px"><input type="text" data-vguest placeholder="Skriv inn gjestekoden" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0"><button class="btn" data-v="guest">Gå inn</button></div><p class="muted" data-vgmsg style="margin:6px 0 0"></p></details>
+ <details style="margin-top:8px"><summary class="muted" style="cursor:pointer">🔑 Jeg er eier og har eierkode</summary><div class="row" style="margin-top:8px"><input type="text" data-vcode placeholder="Lim inn eierkoden" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-v="code">Bli eier</button></div><p class="muted" data-vmsg style="margin:6px 0 0"></p></details>`,o=>{
   o.on('ask',()=>{closeOv();ask()});o.on('mgr',()=>{closeOv();manager()});
+  o.on('guest',async b=>{const m=o.querySelector('[data-vgmsg]');b.disabled=true;m.textContent='Sjekker …';const r=await useGuest(o.querySelector('[data-vguest]').value);b.disabled=false;m.textContent=r.msg;if(r.ok){sfx('lvl');toast(r.msg);setTimeout(()=>{closeOv();gate()},700)}});
   o.on('code',async b=>{const inp=o.querySelector('[data-vcode]'),m=o.querySelector('[data-vmsg]');let c=String(inp.value||'').trim();const mm=/[?&]villa=([^&#\s]+)/.exec(c);if(mm)c=decodeURIComponent(mm[1]);if(!c){m.textContent='Lim inn koden først.';return}
    b.disabled=true;m.textContent='Sjekker …';const r=await claimCode(c);b.disabled=false;m.textContent=r.msg;if(r.ok){toast(r.msg);setTimeout(()=>{closeOv();gate()},900)}})})}
 function gateSvg(){return`<svg viewBox="0 0 220 90" width="220" height="90" aria-hidden="true"><rect x="0" y="70" width="220" height="20" fill="#7cc46a"/><rect x="18" y="12" width="16" height="70" fill="#e8d8a8" stroke="#1d1b33" stroke-width="2"/><rect x="186" y="12" width="16" height="70" fill="#e8d8a8" stroke="#1d1b33" stroke-width="2"/><circle cx="26" cy="10" r="8" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/><circle cx="194" cy="10" r="8" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/>${[...Array(13)].map((_,i)=>`<rect x="${38+i*11.3}" y="${24-Math.sin(i/12*Math.PI)*12}" width="4" height="${58+Math.sin(i/12*Math.PI)*12}" fill="#c99a00" stroke="#1d1b33" stroke-width="1"/>`).join('')}<rect x="36" y="44" width="148" height="5" fill="#c99a00" stroke="#1d1b33" stroke-width="1"/><rect x="80" y="30" width="60" height="18" rx="3" fill="#1d1b33"/><text x="110" y="43" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="8" fill="#ffc92e">H&amp;V</text></svg>`}
@@ -129,7 +152,8 @@ setInterval(()=>{if(KQ.length&&!document.querySelector('.vlov')){const k=KQ.shif
 function manager(){if(!isOwner()){toast('Bare eierne kan endre villaen.');return}
  const o=ov('🏰 Eiere av Villa H&V',`<p>Eiere: <b>${esc(ownerNames())}</b></p><p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Man blir eier med den hemmelige eierkoden, og ingen andre kan endre det. Admins kan bli eier med admin-koden.</p>
  <label class="vlownr" style="margin-top:10px"><input type="checkbox" data-open${VS.open===day()?' checked':''}> <b>Åpent hus i dag</b> <small>(alle kan gå inn uten å spørre)</small></label>
- <div class="row" style="margin-top:10px"><button class="btn em" data-v="save">Lagre</button></div>`,o=>{
+ <div class="row" style="margin-top:10px"><button class="btn em" data-v="save">Lagre</button><button class="btn" data-v="gk">🎟️ Lag gjestekode (${GMIN} min)</button></div>`,o=>{
+  o.on('gk',async b=>{b.disabled=true;try{const g=await makeGuest();await loadCfg();guestWin(g.c,g.exp)}catch(e){b.disabled=false;toast('Kunne ikke lage gjestekode ('+(e&&(e.code||e.message)||'feil')+').')}});
   o.on('save',async()=>{const on=o.querySelector('[data-open]').checked;try{await saveMine({open:on?day():''})}catch(e){toast('Kunne ikke lagre ('+(e&&(e.code||e.message)||'feil')+').');return}await loadCfg();closeOv();toast(on?'Åpent hus i dag! Alle kan gå inn.':'Villaen er privat igjen.');try{F.render()}catch(e){}})})}
 
 /* ---------------- felles vindu ---------------- */
@@ -409,7 +433,7 @@ const INFO={v_ute:['Hagen','Velkommen til Villa H&V! Fem etasjer, kjeller, basse
  v_e5:['5. etasje: utsikten og musikkrommet','Utsikt mot Mount Fuji, Paris og pyramidene. Spill piano, trommer, gitar, harpe, saksofon, DJ og karaoke.'],
  v_tull:['Tullerommene','Åtte dører. Ingen av dem gir mening. Og ikke trykk på den røde knappen.']};
 function infoBox(){const k=rk(),i=INFO[k];if(!i)return'';const own=isOwner();
- return`<div class="vlinfo"><div class="row" style="justify-content:space-between;align-items:center"><b>🏰 ${esc(i[0])}</b>${k!=='v_ute'&&k!=='v_tull'?'<button class="btn ghost" data-act="vlLift">🛗 Heis</button>':''}</div><p style="margin:4px 0">${esc(i[1])}</p><small class="muted">Gå inn i ting, trykk på dem, eller trykk E/mellomrom når du står ved siden av.${own?' Du er eier: du får beskjed når noen banker på porten.':''}</small>${canManage()?'<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="vlOwners">Eiere og åpent hus</button></div>':''}${own?'<div class="vlpeople" id="vlPeople">'+peopleHtml()+'</div>':''}</div>`}
+ return`<div class="vlinfo"><div class="row" style="justify-content:space-between;align-items:center"><b>🏰 ${esc(i[0])}</b>${k!=='v_ute'&&k!=='v_tull'?'<button class="btn ghost" data-act="vlLift">🛗 Heis</button>':''}</div><p style="margin:4px 0">${esc(i[1])}</p><small class="muted">Gå inn i ting, trykk på dem, eller trykk E/mellomrom når du står ved siden av.${own?' Du er eier: du får beskjed når noen banker på porten.':''}</small>${canManage()?'<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="vlOwners">Eiere, åpent hus og gjestekode</button></div>':''}${own?'<div class="vlpeople" id="vlPeople">'+peopleHtml()+'</div>':''}</div>`}
 A.vlLift=()=>elevator();A.vlOwners=()=>manager();A.vlGate=()=>gate();
 /* ---------------- hvem er i huset, og kast ut ---------------- */
 const ROOM={v_ute:'hagen',v_e1:'1. etasje',v_k:'kjelleren',v_e2:'2. etasje',v_e3:'3. etasje',v_e4:'4. etasje',v_e5:'5. etasje',v_tull:'Tullerommene'};

@@ -480,3 +480,13 @@ table.heat th{font-size:12px;text-align:center}
 
 /* liten popup for «Melding til alle»; den store engel-popupen er for Admin-handling */
 .popbox.admminibox{width:min(92vw,440px)}.admmini .admtag{margin-top:0}.admmini h3{font-size:1.05rem;margin:6px 0}
+/* banner fra admin (Melding til alle, faste påminnelser): glir ned fra toppen, dekker ikke skjermen */
+#admBanner{position:fixed;top:8px;left:50%;z-index:40;width:min(640px,calc(100vw - 16px));display:flex;align-items:flex-start;gap:10px;background:#1d1b33;color:#fff;border:2px solid #ffc92e;border-radius:12px;box-shadow:0 6px 18px rgb(0 0 0/.3);padding:10px 12px;font-size:.92rem;line-height:1.4;transform:translate(-50%,calc(-100% - 20px));transition:transform .35s ease}
+#admBanner.on{transform:translate(-50%,0)}
+#admBanner .abic{font-size:20px;line-height:1.2}
+#admBanner .abtx{flex:1;min-width:0}
+#admBanner .admtag{margin:0 0 2px;font-size:.72rem;color:#ffc92e;opacity:1}
+#admBanner p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:6.5em;overflow:auto}
+#admBanner .anx{flex:none;width:28px;height:28px;border:0;background:none;color:#fff;font-size:15px;cursor:pointer;border-radius:6px}
+#admBanner .anx:hover{background:rgb(255 255 255/.15)}
+@media (prefers-reduced-motion:reduce){#admBanner{transition:none}}
