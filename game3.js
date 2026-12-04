@@ -3008,30 +3008,46 @@ Object.keys(R).forEach(k=>{const f=R[k];R[k]=()=>{f();try{applyLay(k)}catch(e){}
    Admins selv overvåkes ikke. */
 const QWHERE=[['[data-act="fvPick"]','Flervalg'],['[data-act="exSubmit"]','Eksamen'],['[data-act="quizPick"]','Spørsmål fra admin'],['[data-act="drPick"],[data-act="drCheck"]','Øving fra admin'],['[data-act="apoPick"]','Sems prøve'],['[data-act="semPick"]','Sem'],['[data-act="onPick"]','Online-kamp'],['[data-act="missPick"]','Oppdrag'],['[data-act="lyAns"]','Lynrunde'],['[data-act="netAns"]','Nettverksoppgave'],['[data-act="hoPick"]','Sykehuset'],['[data-act="vCheck"]','Oppgave'],['[data-lqo]','Felles quiz'],['[data-mq]','Quiz'],['[data-pq]','Spørsmål (vekter, kasino o.l.)']];
 const qOpen=()=>{for(const[sel,w]of QWHERE)for(const el of document.querySelectorAll(sel))if(!el.disabled&&el.getClientRects().length)return w;return null};
-let AWAY=null;
+/* Lenge borte (over AWMAX, f.eks. for å lese VG) er ikke juks. Raskt fram og tilbake er: borte AWMIN–AWMAX, eller ut og inn AWFLIP ganger på samme spørsmål. */
+const AWMIN=1500,AWMAX=60000,AWFLIP=3;
+let AWAY=null,QS=null;
 function awayStart(how){if(AWAY||!uid||isAdm())return;const w=qOpen();if(w)AWAY={at:Date.now(),how,w}}
-function awayEnd(){const a=AWAY;AWAY=null;if(!a)return;const ms=Date.now()-a.at;if(ms<1500||!qOpen())return;GS.cheat={ms,w:a.w,how:a.how}}
+function awayEnd(){const a=AWAY;AWAY=null;if(!a)return;const ms=Date.now()-a.at;if(!qOpen()||ms>AWMAX)return;
+ QS=QS||{w:a.w,flips:0};QS.flips++;if(ms>=AWMIN||QS.flips>=AWFLIP)GS.cheat={ms,w:a.w,how:a.how,flips:QS.flips}}
 /* kalles der et svar kan gi belønning, med om svaret var riktig. Svarer true (= ikke godkjent) hvis spilleren forlot siden mens dette spørsmålet var åpent */
 function cheatHit(ok){const c=GS.cheat;if(!c)return false;GS.cheat=0;if(!ok)return false;/* feil svar gir ingen belønning, så merket bare fjernes */S.cheatN=(S.cheatN||0)+1;saveS();const sec=Math.round(c.ms/1000);
- if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),ms:c.ms,where:c.w,how:c.how,n:S.cheatN}).catch(()=>{});
- setTimeout(()=>{sfx('no');pqMsg('🚨 Du forlot siden',`Du gikk ut av siden i <b>${sec} sekunder</b> mens et spørsmål var åpent (${esc(c.w)}). Her kan man tjene mynter og XP, så det regnes som juks.<br><br><b>Svaret ble ikke godkjent</b>, og admin har fått beskjed.<br><small>Når du bare øver uten belønning, er det lov å gå ut av siden.</small>`,'Skjønner')},300);
+ if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),ms:c.ms,where:c.w,how:c.how,flips:c.flips||1,n:S.cheatN}).catch(()=>{});
+ setTimeout(()=>{sfx('no');pqMsg('🚨 Du gikk raskt ut og inn av siden',`Du gikk ut av siden ${c.flips>1?c.flips+' ganger ':''}og kom raskt tilbake (${sec} sekunder) mens et spørsmål var åpent (${esc(c.w)}). Her kan man tjene mynter og XP, så det ser ut som du slo opp svaret.<br><br><b>Svaret ble ikke godkjent</b>, og admin har fått beskjed.<br><small>Går du fra lenger enn ett minutt, for eksempel for å lese noe annet, er det greit. Og når du bare øver uten belønning, er det alltid lov.</small>`,'Skjønner')},300);
  return true}
 window.PMCHEAT=cheatHit;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')awayStart('fane');else awayEnd()});
 addEventListener('blur',()=>awayStart('vindu'));addEventListener('focus',()=>{if(document.visibilityState==='visible')awayEnd()});
-setInterval(()=>{if(GS.cheat&&!qOpen())GS.cheat=0},1000);
+/* nytt spørsmål = ny telling. Mens et spørsmål er åpent, kan teksten ikke markeres eller kopieres */
+setInterval(()=>{const w=qOpen();if(!w){GS.cheat=0;QS=null}document.body.classList.toggle('qlock',!!w&&!isAdm())},500);
+const inField=e=>!!(e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable]'));
+let cpT=0;const noCopy=e=>{if(isAdm()||!qOpen()||inField(e))return;e.preventDefault();if(Date.now()-cpT>3000){cpT=Date.now();toast('📋 Du kan ikke kopiere spørsmål.')}};
+['copy','cut','contextmenu','dragstart'].forEach(k=>document.addEventListener(k,noCopy,true));
+/* skjermbilde: en nettside ser bare tastene på datamaskin (Print Screen, Cmd+Shift+3/4/5, Win+Shift+S). Skjermbilder på mobil kan ikke oppdages. */
+let shotT=0;
+function shot(how){if(!uid||isAdm())return;const w=qOpen();if(!w||Date.now()-shotT<5000)return;shotT=Date.now();S.shotN=(S.shotN||0)+1;saveS();
+ if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),kind:'shot',how,where:w,n:S.shotN}).catch(()=>{});
+ toast('📸 Skjermbilde av spørsmål er ikke lov. Admin har fått beskjed.')}
+document.addEventListener('keydown',e=>{const k=e.key||'';if(k==='PrintScreen')shot('Print Screen');else if(e.metaKey&&e.shiftKey&&/^[345]$/.test(k))shot('Cmd+Shift+'+k);else if(e.metaKey&&e.shiftKey&&/^s$/i.test(k))shot('Win+Shift+S');else if((e.ctrlKey||e.metaKey)&&/^p$/i.test(k)&&qOpen()&&!isAdm()){e.preventDefault();shot('utskrift')}},true);
+document.addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot('Print Screen')},true);
+addEventListener('beforeprint',()=>shot('utskrift'));
 /* admin: varsel og liste */
 let CHEAT=[];
 async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(40).get();CHEAT=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}
  let last=0;try{last=+localStorage.getItem('pm-cheat-seen')||0}catch(e){}if(!last)last=Date.now()-36e5;
  const fresh=CHEAT.filter(c=>+c.at>last&&c.by!==uid);
  if(fresh.length){try{localStorage.setItem('pm-cheat-seen',String(Math.max(...fresh.map(c=>+c.at))))}catch(e){}
-  fresh.slice(0,3).reverse().forEach(c=>miniNote('🚨 Mulig juks',pname(c.by)||c.name,'forlot siden i '+Math.round((+c.ms||0)/1000)+' s mens et spørsmål var åpent ('+(c.where||'?')+').'+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
+  fresh.slice(0,3).reverse().forEach(c=>miniNote(c.kind==='shot'?'📸 Skjermbilde':'🚨 Mulig juks',pname(c.by)||c.name,chTxt(c)+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
   if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se listen i Admin.')}
  if(cur==='admin')drawCheat()}
+const chTxt=c=>c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
 function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBox');if(!b){const h=v.querySelector('h2');const x='<div class="box gbw" id="chBox" style="margin:12px 0 16px"></div>';if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x);b=$('#chBox')}
  const t=x=>new Date(+x).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Mulig juks: forlot siden under et spørsmål</h3>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm listen</button>':''}</div><p class="muted" style="margin:6px 0">Spillere som byttet fane, app eller vindu mens et spørsmål var åpent, der man kan tjene mynter eller XP. Det riktige svaret deres ble ikke godkjent. Ren øving uten belønning er lov og vises ikke her.</p>${CHEAT.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Når</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${CHEAT.slice(0,25).map(c=>`<tr><td><b>${esc(pname(c.by)||c.name||'?')}</b></td><td>${esc(t(c.at))}</td><td>${esc(c.where||'')}</td><td class="n">${Math.round((+c.ms||0)/1000)} s</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juksvarsler.</p>'}`}
+ b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Mulig juks under spørsmål</h3>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm listen</button>':''}</div><p class="muted" style="margin:6px 0">🚨 = gikk raskt ut og inn av siden (under ett minutt, eller flere ganger) mens et spørsmål var åpent der man kan tjene mynter eller XP. Svaret ble ikke godkjent. Lenger borte enn ett minutt og ren øving er lov og vises ikke. 📸 = trykket skjermbilde-tastene mens et spørsmål var åpent (bare på datamaskin, mobil kan ikke oppdages).</p>${CHEAT.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Når</th><th>Hva</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${CHEAT.slice(0,25).map(c=>`<tr><td><b>${esc(pname(c.by)||c.name||'?')}</b></td><td>${esc(t(c.at))}</td><td>${c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'')}</td><td>${esc(c.where||'')}</td><td class="n">${c.kind==='shot'?'–':Math.round((+c.ms||0)/1000)+' s'}</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juksvarsler.</p>'}`}
 ACT.chClear=async b=>{if(!isAdm()||!db)return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
 {const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat()}}
 setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
