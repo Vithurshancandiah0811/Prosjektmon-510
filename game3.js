@@ -583,13 +583,16 @@ function patchGiftDb(){const d=P.db;if(!d||d.__undoP||typeof d.collection!=='fun
    return add({...doc,op})};
   return ref}}
 setInterval(patchGiftDb,1000);patchGiftDb();
-async function undoOp(op){const l=glGet(),e=l.find(x=>x.op===op);if(!e||e.undone)return;let n=0;
- for(const id of e.ids){try{const gs=await db.collection('gifts/'+id+'/g').get();for(const d of gs.docs)if((d.data()||{}).op===op)await db.doc('gifts/'+id+'/g/'+d.id).delete().catch(()=>{})}catch(err){}
+/* only = én spiller: angre bare for henne/ham (fra spillersiden). Uten only: for alle i handlingen */
+const glLeft=e=>e.ids.filter(id=>!(e.un||[]).includes(id));
+async function undoOp(op,only){const l=glGet(),e=l.find(x=>x.op===op);if(!e||e.undone)return;const ids=only?glLeft(e).filter(x=>x===only):glLeft(e);if(!ids.length)return;let n=0;
+ for(const id of ids){try{const gs=await db.collection('gifts/'+id+'/g').get();for(const d of gs.docs)if((d.data()||{}).op===op)await db.doc('gifts/'+id+'/g/'+d.id).delete().catch(()=>{})}catch(err){}
   try{await db.collection('gifts/'+id+'/g').add({kind:'undo',op,from:uid,at:Date.now()});n++}catch(err){}}
- e.undone=true;glSet(l);toast('Angret: '+e.lab.join(', ')+' for '+(e.ids.length===1?pname(e.ids[0]):e.ids.length+' spillere')+'. Spillere som ikke er pålogget, får det rettet når de åpner appen.');render()}
-ACT.glUndo=b=>undoOp(b.dataset.op);
-function glBox(){const l=glGet().filter(x=>!x.undone).reverse();if(!l.length)return'';
- return`<div class="gllog"><b>↩ Nylig utført (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>`<div class="glrow"><span>${esc(x.lab.join(', '))} · ${esc(x.ids.length===1?pname(x.ids[0]):x.ids.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}">Angre</button></div>`).join('')}</div>`}
+ e.un=[...(e.un||[]),...ids];if(!glLeft(e).length)e.undone=true;glSet(l);toast('Angret: '+e.lab.join(', ')+' for '+(ids.length===1?pname(ids[0]):ids.length+' spillere')+'. Spillere som ikke er pålogget, får det rettet når de åpner appen.');render()}
+ACT.glUndo=b=>undoOp(b.dataset.op,b.dataset.id||'');
+/* på en spillerside vises bare det som ble gjort med den spilleren */
+function glBox(only){const l=glGet().filter(x=>!x.undone&&(only?glLeft(x).includes(only):glLeft(x).length)).reverse();if(!l.length)return'';
+ return`<div class="gllog"><b>↩ Nylig utført${only?' for '+esc(pname(only)):''} (kan angres i 2 døgn)</b>${l.slice(0,6).map(x=>{const L=glLeft(x);return`<div class="glrow"><span>${esc(x.lab.join(', '))}${only?'':' · '+esc(L.length===1?pname(L[0]):L.length+' spillere')} <small class="muted">kl. ${new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</small></span><button class="btn ghost" data-act="glUndo" data-op="${esc(x.op)}"${only?` data-id="${esc(only)}"`:''}>Angre</button></div>`}).join('')}</div>`}
 /* handlingsboks for admin: velg flere spillere og flere ting */
 const AB={};
 function abS(scope,to){if(!AB[scope])AB[scope]={to:new Set(to&&to!=='online'?[to]:[]),tab:'coins',coinMode:'give',n:10,lv:10,sel:new Set(),clMode:'give',itMode:'give',it:{},msg:'',xpMode:'take',xpN:500,admMode:'add'};return AB[scope]}
@@ -609,7 +612,7 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  else if(A.tab==='take')body=`<div class="abgrid">${[['take:coinsAll','Alle myntene'],['take:itemsAll','Alle gjenstandene'],['take:clAll','Alle klærne'],['take:bestMon','Beste monster (ikke startmonsteret)']].map(([k,n])=>tile(k,'',n,'')).join('')}</div>`;
  else if(A.tab==='xp')body=xpBody(A,scope,mode);else if(A.tab==='admin')body=admBody(A,scope,mode);else body=`<p class="muted" style="margin-top:0">Skriv påminnelsen i meldingsfeltet under.</p>`;
  const plan=abPlan(A);
- return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox()}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
+ return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox(to&&to!=='online'?to:'')}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
  <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><input type="text" class="abMsg" data-sc="${scope}" maxlength="200" value="${esc(A.msg)}" placeholder="F.eks. Bra jobba! / Fokuser nå!"></label>
  <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør</button></div>`}
 function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
