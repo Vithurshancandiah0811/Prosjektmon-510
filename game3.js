@@ -3059,6 +3059,37 @@ function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBo
 let CHEAT_F='alle';
 ACT.chOnly=b=>{CHEAT_F=CHEAT_F===b.dataset.id?'alle':b.dataset.id;drawCheat()};
 ACT.chRef=()=>loadCheat();
+/* ===== Overføringslogg: mynter mellom spillere, og alt admin gir eller tar (fra txlog/, skrevet i index.html) ===== */
+let TX=[],TX_F={who:'alle',src:'alle'};
+async function loadTx(){if(!db||!isAdm())return;try{const r=await db.collection('txlog').orderBy('at','desc').limit(400).get();TX=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}if(cur==='admin')drawTx()}
+const txName=(k,id)=>{const f=(a,x)=>(a.find(y=>y.id===x)||{}).n;return k==='item'?f(SHOP_IT,id):k==='cl'?f(CL,id):k==='car'?f(CARS,id):k==='mon'?((SP[id]||{}).n||[])[0]:null};
+function txWhat(x){const n=+x.n||0,id=x.id;switch(x.kind){
+ case'send':return'💰 '+n+' mynter';case'back':return'↩️ '+n+' mynter i retur (ikke venner lenger)';
+ case'coins':return(n<0?'➖ ':'💰 +')+n+' mynter';case'coinsSet':return'💰 mynter satt til '+n;case'xp':return'⭐ +'+n+' XP';case'xpSet':return'⭐ XP satt til '+n;
+ case'item':return'🎁 '+(n||1)+' × '+(txName('item',id)||id||'gjenstand');case'itemTake':return'➖ tok '+(n||'')+' × '+(txName('item',id)||id||'gjenstand');case'itemsTake':return'➖ tok alle gjenstander';
+ case'cl':return'👕 '+(txName('cl',id)||id||'klesplagg');case'clTake':return'➖ tok '+(txName('cl',id)||id||'klesplagg');case'clTakeAll':return'➖ tok alle klær';
+ case'car':return'🚗 '+(txName('car',id)||id||'bil');case'carTake':return'➖ tok '+(txName('car',id)||id||'bil');
+ case'mon':return'🐾 '+(txName('mon',id)||id||'monster')+(n?' nv. '+n:'');case'monTake':case'monTakeId':return'➖ tok monster'+(txName('mon',id)?' ('+txName('mon',id)+')':'');
+ default:return x.kind}}
+function drawTx(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#txBox');if(!b){const after=$('#chBox');const x='<div class="box gbw" id="txBox" style="margin:12px 0 16px"></div>';if(after)after.insertAdjacentHTML('afterend',x);else{const h=v.querySelector('h2');if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x)}b=$('#txBox')}
+ if(b.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+ const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const nm=(id,fb)=>pname(id)||fb||'?',isA=x=>x.src==='gift';
+ const ppl={};TX.forEach(x=>{ppl[x.from]=nm(x.from,x.fromName);ppl[x.to]=nm(x.to)});
+ const L=TX.filter(x=>(TX_F.src==='alle'||(TX_F.src==='pay')===(x.src==='pay'))&&(TX_F.who==='alle'||x.from===TX_F.who||x.to===TX_F.who));
+ /* mynter mellom spillere: sendt og mottatt per spiller */
+ const bal={};TX.filter(x=>x.src==='pay'&&x.kind==='send').forEach(x=>{const n=+x.n||0;(bal[x.from]=bal[x.from]||{s:0,r:0}).s+=n;(bal[x.to]=bal[x.to]||{s:0,r:0}).r+=n});
+ const bl=Object.entries(bal).sort((a,b_)=>(b_[1].s+b_[1].r)-(a[1].s+a[1].r));
+ const opt=(v_,n,c)=>`<option value="${esc(v_)}"${c===v_?' selected':''}>${esc(n)}</option>`;
+ b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">💸 Overføringslogg</h3><button class="btn ghost" data-act="txRef">Oppdater</button></div>
+ <p class="muted" style="margin:6px 0">Mynter spillere har sendt til hverandre, og alt admin har gitt eller tatt: mynter, XP, gjenstander, klær, biler og monstre. Logges fra nå av.</p>
+ <div class="row" style="gap:8px;flex-wrap:wrap"><label class="sl2"><span>Vis</span><select data-txf="src">${opt('alle','Alt',TX_F.src)}${opt('pay','Mynter mellom spillere',TX_F.src)}${opt('gift','Fra admin',TX_F.src)}</select></label><label class="sl2"><span>Spiller</span><select data-txf="who">${opt('alle','Alle spillere',TX_F.who)}${Object.entries(ppl).sort((a,b_)=>a[1].localeCompare(b_[1],'nb')).map(([id,n])=>opt(id,n,TX_F.who)).join('')}</select></label></div>
+ ${bl.length&&TX_F.src!=='gift'?`<h4 style="margin:12px 0 6px">Mynter mellom spillere</h4><div class="scroll"><table><thead><tr><th>Trener</th><th class="n">Sendt</th><th class="n">Mottatt</th></tr></thead><tbody>${bl.map(([id,o])=>`<tr><td><b>${esc(nm(id))}</b></td><td class="n">${o.s}</td><td class="n">${o.r}</td></tr>`).join('')}</tbody></table></div>`:''}
+ <h4 style="margin:14px 0 6px">Logg (${L.length})</h4>${L.length?`<div class="scroll" style="max-height:380px;overflow:auto"><table><thead><tr><th>Når</th><th>Fra</th><th>Til</th><th>Hva</th><th>Melding</th></tr></thead><tbody>${L.map(x=>`<tr><td>${esc(t(x.at))}</td><td><b>${esc(nm(x.from,x.fromName))}</b>${isA(x)?' <small class="muted">admin</small>':''}</td><td><b>${esc(nm(x.to))}</b></td><td>${esc(txWhat(x))}</td><td>${x.note?'<small>«'+esc(x.note)+'»</small>':''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen overføringer logget ennå.</p>'}`}
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.txf;if(!k)return;TX_F[k]=e.target.value;e.target.blur();drawTx()},true);
+ACT.txRef=()=>loadTx();
+{const _a=R.admin;R.admin=()=>{_a();drawTx();if(!TX.length)loadTx()}}
+setInterval(()=>{if(isAdm()&&cur==='admin'&&document.visibilityState==='visible')loadTx()},20000);
 ACT.chClear=async b=>{if(!isAdm()||!db)return;if(!confirm('Tømme hele juksloggen? Det kan ikke angres.'))return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
 {const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat()}}
 setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
