@@ -52,13 +52,26 @@ async function saveCfg(){try{await db().doc('config/villa').set({owners:VS.owner
 setInterval(()=>{if(document.visibilityState==='visible')loadCfg()},30000);setTimeout(()=>loadCfg().then(claim),2500);
 /* hemmelig eierlenke (?villa=…): den som åpner den mens den er logget inn, blir eier. Bare fingeravtrykket av koden står her. */
 const VHASH='0ef011f1bc4ec863c2f61e2a563339f42abe54fab8a26c53e9200272b30ddc3a';
-async function claim(){const q=new URLSearchParams(location.search),c=q.get('villa');if(!c)return;
- const done=()=>{q.delete('villa');const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)};
- if(!uid()||!db()){setTimeout(()=>loadCfg().then(claim),1500);return}
- let hx='';try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c));hx=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){}
- done();if(hx!==VHASH){toast('Eierlenken til villaen er feil.');return}
- await loadCfg();if(VS.owners.includes(uid())){toast('Du er allerede eier av Villa H&V.');return}
- VS.owners=[...VS.owners,uid()].slice(0,6);await saveCfg();toast('🏰 Du er nå eier av Villa H&V!');try{F.render()}catch(e){}}
+const VKEY='pm-villa-code';
+async function vhash(c){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(c).trim()));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return''}}
+/* er du logget inn på en ekte konto (ikke en tom gjestespiller)? I Claude-versjonen finnes ikke gjester. */
+async function realUser(){try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(!c)return true;const r=await c.auth.getUser();const u=r&&r.data&&r.data.user;return!!(u&&!u.is_anonymous)}catch(e){return true}}
+/* gjør deg til eier med koden. Svarer med en melding om hvordan det gikk. */
+async function claimCode(c){if(await vhash(c)!==VHASH)return{ok:false,msg:'Eierkoden er feil. Sjekk at du har kopiert hele koden.'};
+ if(!uid()||!db())return{ok:false,wait:true,msg:'Spillet er ikke ferdig lastet ennå.'};
+ if(!(await realUser()))return{ok:false,wait:true,msg:'Du er ikke logget inn på brukeren din her. Logg inn (🔐 nede i hjørnet), så blir du eier av villaen med en gang.'};
+ await loadCfg();if(VS.owners.includes(uid()))return{ok:true,msg:'Du er allerede eier av Villa H&V.'};
+ const before=VS.owners;VS.owners=[...before,uid()].slice(0,6);
+ try{await db().doc('config/villa').set({owners:VS.owners,open:VS.open||''})}catch(e){VS.owners=before;return{ok:false,msg:'Databasen ville ikke lagre deg som eier ('+(e&&(e.code||e.message)||'feil')+').'}}
+ await loadCfg();if(!VS.owners.includes(uid()))return{ok:false,msg:'Lagringen ble ikke med. Prøv igjen om litt.'};
+ return{ok:true,msg:'🏰 Du er nå eier av Villa H&V!'}}
+/* eierlenke (?villa=…): huskes til du er logget inn, så du kan logge inn etter at du åpnet lenken */
+async function claim(){const q=new URLSearchParams(location.search),c=q.get('villa');
+ if(c){try{localStorage.setItem(VKEY,c)}catch(e){}q.delete('villa');const r=q.toString();history.replaceState(null,'',location.pathname+(r?'?'+r:'')+location.hash)}
+ let k='';try{k=localStorage.getItem(VKEY)||''}catch(e){}if(!k)return;
+ const res=await claimCode(k);
+ if(res.wait){if(!claim.told&&uid()){claim.told=1;toast(res.msg)}setTimeout(claim,4000);return}
+ try{localStorage.removeItem(VKEY)}catch(e){}toast(res.msg);if(res.ok)try{F.render()}catch(e){}}
 
 const hasPass=()=>{const p=S().villaPass;return isOwner()||(p&&p.day===day())||VS.open===day()};
 function gate(){if(H.GS.busy)return;
@@ -66,8 +79,11 @@ function gate(){if(H.GS.busy)return;
  const on=ownerList().filter(online);
  ov('🔒 Villa H&V er privat',`<div class="vlgate">${gateSvg()}</div><p>Bare <b>${esc(ownerNames())}</b> kan gå rett inn. Vil du inn, må du spørre en av dem om lov.</p>
  <p class="muted">${on.length?'Pålogget nå: '+esc(on.map(pn).join(', '))+'.':'Ingen av eierne er pålogget akkurat nå, men du kan prøve likevel. Forespørselen venter i 3 minutter.'}</p>
- <div class="row"><button class="btn em" data-v="ask">🔔 Spør om lov</button>${canManage()?'<button class="btn ghost" data-v="mgr">Hvem eier villaen?</button>':''}</div>`,o=>{
-  o.on('ask',()=>{closeOv();ask()});o.on('mgr',()=>{closeOv();manager()})})}
+ <div class="row"><button class="btn em" data-v="ask">🔔 Spør om lov</button>${canManage()?'<button class="btn ghost" data-v="mgr">Hvem eier villaen?</button>':''}</div>
+ <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🔑 Jeg er eier og har eierkode</summary><div class="row" style="margin-top:8px"><input type="text" data-vcode placeholder="Lim inn eierkoden" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-v="code">Bli eier</button></div><p class="muted" data-vmsg style="margin:6px 0 0"></p></details>`,o=>{
+  o.on('ask',()=>{closeOv();ask()});o.on('mgr',()=>{closeOv();manager()});
+  o.on('code',async b=>{const inp=o.querySelector('[data-vcode]'),m=o.querySelector('[data-vmsg]');let c=String(inp.value||'').trim();const mm=/[?&]villa=([^&#\s]+)/.exec(c);if(mm)c=decodeURIComponent(mm[1]);if(!c){m.textContent='Lim inn koden først.';return}
+   b.disabled=true;m.textContent='Sjekker …';const r=await claimCode(c);b.disabled=false;m.textContent=r.msg;if(r.ok){toast(r.msg);setTimeout(()=>{closeOv();gate()},900)}})})}
 function gateSvg(){return`<svg viewBox="0 0 220 90" width="220" height="90" aria-hidden="true"><rect x="0" y="70" width="220" height="20" fill="#7cc46a"/><rect x="18" y="12" width="16" height="70" fill="#e8d8a8" stroke="#1d1b33" stroke-width="2"/><rect x="186" y="12" width="16" height="70" fill="#e8d8a8" stroke="#1d1b33" stroke-width="2"/><circle cx="26" cy="10" r="8" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/><circle cx="194" cy="10" r="8" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/>${[...Array(13)].map((_,i)=>`<rect x="${38+i*11.3}" y="${24-Math.sin(i/12*Math.PI)*12}" width="4" height="${58+Math.sin(i/12*Math.PI)*12}" fill="#c99a00" stroke="#1d1b33" stroke-width="1"/>`).join('')}<rect x="36" y="44" width="148" height="5" fill="#c99a00" stroke="#1d1b33" stroke-width="1"/><rect x="80" y="30" width="60" height="18" rx="3" fill="#1d1b33"/><text x="110" y="43" text-anchor="middle" font-family="'Press Start 2P',monospace" font-size="8" fill="#ffc92e">H&amp;V</text></svg>`}
 async function ask(){const d=db(),me=uid();if(!d||!me){toast('Du må være pålogget for å spørre.');return}
  const at=Date.now();try{await d.doc('villareq/'+me).set({name:myName(),at,st:'ask'})}catch(e){toast('Kunne ikke sende forespørselen.');return}
