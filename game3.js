@@ -1043,11 +1043,10 @@ async function loadXA(){if(!db)return;try{const d=await db.doc('global/admins').
 document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.classList.contains('abX')){A.xpN=Math.max(0,Math.floor(+t.value||0));const s=document.querySelector('.actbox[data-sc="'+sc+'"] .absum');if(s)s.innerHTML='<b>Oppsummering:</b> '+abPlan(A).txt}});
 ACT.abXn=b=>{const A=AB[abScope(b)];if(!A)return;A.xpN=+b.dataset.n;render()};
 
-/* ---------- automatisk øving: N spørsmål til alle pålogget, fra svakeste temaer ---------- */
+/* ---------- automatisk øving: N helt tilfeldige spørsmål til alle pålogget ---------- */
 const AUTO={n:3,rw:25,sent:{}};
 function weakTopics(id,n){const tp=(SOC.stats[id]||{}).tp||{};const r=TK.map(k=>{const o=tp[k]||{},m=num(o.n);return{k,m,a:m>=3?num(o.ok)/m:null}});const known=r.filter(x=>x.a!=null).sort((a,b)=>a.a-b.a),unk=r.filter(x=>x.a==null).sort((a,b)=>a.m-b.m);return[...known.filter(x=>x.a<.8),...unk,...known.filter(x=>x.a>=.8)].slice(0,n||2)}
-function autoQs(id,n){const ws=weakTopics(id,2).map(x=>x.k),miss=((SOC.stats[id]||{}).miss||[]).map(x=>byId(x.id)).filter(Boolean),out=[];
- for(let i=0;i<n;i++){const t=ws[i%ws.length];let q=miss.find(x=>x.t===t&&!out.includes(x));if(!q){const pool=MCQ.filter(x=>x.t===t&&!out.includes(x));q=pool[Math.floor(Math.random()*pool.length)]}if(q)out.push(q)}return out}
+function autoQs(id,n){/* helt tilfeldige spørsmål */const pool=MCQ.slice();for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,n)}
 function autoBox(){const on=Object.keys(SOC.pl).filter(id=>id!==uid&&isOnline(id));
  return`<div class="box gbw autobox" style="margin-top:16px"><h3>Øving til alle pålogget, tilpasset hver elev</h3><p class="muted" style="margin-top:0">Hver elev får spørsmål fra de to temaene de svarer dårligst på. Spørsmål de har bommet på før, kommer først. Du velger bare hvor mange.</p>
  <div class="row"><span>Antall per elev:</span>${[1,2,3,5,8,10].map(n=>`<button class="btn${AUTO.n===n?' em':' ghost'}" data-act="autoN" data-n="${n}">${n}</button>`).join('')}<label class="sl2" style="margin:0"><span>Belønning per riktig</span><select id="autoR">${[10,25,50,100].map(v_=>`<option value="${v_}"${AUTO.rw===v_?' selected':''}>${v_} mynter</option>`).join('')}</select></label></div>
@@ -3037,18 +3036,30 @@ document.addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot('Print Scree
 addEventListener('beforeprint',()=>shot('utskrift'));
 /* admin: varsel og liste */
 let CHEAT=[];
-async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(40).get();CHEAT=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}
+async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(300).get();CHEAT=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}
  let last=0;try{last=+localStorage.getItem('pm-cheat-seen')||0}catch(e){}if(!last)last=Date.now()-36e5;
  const fresh=CHEAT.filter(c=>+c.at>last&&c.by!==uid);
  if(fresh.length){try{localStorage.setItem('pm-cheat-seen',String(Math.max(...fresh.map(c=>+c.at))))}catch(e){}
   fresh.slice(0,3).reverse().forEach(c=>miniNote(c.kind==='shot'?'📸 Skjermbilde':'🚨 Mulig juks',pname(c.by)||c.name,chTxt(c)+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
-  if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se listen i Admin.')}
+  if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se jukseloggen i Admin.')}
  if(cur==='admin')drawCheat()}
 const chTxt=c=>c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
 function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBox');if(!b){const h=v.querySelector('h2');const x='<div class="box gbw" id="chBox" style="margin:12px 0 16px"></div>';if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x);b=$('#chBox')}
- const t=x=>new Date(+x).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Mulig juks under spørsmål</h3>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm listen</button>':''}</div><p class="muted" style="margin:6px 0">🚨 = gikk raskt ut og inn av siden (under ett minutt, eller flere ganger) mens et spørsmål var åpent der man kan tjene mynter eller XP. Svaret ble ikke godkjent. Lenger borte enn ett minutt og ren øving er lov og vises ikke. 📸 = trykket skjermbilde-tastene mens et spørsmål var åpent (bare på datamaskin, mobil kan ikke oppdages).</p>${CHEAT.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Når</th><th>Hva</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${CHEAT.slice(0,25).map(c=>`<tr><td><b>${esc(pname(c.by)||c.name||'?')}</b></td><td>${esc(t(c.at))}</td><td>${c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'')}</td><td>${esc(c.where||'')}</td><td class="n">${c.kind==='shot'?'–':Math.round((+c.ms||0)/1000)+' s'}</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juksvarsler.</p>'}`}
-ACT.chClear=async b=>{if(!isAdm()||!db)return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
+ if(b.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
+ const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const who=c=>pname(c.by)||c.name||'?',hva=c=>c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'');
+ const wk=Date.now()-7*864e5,per={};CHEAT.forEach(c=>{const o=per[c.by]=per[c.by]||{name:who(c),ut:0,shot:0,wk:0,last:0};if(c.kind==='shot')o.shot++;else o.ut++;if(+c.at>wk)o.wk++;o.last=Math.max(o.last,+c.at||0)});
+ const sum=Object.entries(per).sort((x,y)=>(y[1].ut+y[1].shot)-(x[1].ut+x[1].shot)||y[1].last-x[1].last);
+ const F_=CHEAT_F==='alle'?CHEAT:CHEAT.filter(c=>c.by===CHEAT_F);
+ b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Jukselogg</h3><span class="row"><button class="btn ghost" data-act="chRef">Oppdater</button>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm loggen</button>':''}</span></div>
+ <p class="muted" style="margin:6px 0">🚨 Ut og inn = gikk raskt ut og inn av siden (under ett minutt, eller flere ganger) mens et spørsmål var åpent der man kan tjene mynter eller XP. Svaret ble ikke godkjent. 📸 Skjermbilde = trykket skjermbilde-tastene mens et spørsmål var åpent (bare datamaskin; mobil kan ikke oppdages). Lenger borte enn ett minutt og ren øving er lov og logges ikke.</p>
+ ${CHEAT.length?`<p style="margin:6px 0"><b>${CHEAT.length}</b> hendelse${CHEAT.length===1?'':'r'} i loggen, <b>${CHEAT.filter(c=>+c.at>wk).length}</b> siste 7 dager, fra <b>${sum.length}</b> spiller${sum.length===1?'':'e'}.</p>
+ <h4 style="margin:12px 0 6px">Oversikt per spiller</h4><div class="scroll"><table><thead><tr><th>Trener</th><th class="n">🚨 Ut og inn</th><th class="n">📸 Skjermbilde</th><th class="n">Siste 7 dager</th><th>Sist</th><th></th></tr></thead><tbody>${sum.map(([id,o])=>`<tr${CHEAT_F===id?' class="me"':''}><td><b>${esc(o.name)}</b></td><td class="n">${o.ut}</td><td class="n">${o.shot}</td><td class="n">${o.wk}</td><td>${esc(t(o.last))}</td><td><button class="btn ghost" data-act="chOnly" data-id="${esc(id)}">${CHEAT_F===id?'Vis alle':'Vis bare'}</button></td></tr>`).join('')}</tbody></table></div>
+ <h4 style="margin:14px 0 6px">Hele loggen${CHEAT_F==='alle'?'':' for '+esc((per[CHEAT_F]||{}).name||'')}</h4><div class="scroll" style="max-height:360px;overflow:auto"><table><thead><tr><th>Når</th><th>Trener</th><th>Hva</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${F_.map(c=>`<tr><td>${esc(t(c.at))}</td><td><b>${esc(who(c))}</b></td><td>${hva(c)}</td><td>${esc(c.where||'')}</td><td class="n">${c.kind==='shot'?'–':Math.round((+c.ms||0)/1000)+' s'}</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juks er logget. 🎉</p>'}`}
+let CHEAT_F='alle';
+ACT.chOnly=b=>{CHEAT_F=CHEAT_F===b.dataset.id?'alle':b.dataset.id;drawCheat()};
+ACT.chRef=()=>loadCheat();
+ACT.chClear=async b=>{if(!isAdm()||!db)return;if(!confirm('Tømme hele juksloggen? Det kan ikke angres.'))return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
 {const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat()}}
 setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
 const HOOK={wrap:(k,f)=>{if(k==='step')step=f(step);else if(k==='mapSvg')mapSvg=f(mapSvg);else if(k==='enterB')enterB=f(enterB)},travel:(r,x,y)=>travel(r,x,y),pos:()=>pos(),tile:(x,y)=>tile(x,y),moveTo:(x,y)=>moveTo(x,y),WALK:c=>WALK(c),GS,FLY,BLD,EXN,coin:n=>coin(n),isAdm:()=>imAdm(),pname:id=>pname(id),sfx:k=>sfx(k),posDirty:()=>posDirty(),outfit:()=>outfit()};
