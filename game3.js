@@ -625,14 +625,14 @@ ACT.abGo=async b=>{const A=AB[abScope(b)];if(!A)return;const pl=abPlan(A);if(!pl
  toast('Utført: '+pl.acts.length*pl.ids.length+' handling'+(pl.acts.length*pl.ids.length>1?'er':'')+' for '+(pl.ids.length===1?pname(pl.ids[0]):pl.ids.length+' spillere'));A.sel=new Set();A.it={};render()};
 /* «Melding til alle» vises alltid som popup */
 /* «Melding til alle» og faste påminnelser: banner som glir ned fra toppen, ingen mørk bakgrunn.
-   Ett banner om gangen; flere venter i kø. Forsvinner selv etter BNMS (pauser mens musa er over), eller med ✕. */
-const BNQ=[],BNMS=15000;
+   Ett banner om gangen; flere venter i kø. Forsvinner selv etter 10 sekunder (BNMS), eller med ✕. */
+const BNQ=[],BNMS=10000;
 function miniNote(tag,head,text){BNQ.push({tag,head,text});if(!$('#admBanner'))bnNext()}
 function bnNext(){const x=BNQ.shift();if(!x)return;const n=document.createElement('div');n.id='admBanner';n.setAttribute('role','status');n.setAttribute('aria-live','polite');
  n.innerHTML=`<span class="abic">📣</span><div class="abtx"><p class="admtag">${esc(x.tag)}</p><p>${x.head?`<b>${esc(x.head)}</b> `:''}${esc(String(x.text||'').slice(0,400))}</p></div><button class="anx" data-act="noteClose" aria-label="Lukk">✕</button>`;
  document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
- let left=BNMS,t0=Date.now(),tm=setTimeout(()=>bnHide(n),left);
- n.addEventListener('mouseenter',()=>{clearTimeout(tm);left-=Date.now()-t0});n.addEventListener('mouseleave',()=>{t0=Date.now();tm=setTimeout(()=>bnHide(n),Math.max(2000,left))});n._tm=()=>clearTimeout(tm)}
+ const tm=setTimeout(()=>bnHide(n),BNMS);
+ n._tm=()=>clearTimeout(tm)}
 function bnHide(n){if(!n||n._gone)return;n._gone=1;n._tm&&n._tm();n.classList.remove('on');setTimeout(()=>{n.remove();bnNext()},350)}
 ACT.noteClose=()=>bnHide($('#admBanner'));
 function showBc(b){if(b.kind==='remind'){miniNote('Påminnelse fra admin '+pname(b.from),'',b.text);sfx('msg');return}miniNote('Melding fra admin',pname(b.from)+' sier:',b.text);sfx('msg')}
