@@ -1291,13 +1291,20 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const byId=id=>P.MCQ.find(q=>q.id===id);
  let Q=null,QAt=0,PART={},ANS={},partAt=0,ansAt=0;
  /* ---- tidsplan: alle regner ut samme runde ut fra klokka ---- */
- const endAt=q=>q.start+q.n*(q.sec+REV)*1000;
+ /* regneoppgaver får minst CALCS sekunder. Hvilke spørsmål som er regneoppgaver, avgjøres når quizen lages (qs[r].c), så alle regner likt */
+ const CALCS=60;
+ const isCalc=q=>!!q&&((String(q.q||'').match(/\d+(?:[.,]\d+)?/g)||[]).length>=2)&&/\d/.test(String((q.o||[])[q.a]||''));
+ const qsec=(q,r)=>{const it=q.qs&&q.qs[r];return it&&it.c?Math.max(q.sec,CALCS):q.sec};
+ const hasCalc=q=>!!(q&&q.qs&&q.qs.some(it=>it&&it.c));
+ const secTxt=q=>q.sec+' s per spørsmål'+(hasCalc(q)&&q.sec<CALCS?', '+CALCS+' s på regneoppgaver':'');
+ const endAt=q=>{let t=q.start;for(let r=0;r<q.n;r++)t+=(qsec(q,r)+REV)*1000;return t};
  function phase(q,now){now=now||Date.now();if(!q||q.st==='off')return{k:'off'};if(now<q.start)return{k:'wait',left:q.start-now};if(now>=endAt(q))return{k:'end'};
-  const per=(q.sec+REV)*1000,r=Math.floor((now-q.start)/per),t0=q.start+r*per,inQ=now-t0<q.sec*1000;return{k:inQ?'q':'rev',r,t0,left:inQ?q.sec*1000-(now-t0):per-(now-t0)}}
+  let t0=q.start,r=0;for(;r<q.n;r++){const per=(qsec(q,r)+REV)*1000;if(now<t0+per)break;t0+=per}
+  const qs_=qsec(q,r)*1000,per=qs_+REV*1000,inQ=now-t0<qs_;return{k:inQ?'q':'rev',r,t0,left:inQ?qs_-(now-t0):per-(now-t0)}}
  async function load(){if(!P.db)return;try{const d=await P.db.doc('lq/cur').get();const v=d.exists?d.data():null;Q=v&&v.id&&X.admUid(v.by)?v:null}catch(e){}QAt=Date.now()}
  async function loadPart(){if(!Q||!P.db)return;try{const r=await P.db.collection('lq/'+Q.id+'/p').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});PART=o}catch(e){}partAt=Date.now()}
  async function loadAns(){if(!Q||!P.db)return;try{const r=await P.db.collection('lq/'+Q.id+'/a').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});ANS=o}catch(e){}ansAt=Date.now()}
- function scores(upTo){if(!Q)return[];const rows=[];Object.entries(ANS).forEach(([id,a])=>{let n=0,ms=0;const an=a.ans||{},tm=a.ms||{};for(let r=0;r<=upTo&&r<Q.n;r++){const it=Q.qs[r];const q=it&&byId(it.id);if(an[r]!=null){ms+=+tm[r]||Q.sec*1000;if(q&&+an[r]===q.a)n++}}rows.push({id,name:nm(id,a.name),n,ms})});return rows.sort((a,b)=>b.n-a.n||a.ms-b.ms)}
+ function scores(upTo){if(!Q)return[];const rows=[];Object.entries(ANS).forEach(([id,a])=>{let n=0,ms=0;const an=a.ans||{},tm=a.ms||{};for(let r=0;r<=upTo&&r<Q.n;r++){const it=Q.qs[r];const q=it&&byId(it.id);if(an[r]!=null){ms+=+tm[r]||qsec(Q,r)*1000;if(q&&+an[r]===q.a)n++}}rows.push({id,name:nm(id,a.name),n,ms})});return rows.sort((a,b)=>b.n-a.n||a.ms-b.ms)}
  const joined=()=>Object.entries(PART).filter(([,p])=>p&&p.ok).map(([id,p])=>({id,name:nm(id,p.name),at:+p.at||0}));
  /* ---- premie ---- */
  function prizeTxt(p){if(!p)return'';if(p.kind==='coins')return(+p.n||0)+' mynter';if(p.kind==='cl'){const c=(X.CL||[]).find(x=>x.id===p.id);return c?c.n:'et klesplagg'}if(p.kind==='item'){const it=(X.SHOP_IT||[]).find(x=>x.id===p.id);return(+p.n||1)+' × '+(it?it.n:p.id)}if(p.kind==='txt')return String(p.txt||'').slice(0,80);return''}
@@ -1305,6 +1312,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   try{if(w&&pz.kind&&pz.kind!=='txt'){const g=pz.kind==='coins'?{kind:'coins',n:Math.max(1,Math.min(100000,+pz.n||0))}:pz.kind==='cl'?{kind:'cl',id:pz.id}:{kind:'item',id:pz.id,n:Math.max(1,Math.min(50,+pz.n||1))};
     await P.db.collection('gifts/'+w.id+'/g').add({...g,from:P.uid,note:'Premie for å vinne felles quiz! 🏆',at:Date.now()})}
    Q={...Q,awarded:1,win:w?{id:w.id,name:w.name,n:w.n}:null,res:sc.slice(0,10)};await P.db.doc('lq/cur').set(Q);
+   /* automatisk gratulasjon til vinneren: kommer som banner («Melding til alle») hos alle */
+   if(w){const wn=String((ANS[w.id]||{}).name||(SOC.pl[w.id]||{}).name||'vinneren').slice(0,16);try{await P.db.collection('bc').add({text:'🏆 Gratulerer '+wn+', du er ordentlig nøøøøøørd!! (vant felles quiz med '+w.n+' av '+Q.n+' riktige)',from:P.uid,at:Date.now()})}catch(e){}}
    F.toast(w?'🏆 '+w.name+' vant felles quiz'+(pz.kind&&pz.kind!=='txt'?' og fikk premien':'')+'!':'Felles quiz ferdig. Ingen fikk poeng.')}catch(e){}}
  /* ================= ADMIN ================= */
  const FORM={t:'alle',n:10,sec:20,when:'5',clock:'',pk:'coins',pn:500,pcl:'',pit:'candy',pin:3,ptxt:''};
@@ -1314,7 +1323,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   if(Q&&ph.k!=='off'&&!(ph.k==='end'&&Q.awarded&&Date.now()-endAt(Q)>10*60000)){const js=joined(),nos=Object.entries(PART).filter(([,p])=>p&&!p.ok).map(([id,p])=>({id,name:nm(id,p.name)})),no=nos.length;
    const head=ph.k==='wait'?`<div class="lqcd"><span>Starter kl. ${hm(Q.start)}</span><b data-lqcd>${mmss(ph.left)}</b></div>`:ph.k==='end'?`<div class="lqcd done"><span>Ferdig</span><b>${Q.win?'🏆 '+esc(Q.win.name)+' vant med '+Q.win.n+' av '+Q.n:Q.awarded?'Ingen vinner':'Regner ut vinner …'}</b></div>`:`<div class="lqcd live"><span>Spørsmål ${ph.r+1} av ${Q.n}</span><b data-lqcd>${mmss(ph.left)}</b></div>`;
    const sc=ph.k==='wait'?[]:ph.k==='end'?(Q.res||scores(Q.n-1)):scores(ph.k==='q'?ph.r-1:ph.r);
-   return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${Q.sec} s per spørsmål · ${esc(Q.t==='alle'?'alle temaer':Q.t==='hard'?'klassens vanskeligste':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
+   return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${secTxt(Q)} · ${esc(Q.t==='alle'?'alle temaer':Q.t==='hard'?'klassens vanskeligste':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
    <h4 style="margin:12px 0 6px">Blir med (${js.length})</h4>${js.length?`<div class="lqjoin">${js.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:'<p class="muted" style="margin:0">Ingen har svart ja ennå.</p>'}
    ${no?`<h4 style="margin:12px 0 6px">Takket nei (${no}) 🙅</h4><div class="lqjoin lqno">${nos.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:''}
    ${sc.length?`<h4 style="margin:12px 0 6px">Stilling</h4><ol class="lqsc">${sc.slice(0,10).map(r=>`<li><b>${esc(r.name)}</b> ${r.n} riktige <small>${(r.ms/1000).toFixed(1)} s</small></li>`).join('')}</ol>`:''}
@@ -1341,7 +1350,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  P.ACT.lqSend=async()=>{const n=Math.max(1,Math.min(50,Math.round(+FORM.n)||10)),sec=Math.max(5,Math.min(120,+FORM.sec||20)),start=startFrom(),prize=prizeFromForm();
   if(!start){F.toast('Skriv klokkeslett som 16:00.');return}if(!prize){F.toast('Velg en premie.');return}
   const hard=FORM.t==='hard'&&window.__HARD?window.__HARD().map(x=>x.q):null;const pool=(hard||P.MCQ.filter(q=>q&&q.id&&(FORM.t==='alle'||q.t===FORM.t)).sort(()=>Math.random()-.5)).slice(0,n);if(!pool.length){F.toast('Fant ingen spørsmål.');return}
-  const qs=pool.map(q=>({id:q.id,o:(q.o.length===2||/^Yes$|^No$/.test(q.o[0]))?[...q.o.keys()]:[...q.o.keys()].sort(()=>Math.random()-.5)}));
+  const qs=pool.map(q=>({id:q.id,c:isCalc(q)?1:0,o:(q.o.length===2||/^Yes$|^No$/.test(q.o[0]))?[...q.o.keys()]:[...q.o.keys()].sort(()=>Math.random()-.5)}));
   const d={id:'q'+Date.now().toString(36),by:P.uid,byName:String((P.S||{}).name||'Admin').slice(0,16),st:'on',t:FORM.t,n:qs.length,sec,qs,start,prize,at:Date.now(),awarded:0,win:null};
   try{await P.db.doc('lq/cur').set(d);Q=d;PART={};ANS={};F.toast(`Invitasjon sendt! Quizen starter kl. ${hm(start)}.`);document.getElementById('lqBox').dataset.k='';admDraw()}catch(e){F.toast('Kunne ikke sende invitasjonen.')}};
  P.ACT.lqNow=async()=>{if(!Q)return;Q={...Q,start:Date.now()+5000};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen starter om 5 sekunder!')}catch(e){}admDraw()};
@@ -1353,7 +1362,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const me=()=>PART[P.uid];
  function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k!=='wait'){const old=document.getElementById('lqInv');if(old){old.remove();if(!me())F.toast('Felles quiz har startet. Det er for sent å bli med nå.')}return}const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
   const d=document.createElement('div');d.className='lqinv';d.id='lqInv';
-  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>Admin har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">Du kan ombestemme deg helt til quizen starter. Etter start er det for sent å bli med.</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
+  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>Admin har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert${hasCalc(Q)&&Q.sec<CALCS?` (${CALCS} sekunder på regneoppgaver)`:''}. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">Du kan ombestemme deg helt til quizen starter. Etter start er det for sent å bli med.</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
   document.body.appendChild(d);
   const ans=ok=>{d.remove();setJoin(ok)};
   d.querySelector('[data-lqi-y]').onclick=()=>ans(true);d.querySelector('[data-lqi-n]').onclick=()=>ans(false)}
@@ -1367,7 +1376,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
    return`<div class="lqo-top"><b>Spørsmål ${ph.r+1} av ${Q.n}</b><span class="lqo-t${ph.k==='q'&&ph.left<5000?' hurry':''}" data-lqcd>${ph.k==='q'?mmss(ph.left):'Fasit'}</span></div><div class="q">${esc(q.q)}</div><div class="opts">${opts}</div>
    ${ph.k==='q'?(mine!=null?'<p class="muted">Svaret er låst. Venter på de andre …</p>':''):`<div class="expl"><b>${mine==null?'Du svarte ikke.':mine===q.a?'Riktig! 🎉':'Feil.'}</b> ${esc(q.e||'')}</div>${sc.length?`<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(r.name)}</b> ${r.n} riktige</li>`).join('')}</ol>${myRank>=5?`<p class="muted">Du er på ${myRank+1}. plass.</p>`:''}`:''}`}`}
   if(ph.k==='end'){const sc=Q.res||scores(Q.n-1);const w=Q.win||(sc[0]&&sc[0].n>0?sc[0]:null);const mine=sc.find(r=>r.id===P.uid);
-   return`<div class="lqo-top"><b>🎯 Felles quiz er ferdig</b></div><div class="lqo-wait"><div class="lqo-big">${w?'🏆':'🤷'}</div><p style="font-size:18px"><b>${w?(w.id===P.uid?'Du vant!':esc(nm(w.id,w.name))+' vant!'):'Ingen vinner denne gangen'}</b></p>${w?`<p>Premie: ${esc(prizeTxt(Q.prize))}${w.id===P.uid&&Q.prize&&Q.prize.kind!=='txt'?' (kommer straks)':''}</p>`:''}${mine?`<p class="muted">Du fikk ${mine.n} av ${Q.n} riktige.</p>`:''}<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(nm(r.id,r.name))}</b> ${r.n} riktige</li>`).join('')}</ol></div>`}
+   return`<div class="lqo-top"><b>🎯 Felles quiz er ferdig</b></div><div class="lqo-wait"><div class="lqo-big">${w?'🏆':'🤷'}</div><p style="font-size:18px"><b>${w?(w.id===P.uid?'Du vant!':esc(nm(w.id,w.name))+' vant!'):'Ingen vinner denne gangen'}</b></p>${w?`<p class="lqcongr">🎉 Gratulerer ${w.id===P.uid?'':esc(String(w.name||'').replace(/ \(admin\)$/,''))+', '}du er ordentlig nøøøøøørd!!</p>`:''}${w?`<p>Premie: ${esc(prizeTxt(Q.prize))}${w.id===P.uid&&Q.prize&&Q.prize.kind!=='txt'?' (kommer straks)':''}</p>`:''}${mine?`<p class="muted">Du fikk ${mine.n} av ${Q.n} riktige.</p>`:''}<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(nm(r.id,r.name))}</b> ${r.n} riktige</li>`).join('')}</ol></div>`}
   return''}
  /* bli med / meld av: bare mulig før quizen starter */
   async function setJoin(ok){if(!Q||!P.uid)return;if(phase(Q).k!=='wait'){F.toast('Felles quiz har startet. Det er for sent å '+(ok?'bli med':'melde seg av')+' nå.');return}

@@ -514,3 +514,6 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .lbunsh{margin-left:6px;padding:1px 8px;border:1.5px solid currentColor;border-radius:999px;background:transparent;color:inherit;font:600 .72rem Inter,system-ui,sans-serif;cursor:pointer;vertical-align:middle;opacity:.8}
 .lbunsh:hover{opacity:1;background:rgb(200 16 46/.1)}
 .lbunsh:disabled{opacity:.4;cursor:default}
+/* felles quiz: gratulasjon til vinneren */
+.lqcongr{font-size:18px;font-weight:800;color:#c2185b;margin:4px 0 8px;animation:lqPop .6s ease-out both}
+@keyframes lqPop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
