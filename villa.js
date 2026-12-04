@@ -596,10 +596,10 @@ function blackjack(){let D=shoe(4),st={bet:0,ph:'bet'};
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;st.all=0;if(!v){st.bet=0}else if(st.bet+v<=Math.min(500,coins()))st.bet+=v;else{toast('Du har ikke nok mynter, eller maks er 500. Vil du satse alt, trykk All in.');return}tone(1200,.04,'square',.05);ui()});
  const settle=()=>{st.ph='done';const p=val(st.p),d=val(st.d);let win=0,msg='';
   if(p>21){msg='Over 21. Huset vinner.'}else if(d>21){win=st.bet*2;msg='Dealeren gikk over 21! Du vinner.'}else if(p>d){win=st.bet*2;msg='Du slo meg. Godt spilt!'}else if(p===d){win=st.bet;msg='Likt. Du får innsatsen tilbake.'}else msg='Dealeren vinner denne.';
-  if(win)pay(win);casLoss(st.bet-win);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
+  if(win)pay(win);casRes('bj',win-st.bet);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
  const dealer=()=>{st.ph='dealer';ui();const t=()=>{if(val(st.d)<17){st.d.push(draw());tone(900,.05,'square',.04);ui();setTimeout(t,550)}else settle()};setTimeout(t,500)};
  o.on('deal',()=>{if(st.bet<10||st.bet>coins())return;if(!casUse(o,blackjack))return;pay(-st.bet);st.p=[draw(),draw()];st.d=[draw(),draw()];st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
-  const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{casLoss(st.bet);say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
+  const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);casRes('bj',0);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));casRes('bj',Math.floor(st.bet*2.5)-st.bet);say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{casRes('bj',-st.bet);say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
  o.on('hit',()=>{st.p.push(draw());tone(900,.05,'square',.04);if(val(st.p)>21){st.ph='dealer';settle()}else if(val(st.p)===21)dealer();else ui()});
  o.on('stand',()=>dealer());
  o.on('dbl',()=>{if(coins()<st.bet)return;pay(-st.bet);st.bet*=2;st.p.push(draw());if(val(st.p)>21)settle();else dealer()});
@@ -623,41 +623,79 @@ function casUse(o,game){if(casLeft()<=0){closeOv();toast('Rundene dine er brukt 
  S().casino.left--;save();casBadge(o);return true}
 
 /* ---- Penger mistet på casino: tapet per spiller ligger i caslost/<uid>, hagen viser summen for alle ---- */
-let CASTOT=null,casT=0;
+let CASTOT=null,casT=0,CASAGG=null;
 const fmtN=n=>Math.max(0,Math.floor(+n||0)).toLocaleString('nb-NO');
-function casLoss(n){n=Math.floor(+n||0);if(!(n>0))return;const s=S();s.casLost=(+s.casLost||0)+n;save();
- try{db().doc('caslost/'+uid()).set({lost:s.casLost,name:myName(),at:Date.now()})}catch(e){}if(CASTOT!=null&&!((isAdm(uid())&&!CASCFG.adm)||CASCFG.skip.includes(uid()))){CASTOT+=n;casShow()}}
-function casShow(){const el=document.getElementById('vlCasTot');if(el&&CASTOT!=null)el.textContent=fmtN(CASTOT)}
+const fmtS=n=>{n=Math.floor(+n||0);const a=Math.abs(n),t=a>=1e6?(a/1e6).toFixed(a>=1e7?0:1).replace('.',',')+' mill':a.toLocaleString('nb-NO');return(n<0?'−':'')+t};
+const CGN={bj:'🃏 Blackjack',pk:'♠️ Poker',sl:'🎰 Spilleautomaten'};
+const cDay=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* egen casinostatistikk: tapt, vunnet, runder, største tap, per spill og i dag */
+function casMine(){const s=S();let c=s.casStat;if(!c||typeof c!=='object')c=s.casStat={lost:Math.floor(+s.casLost||0),won:0,r:0,big:0,g:{},day:{d:'',l:0}};c.g=c.g&&typeof c.g==='object'?c.g:{};c.day=c.day&&typeof c.day==='object'?c.day:{d:'',l:0};return c}
+function casCounts(id){return!((isAdm(id)&&!CASCFG.adm)||CASCFG.skip.includes(id))}
+/* én runde ferdig: net = hva du sitter igjen med i forhold til innsatsen (negativ = tapt) */
+function casRes(game,net){net=Math.floor(+net||0);casResetCheck();const c=casMine(),g=c.g[game]=c.g[game]||{l:0,w:0,r:0},td=cDay();c.r=(+c.r||0)+1;g.r++;if(c.day.d!==td)c.day={d:td,l:0};
+ if(net<0){c.lost=(+c.lost||0)-net;g.l-=net;c.day.l-=net;if(-net>(+c.big||0))c.big=-net}else if(net>0){c.won=(+c.won||0)+net;g.w+=net}
+ S().casLost=c.lost;save();
+ try{db().doc('caslost/'+uid()).set({lost:c.lost,won:c.won,r:c.r,big:c.big,g:c.g,day:c.day,rAt:+c.rAt||0,name:myName(),at:Date.now()})}catch(e){}
+ if(net<0&&CASTOT!=null&&casCounts(uid())){CASTOT-=net;if(CASAGG){CASAGG.lost-=net;CASAGG.td-=net}casShow(true)}}
+const casLoss=n=>casRes('x',-n);
+function casShow(bump){const el=document.getElementById('vlCasTot');if(!el||CASTOT==null)return;el.textContent=fmtS(CASTOT);if(bump){const g=el.closest('.vlcaspile');if(g){g.classList.remove('bump');void g.getBBox();g.classList.add('bump')}}}
 /* admin justerer statistikken i config/caslost: adm = tell med admins (av som standard, så admin med mange mynter
    ikke ødelegger tallet), skip = spillere som ikke telles, adj = pluss/minus på totalen. Gjelder bare når satt av en admin. */
-let CASCFG={adm:false,skip:[],adj:0};
+let CASCFG={adm:false,skip:[],adj:0,reset:{},all:0};
+/* nullstilling: reset[id] / all = tidspunkt. Det som er lagret før det, teller ikke, og spilleren nullstiller sin egen */
+const casRT=id=>Math.max(+(CASCFG.reset||{})[id]||0,+CASCFG.all||0);
+function casResetCheck(){const ts=casRT(uid());if(!ts)return;const c=casMine();if(ts<=(+c.rAt||0))return;S().casStat={lost:0,won:0,r:0,big:0,g:{},day:{d:'',l:0},rAt:ts};S().casLost=0;save();
+ try{db().doc('caslost/'+uid()).set({lost:0,won:0,r:0,big:0,g:{},day:{d:'',l:0},rAt:ts,name:myName(),at:Date.now()})}catch(e){}}
 async function casLoad(force){if(!force&&Date.now()-casT<20000)return CASTOT;casT=Date.now();try{const[sn,cf]=await Promise.all([db().collection('caslost').get(),db().doc('config/caslost').get().catch(()=>null)]);
- const c=cf&&cf.exists?cf.data()||{}:{};CASCFG=isAdm(c.by)?{adm:!!c.adm,skip:Array.isArray(c.skip)?c.skip.filter(x=>typeof x==='string'):[],adj:Math.floor(+c.adj||0)}:{adm:false,skip:[],adj:0};
- let t=0;const L=[],ALL=[];
- for(const d of sn.docs){const v=d.data()||{},n=Math.floor(+v.lost||0);if(n<=0)continue;const nm=String(v.name||'Ukjent').slice(0,16),ad=isAdm(d.id),off=(ad&&!CASCFG.adm)||CASCFG.skip.includes(d.id);ALL.push({id:d.id,nm,n,ad,off});if(off)continue;t+=n;L.push([nm,n])}
- CASTOT=Math.max(0,t+CASCFG.adj);casLoad.raw=t;casLoad.all=ALL.sort((x,y)=>y.n-x.n);casLoad.top=L.sort((x,y)=>y[1]-x[1]).slice(0,5);casShow()}catch(e){}return CASTOT}
+ const c=cf&&cf.exists?cf.data()||{}:{};CASCFG=isAdm(c.by)?{adm:!!c.adm,skip:Array.isArray(c.skip)?c.skip.filter(x=>typeof x==='string'):[],adj:Math.floor(+c.adj||0),reset:c.reset&&typeof c.reset==='object'?c.reset:{},all:+c.all||0}:{adm:false,skip:[],adj:0,reset:{},all:0};casResetCheck();
+ const td=cDay(),A={lost:0,won:0,r:0,td:0,g:{},big:{n:0,nm:''}},ALL=[];
+ for(const d of sn.docs){const v=d.data()||{};/* tall fra før en nullstilling teller ikke, til spilleren selv har nullstilt (rAt) */if((+v.rAt||0)<casRT(d.id))continue;const n=Math.floor(+v.lost||0);if(n<=0&&!(+v.r>0))continue;const nm=String(v.name||'Ukjent').slice(0,16),ad=isAdm(d.id),off=!casCounts(d.id),w=Math.floor(+v.won||0);
+  ALL.push({id:d.id,nm,n,w,r:Math.floor(+v.r||0),big:Math.floor(+v.big||0),ad,off});if(off)continue;
+  A.lost+=n;A.won+=w;A.r+=Math.floor(+v.r||0);if(v.day&&v.day.d===td)A.td+=Math.floor(+v.day.l||0);if((+v.big||0)>A.big.n)A.big={n:Math.floor(+v.big),nm};
+  if(v.g&&typeof v.g==='object')for(const k of Object.keys(CGN)){const x=v.g[k];if(!x)continue;const o=A.g[k]=A.g[k]||{l:0,w:0,r:0};o.l+=Math.floor(+x.l||0);o.w+=Math.floor(+x.w||0);o.r+=Math.floor(+x.r||0)}}
+ CASAGG=A;CASTOT=Math.max(0,A.lost+CASCFG.adj);casLoad.raw=A.lost;casLoad.all=ALL.sort((x,y)=>y.n-x.n);casLoad.top=ALL.filter(x=>!x.off&&x.n>0).slice(0,10).map(x=>[x.nm,x.n,x.id]);casShow()}catch(e){}return CASTOT}
 setInterval(()=>{if(P.cur==='kart'&&rk()==='v_ute'&&document.visibilityState==='visible'){casShow();casLoad()}},4000);
+setInterval(async()=>{if(!inV()||document.visibilityState!=='visible'||rk()==='v_ute')return;try{const cf=await db().doc('config/caslost').get();const c=cf&&cf.exists?cf.data()||{}:{};if(isAdm(c.by)){CASCFG={...CASCFG,reset:c.reset&&typeof c.reset==='object'?c.reset:{},all:+c.all||0};casResetCheck()}}catch(e){}},30000);
+/* bunken vokser med tallet: 3, 6, 10 eller 15 sekker */
+const PILE={3:[[-14,-6,1],[14,-6,1],[0,-22,1]],6:[[-21,-6,1],[0,-6,1.05],[21,-6,1],[-11,-22,1],[11,-22,1],[0,-38,.95]],
+ 10:[[-24,-5,.85],[-8,-5,.85],[8,-5,.85],[24,-5,.85],[-16,-19,.85],[0,-19,.85],[16,-19,.85],[-8,-33,.85],[8,-33,.85],[0,-47,.85]],
+ 15:[[-28,-4,.7],[-14,-4,.7],[0,-4,.7],[14,-4,.7],[28,-4,.7],[-21,-16,.7],[-7,-16,.7],[7,-16,.7],[21,-16,.7],[-14,-28,.7],[0,-28,.7],[14,-28,.7],[-7,-40,.7],[7,-40,.7],[0,-52,.7]]};
 function casPile(X,Y,W,Hh){const bag=(x,y,k)=>{const w=18*k,h=20*k;return`<g transform="translate(${x},${y})"><path d="M${-w/2} ${-h*.15}q${-w*.12} ${h*.75} ${w*.15} ${h*.7}h${w*.7}q${w*.27} ${h*.05} ${w*.15} ${-h*.7}q${-w*.2} ${-h*.35} ${-w*.32} ${-h*.42}h${-w*.36}q${-w*.12} ${h*.07} ${-w*.32} ${h*.42}z" fill="#d8b86a" stroke="${INK}" stroke-width="1.5"/><path d="M${-w*.2} ${-h*.6}l${w*.2} ${h*.06}l${w*.2} ${-h*.06}l${-w*.06} ${h*.18}h${-w*.28}z" fill="#c9a24e" stroke="${INK}" stroke-width="1.2"/><rect x="${-w*.22}" y="${-h*.6}" width="${w*.44}" height="${h*.08}" fill="#8a2a1a"/><text x="0" y="${h*.32}" text-anchor="middle" font-size="${9*k}" font-weight="900" fill="#6a4a10">$</text></g>`};
+ const t=+CASTOT||0,lay=PILE[t>=1e6?15:t>=1e5?10:t>=1e4?6:3];
  const cx=X+W/2,b=Y+Hh-4;let s=`<ellipse cx="${cx}" cy="${b+1}" rx="${W/2-2}" ry="5" fill="#000" opacity=".2"/>`;
- [[-21,-6,1],[0,-6,1.05],[21,-6,1],[-11,-22,1],[11,-22,1],[0,-38,.95]].forEach(([dx,dy,k])=>s+=bag(cx+dx,b+dy-6,k));
+ lay.forEach(([dx,dy,k])=>s+=bag(cx+dx,b+dy-6,k));
  [[-28,-2],[-18,0],[18,-1],[28,-3],[4,1]].forEach(([dx,dy])=>s+=`<ellipse cx="${cx+dx}" cy="${b+dy}" rx="4" ry="2" fill="#ffc92e" stroke="#a87a00" stroke-width=".8"/>`);
- const ty=Y-30;s+=`<g class="vlcaspile">${r(cx-56,ty,112,30,'#1d1b33','rx="6" opacity=".92"')}<text id="vlCasTot" x="${cx}" y="${ty+15}" text-anchor="middle" font-size="14" font-weight="900" fill="#ffc92e">${CASTOT==null?'…':fmtN(CASTOT)}</text>${tx(cx,ty+26,'Penger mistet på casino',3.6,'#fff')}</g>`;
+ const ty=Y-30;s+=`<g class="vlcaspile">${r(cx-56,ty,112,30,'#1d1b33','rx="6" opacity=".92"')}<text id="vlCasTot" x="${cx}" y="${ty+15}" text-anchor="middle" font-size="14" font-weight="900" fill="#ffc92e">${CASTOT==null?'…':fmtS(CASTOT)}</text>${tx(cx,ty+26,'Penger mistet på casino',3.6,'#fff')}</g>`;
  return s}
-async function casInfo(){const t=await casLoad(true),L=casLoad.top||[],me=Math.floor(+S().casLost||0);
- ov('💰 Penger mistet på casino',`<p style="text-align:center;font-size:28px;font-weight:900;margin:6px 0">${fmtN(t)} <small>mynter</small></p><p class="muted" style="text-align:center">Så mye har alle til sammen tapt på kasinoet i 2. etasje.</p>${L.length?`<p><b>Størst tap</b></p><ol>${L.map(([n,v])=>`<li>${esc(n)}: ${fmtN(v)}</li>`).join('')}</ol>`:''}<p>Ditt tap: <b>${fmtN(me)}</b> mynter.</p>${isAdm(uid())?casAdm():''}`,o=>{
+async function casInfo(){const t=await casLoad(true),A=CASAGG||{lost:0,won:0,r:0,td:0,g:{},big:{n:0}},L=casLoad.top||[],me=casMine(),my=uid(),net=A.lost-A.won,mnet=(+me.won||0)-(+me.lost||0);
+ const kpi=(v,l,c)=>`<div class="vlk${c?' '+c:''}"><b>${v}</b><span>${l}</span></div>`;
+ const gmax=Math.max(1,...Object.values(A.g).map(x=>x.l||0));
+ const games=Object.keys(CGN).filter(k=>A.g[k]&&(A.g[k].r||A.g[k].l)).map(k=>{const x=A.g[k];return`<div class="vlgrow"><span>${CGN[k]}</span><div class="vlgbar"><i style="width:${Math.round(100*x.l/gmax)}%"></i></div><small>tapt <b>${fmtS(x.l)}</b> · vunnet ${fmtS(x.w)} · ${fmtN(x.r)} runder</small></div>`}).join('');
+ const mg=Object.keys(CGN).filter(k=>me.g[k]&&me.g[k].r).map(k=>{const x=me.g[k],n=(x.w||0)-(x.l||0);return`<li>${CGN[k]}: ${n>=0?'+':''}${fmtS(n)} <small class="muted">(${fmtN(x.r)} runder)</small></li>`}).join('');
+ const myRank=L.findIndex(x=>x[2]===my);
+ ov('💰 Penger mistet på casino',`<div class="vlcs"><p class="vlcs-big">${fmtN(t)} <small>mynter</small></p><p class="muted vlcs-sub">tapt på kasinoet i 2. etasje${CASCFG.adj?' (justert av admin)':''}</p>
+ <div class="vlks">${kpi(fmtS(A.td),'tapt i dag')}${kpi(fmtS(A.won),'vunnet tilbake','ok')}${kpi(fmtS(net),'netto til huset',net>0?'bad':'ok')}${kpi(fmtN(A.r),'runder spilt')}</div>
+ ${games?`<h4>Per spill</h4>${games}`:''}
+ ${L.length?`<h4>Størst tap</h4><ol class="vlcstop">${L.map(([n,v,id],i)=>`<li class="${id===my?'me':''}">${i<3?['🥇','🥈','🥉'][i]+' ':''}${esc(n)}<b>${fmtS(v)}</b></li>`).join('')}</ol>${A.big.n?`<p class="muted">Største tap på én runde: <b>${fmtS(A.big.n)}</b> (${esc(A.big.nm)})</p>`:''}`:'<p class="muted">Ingen har tapt noe ennå. Huset venter.</p>'}
+ <h4>Ditt casino</h4>${(+me.r||0)||(+me.lost||0)?`<div class="vlks">${kpi(fmtS(me.lost||0),'tapt','bad')}${kpi(fmtS(me.won||0),'vunnet','ok')}${kpi((mnet>=0?'+':'')+fmtS(mnet),'netto',mnet>=0?'ok':'bad')}${kpi(fmtN(me.r||0),'runder')}</div>${mg?`<ul class="vlcsmy">${mg}</ul>`:''}${me.big?`<p class="muted">Ditt største tap på én runde: ${fmtS(me.big)}.${myRank>=0?` Du er nr. ${myRank+1} på tapslisten.`:''}</p>`:''}`:'<p class="muted">Du har ikke spilt på kasinoet ennå.</p>'}
+ <p class="muted vlcs-tip">Husk: huset vinner alltid til slutt. 🎲</p></div>${isAdm(my)?casAdm():''}`,o=>{
   const saveCfg=async(ch,msg)=>{const c={...CASCFG,...ch,by:uid(),at:Date.now()};try{await db().doc('config/caslost').set(c);toast(msg)}catch(e){toast('Kunne ikke lagre.');return}await casLoad(true);closeOv();casInfo()};
   o.on('cAdm',()=>saveCfg({adm:!CASCFG.adm},CASCFG.adm?'Admins telles ikke med lenger.':'Admins telles med.'));
   o.on('cSkip',b=>{const id=b.dataset.id,on=CASCFG.skip.includes(id);saveCfg({skip:on?CASCFG.skip.filter(x=>x!==id):[...CASCFG.skip,id]},on?'Telles med igjen.':'Telles ikke med.')});
   o.on('cAdj',()=>{const v=Math.floor(+(o.querySelector('#casAdj')||{}).value||0);if(!v){toast('Skriv et tall, f.eks. -5000 eller 2000.');return}saveCfg({adj:CASCFG.adj+v},`Justert med ${v>0?'+':''}${v.toLocaleString('nb-NO')}.`)});
   o.on('cSet',()=>{const v=Math.floor(+(o.querySelector('#casSet')||{}).value);if(!(v>=0)){toast('Skriv totalen du vil vise.');return}saveCfg({adj:v-(casLoad.raw||0)},`Totalen er satt til ${v.toLocaleString('nb-NO')}.`)});
-  o.on('cReset',()=>saveCfg({adj:0},'Justeringen er fjernet.'))})}
+  o.on('cReset',()=>saveCfg({adj:0},'Justeringen er fjernet.'));
+  /* nullstill én: lagres i config (så spilleren nullstiller sin egen) og dokumentet tømmes med en gang */
+  o.on('cRes1',async b=>{const id=b.dataset.id,nm=b.dataset.nm||'spilleren';if(!confirm(`Nullstille casinostatistikken til ${nm}?`))return;const now=Date.now();try{await db().doc('caslost/'+id).set({lost:0,won:0,r:0,big:0,g:{},day:{d:'',l:0},rAt:now,name:nm,at:now})}catch(e){}saveCfg({reset:{...(CASCFG.reset||{}),[id]:now}},`${nm} er nullstilt.`)});
+  o.on('cResAll',()=>{if(!confirm('Nullstille casinostatistikken til ALLE? Totalen starter på 0.'))return;saveCfg({all:Date.now(),reset:{},adj:0},'Alle er nullstilt. Totalen starter på 0.')})})}
 /* adminpanel for statistikken */
 function casAdm(){const A=casLoad.all||[];return`<div class="vlcasadm"><h4>🛠️ Admin: juster statistikken</h4>
  <p class="muted">Utregnet fra spillerne: <b>${fmtN(casLoad.raw||0)}</b>. Justering: <b>${CASCFG.adj>0?'+':''}${(CASCFG.adj||0).toLocaleString('nb-NO')}</b>. Vises: <b>${fmtN(CASTOT)}</b>.</p>
  <div class="row"><button class="btn${CASCFG.adm?' em':' ghost'}" data-v="cAdm">${CASCFG.adm?'✓ Admins telles med':'Admins telles ikke med'}</button></div>
  <div class="row"><input type="number" id="casAdj" placeholder="+/- f.eks. -5000" style="width:10em"><button class="btn ghost" data-v="cAdj">Juster</button></div>
  <div class="row"><input type="number" id="casSet" min="0" placeholder="Ny total" style="width:10em"><button class="btn ghost" data-v="cSet">Sett totalen</button>${CASCFG.adj?'<button class="btn ghost" data-v="cReset">Fjern justering</button>':''}</div>
- ${A.length?`<p><b>Hver spiller</b> <small class="muted">trykk for å ta med eller ikke</small></p><div class="vlcasl">${A.map(x=>`<button class="btn ${x.off?'ghost':''}" data-v="cSkip" data-id="${esc(x.id)}"${x.ad&&!CASCFG.adm?' disabled title="Admin: styres av knappen over"':''}>${x.off?'⛔':'✓'} ${esc(x.nm)}${x.ad?' (admin)':''}: ${fmtN(x.n)}</button>`).join('')}</div>`:''}</div>`}
+ ${A.length?`<p><b>Hver spiller</b> <small class="muted">trykk for å ta med eller ikke</small></p><div class="vlcasl">${A.map(x=>`<span class="vlcasp"><button class="btn ${x.off?'ghost':''}" data-v="cSkip" data-id="${esc(x.id)}"${x.ad&&!CASCFG.adm?' disabled title="Admin: styres av knappen over"':''}>${x.off?'⛔':'✓'} ${esc(x.nm)}${x.ad?' (admin)':''}: ${fmtN(x.n)}</button><button class="btn ghost" data-v="cRes1" data-id="${esc(x.id)}" data-nm="${esc(x.nm)}" title="Nullstill ${esc(x.nm)}">↺</button></span>`).join('')}</div>`:''}
+ <div class="row"><button class="btn ghost" data-v="cResAll">↺ Nullstill alle</button></div></div>`}
 
 /* ---- Poker (Casino Hold'em mot dealeren) ---- */
 const CAT=['Høyeste kort','Ett par','To par','Tre like','Straight','Flush','Hus','Fire like','Straight flush'];
@@ -680,11 +718,11 @@ function poker(){let st={ante:0,ph:'bet'};
  chips(o);ui();
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;if(!v)st.ante=0;else if((st.ante+v)*3<=coins()&&st.ante+v<=250)st.ante+=v;else{toast('Du trenger 3 × ante i mynter, og maks ante er 250.');return}tone(1200,.04,'square',.05);ui()});
  o.on('deal',()=>{if(st.ante<10||coins()<st.ante*3)return;if(!casUse(o,poker))return;pay(-st.ante);const D=shoe(1);st.D=D;st.p=[D.pop(),D.pop()];st.d=[D.pop(),D.pop()];st.b=[D.pop(),D.pop(),D.pop()];st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
- o.on('fold',()=>{st.ph='done';casLoss(st.ante);say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
+ o.on('fold',()=>{st.ph='done';casRes('pk',-st.ante);say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
  o.on('call',()=>{if(coins()<st.ante*2){toast('Ikke nok mynter.');return}pay(-st.ante*2);st.b.push(st.D.pop(),st.D.pop());st.ph='done';const ph=best7(st.p.concat(st.b)),dh=best7(st.d.concat(st.b));const q=dh[0]>=2||(dh[0]===1&&dh[1]>=4);let back=0,msg='';
   if(!q){back=st.ante+st.ante*antePay(ph)+st.ante*2;msg=`Jeg kvalifiserer ikke (${hname(dh)}). Du vinner ante ${antePay(ph)}× og får synet tilbake.`}
   else{const c=cmpH(ph,dh);if(c>0){back=st.ante+st.ante*antePay(ph)+st.ante*4;msg=`${hname(ph)} slår ${hname(dh).toLowerCase()}. Du vinner!`}else if(c===0){back=st.ante*3;msg='Helt likt. Alle får innsatsen tilbake.'}else msg=`${hname(dh)} slår ${hname(ph).toLowerCase()}. Huset vinner.`}
-  if(back)pay(back);const net=back-st.ante*3;if(net<0)casLoss(-net);say(msg+(net>0?` (+${net})`:''));if(net>0)sfx('catch');else if(net<0)sfx('no');ui()});
+  if(back)pay(back);const net=back-st.ante*3;casRes('pk',net);say(msg+(net>0?` (+${net})`:''));if(net>0)sfx('catch');else if(net<0)sfx('no');ui()});
  o.on('new',()=>{const a=st.ante;st={ante:a*3<=coins()?a:0,ph:'bet'};say('Ny hånd. Legg inn ante.');chips(o);ui()})})}
 
 /* ---- Spilleautomaten ---- */
@@ -695,7 +733,7 @@ function slots(){const SY=['🍒','🍋','🍔','💎','🏆','7️⃣'],WT=[30,
  o.on('b',b=>{bet=+b.dataset.c;upd()});
  o.on('spin',()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}if(!casUse(o,slots))return;spin=true;pay(-bet);upd();const res=[pick(),pick(),pick()],els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
   els.forEach((el,i)=>{el.classList.add('spin');const iv=setInterval(()=>{el.textContent=rnd(SY);tone(500+Math.random()*400,.03,'square',.03)},70);setTimeout(()=>{clearInterval(iv);el.textContent=res[i];el.classList.remove('spin');tone(300,.08,'square',.06)},800+i*450)});
-  setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;casLoss(bet-w);if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
+  setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;casRes('sl',w-bet);if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
 
 /* ---- Musikkrommet ---- */
 function music(which){const TABS_=[['piano','🎹 Piano'],['drums','🥁 Trommer'],['guitar','🎸 Gitar'],['harp','🪕 Harpe'],['sax','🎷 Saksofon'],['dj','🎧 DJ'],['karaoke','🎤 Karaoke']];let beat=null;
