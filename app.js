@@ -697,8 +697,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const hx=c=>{c=String(c||'').trim();if(/^#[0-9a-f]{3}$/i.test(c))c='#'+c[1]+c[1]+c[2]+c[2]+c[3]+c[3];return/^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null};
  const mix=(c,t,f)=>{c=hx(c)||'#888888';t=hx(t)||'#000000';const a=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),b=[1,3,5].map(i=>parseInt(t.slice(i,i+2),16));return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*f).toString(16).padStart(2,'0')).join('')};
  const dk=(c,f)=>mix(c,'#000000',f||.28),lt=(c,f)=>mix(c,'#ffffff',f||.3);
- const SHIRT={'#c0392b':'hood','#ff8fb5':'hood','#ff3fa4':'drip','#2a2a38':'suit','#f4f4f4':'suit','#e0b400':'suit','#f2c200':'rain','#7a2bd1':'track','#ff8a2a':'sweater','#f4f6ff':'angel','#8a6a4a':'fur','#f2f2f2':'tee'};
- const HAT={'#d9c79a':'bucket','#8a94a8':'helmet','#e0a800':'helmet','#15151c':'durag','#b3121d':'durag'};
+ const SHIRT={'#c0392b':'hood','#ff8fb5':'hood','#ff3fa4':'drip','#2a2a38':'suit','#f4f4f4':'suit','#e0b400':'suit','#f2c200':'rain','#7a2bd1':'track','#ff8a2a':'sweater','#f4f6ff':'angel','#fafaf0':'sjeik','#8a6a4a':'fur','#f2f2f2':'tee'};
+ const HAT={'#fbfbf5':'ghutra','#d9c79a':'bucket','#8a94a8':'helmet','#e0a800':'helmet','#15151c':'durag','#b3121d':'durag'};
  /* les antrekket ut av den gamle figuren */
  function decode(sv){const vb=(sv.getAttribute('viewBox')||'').split(/\s+/).map(Number);if(vb[2]!==14)return null;const N=vb[3]-2;if(N!==14&&N!==17)return null;const m={};for(const r of sv.children){if(r.tagName!=='rect')return null;m[(+r.getAttribute('x')-1)+','+(+r.getAttribute('y')-1)]=hx(r.getAttribute('fill'))}
   const yo=N===17?3:0,at=(x,y)=>m[x+','+(y+yo)]||null;if(at(3,13)!=='#3a2a1a'||at(3,11)!=='#2b3a67')return null;
@@ -734,6 +734,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   if(k==='sweater'){R(6,22,14,1,shd);for(let x=6;x<20;x+=2)P(x,22,dk(sh,.35));R(6,18,14,1,lt(sh,.35));for(let x=7;x<20;x+=3)P(x,18,'#ffffff');R(10,15,6,1,shd)}
   if(k==='tee'){R(3,16,3,2,sh);R(3,18,3,4,sk);R(20,18,3,4,sk);R(20,16,3,2,sh);R(10,15,6,1,'#d9dde6');R(11,18,4,2,'#d8361b')}
   if(k==='fur'){for(let y=15;y<23;y++)for(let x=(y%2?6:7);x<20;x+=2)P(x,y,lt(sh,.22));R(7,14,12,2,'#e8dcc8');R(12,16,2,6,dk(sh,.4))}
+  /* sjeik (admin): hvit thobe helt ned, med brun bisht (kappe) med gullkant over */
+  if(k==='sjeik'){const th='#fafaf0',thd='#d9d6c8',bi='#5a3a1e',bid='#3e2712',gd='#e0b400';R(7,15,12,13,th);R(12,15,2,13,thd);R(11,15,4,2,'#ffffff');P(12,17,gd);P(12,19,gd);
+   R(3,15,4,13,bi);R(19,15,4,13,bi);R(3,16,3,6,bi);R(20,16,3,6,bi);R(6,15,1,13,gd);R(19,15,1,13,gd);R(3,27,4,1,bid);R(19,27,4,1,bid);R(4,17,1,9,bid);R(21,17,1,9,bid);R(3,22,3,2,sk);R(20,22,3,2,sk)}
   if(k==='angel'){R(6,15,14,13,'#ffffff');R(6,15,14,1,'#ffd23f');R(6,27,14,1,'#ffd23f');R(12,16,2,11,'#e6ecff')}
   /* nakke og hode */
   R(10,13,6,2,sk);R(10,14,6,1,skd);
@@ -762,6 +765,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   else if(o.hat==='beanie'){R(7,1,12,5,hc);R(8,0,10,1,hc);R(6,5,14,2,hd);for(let x=7;x<20;x+=2)P(x,5,hl);R(11,-0,4,1,hc);P(9,1,hl);P(10,2,hl);R(11,0,4,1,lt(hc,.55))}
   else if(o.hat==='helmet'){R(7,1,12,6,hc);R(8,0,10,1,hc);R(6,6,14,1,hd);R(12,0,2,6,hl);P(9,2,'#ffffff');R(18,7,2,2,hd)}
   else if(o.hat==='durag'){R(7,1,12,6,hc);R(8,0,10,1,hc);P(9,2,hl);P(10,1,hl);R(6,6,14,1,hd);R(19,5,4,1,hc);R(21,6,3,1,hc);R(22,7,2,1,hd)}
+  else if(o.hat==='ghutra'){/* sjeik-hodeplagg (admin): hvitt tøy som henger ned over skuldrene, holdt av en svart dobbel snor */
+   const cl='#fbfbf5',cd='#d9d6c8';R(7,1,12,5,cl);R(8,0,10,1,cl);R(6,4,2,11,cl);R(18,4,2,11,cl);R(5,7,2,8,cl);R(19,7,2,8,cl);R(5,13,1,2,cd);R(20,13,1,2,cd);R(7,5,12,1,cd);
+   R(7,2,12,1,'#1d1b33');R(7,4,12,1,'#1d1b33');P(6,3,'#1d1b33');P(19,3,'#1d1b33');P(9,1,'#ffffff');P(10,1,'#ffffff')}
   else if(o.hat==='bucket'){R(8,0,10,4,hc);R(5,4,16,2,hd);R(8,3,10,1,dk(hc,.15));P(10,1,hl);P(11,1,hl)}
   else{/* caps */R(7,1,12,5,hc);R(8,0,10,1,hc);R(18,5,5,2,hd);R(18,5,5,1,dk(hc,.4));P(9,1,hl);P(10,1,hl);R(12,2,2,2,'#ffffff');P(13,3,hl);R(6,6,2,2,hair)}
   /* omriss */
