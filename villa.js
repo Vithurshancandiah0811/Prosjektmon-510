@@ -143,12 +143,21 @@ async function pollReqs(){const d=db();if(!d||!uid()||!isOwner()||document.visib
    try{const a=await d.doc('villaok/'+id).get();if(a.exists&&+(a.data()||{}).req===at){VS.handled[id]=at;continue}}catch(e){}
    VS.handled[id]=at;knock(id,String(v.name||'Noen').slice(0,16),at)}}catch(e){}}
 setInterval(pollReqs,4000);
-const KQ=[];
-function knock(id,name,at){if(document.querySelector('.vlov')){KQ.push([id,name,at]);return}sfx('msg');try{navigator.vibrate&&navigator.vibrate([80,40,80])}catch(e){}
- ov('🔔 Det banker på porten!',`<p><b>${esc(name)}</b> står ved porten til Villa H&V og spør om å komme inn.</p><p class="muted">Butleren: «Skal jeg slippe vedkommende inn, eller late som vi ikke er hjemme?»</p><div class="row"><button class="btn em" data-v="yes">✅ Slipp inn</button><button class="btn ghost" data-v="no">🚫 Nei</button></div>`,o=>{
-  const ans=async ok=>{closeOv();try{await db().doc('villaok/'+id).set({ok:ok?1:0,by:myName(),at:Date.now(),req:at});toast(ok?name+' er sluppet inn.':'Du sa nei til '+name+'.')}catch(e){toast('Kunne ikke sende svaret.')}};
-  o.on('yes',()=>ans(true));o.on('no',()=>ans(false))},true)}
-setInterval(()=>{if(KQ.length&&!document.querySelector('.vlov')){const k=KQ.shift();if(Date.now()-k[2]<180000)knock(...k)}},1500);
+/* når noen banker på: banner som glir ned fra toppen, ikke et vindu over hele skjermen.
+   Står til en eier svarer, eller til forespørselen går ut (3 min). Timeren nederst viser hvor lang tid som er igjen. */
+const KQ=[],KMS=180000;
+function knock(id,name,at){if(document.getElementById('vlKnock')){if(!KQ.some(k=>k[0]===id&&k[2]===at))KQ.push([id,name,at]);return}
+ const left=at+KMS-Date.now();if(left<=0)return;sfx('msg');try{navigator.vibrate&&navigator.vibrate([80,40,80])}catch(e){}
+ const n=document.createElement('div');n.id='vlKnock';n.setAttribute('role','alert');
+ n.innerHTML=`<span class="vkic">🔔</span><div class="vktx"><p class="vktag">Det banker på porten til Villa H&amp;V</p><p><b>${esc(name)}</b> spør om å komme inn.</p></div><div class="vkbt"><button class="btn em" data-k="yes">✅ Slipp inn</button><button class="btn ghost" data-k="no">🚫 Nei</button></div><div class="vkbar" aria-hidden="true"><i style="animation-duration:${KMS}ms;animation-delay:-${KMS-left}ms"></i></div>`;
+ document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
+ const hide=()=>{if(n._gone)return;n._gone=1;clearTimeout(tm);clearInterval(chk);n.classList.remove('on');setTimeout(()=>{n.remove();knockNext()},350)};
+ const tm=setTimeout(hide,left);
+ /* har en annen eier allerede svart? da forsvinner banneret */
+ const chk=setInterval(async()=>{try{const a=await db().doc('villaok/'+id).get();if(a.exists&&+(a.data()||{}).req===at)hide()}catch(e){}},4000);
+ const ans=async ok=>{n.querySelectorAll('button').forEach(b=>b.disabled=true);try{await db().doc('villaok/'+id).set({ok:ok?1:0,by:myName(),at:Date.now(),req:at});toast(ok?name+' er sluppet inn.':'Du sa nei til '+name+'.')}catch(e){toast('Kunne ikke sende svaret.');n.querySelectorAll('button').forEach(b=>b.disabled=false);return}hide()};
+ n.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)ans(b.dataset.k==='yes')})}
+function knockNext(){while(KQ.length){const k=KQ.shift();if(Date.now()-k[2]<KMS){knock(...k);return}}}
 function manager(){if(!isOwner()){toast('Bare eierne kan endre villaen.');return}
  const o=ov('🏰 Eiere av Villa H&V',`<p>Eiere: <b>${esc(ownerNames())}</b></p><p class="muted">Eierne går rett inn, får varsel når noen banker på, og kan slippe folk inn. Man blir eier med den hemmelige eierkoden, og ingen andre kan endre det. Admins kan bli eier med admin-koden.</p>
  <label class="vlownr" style="margin-top:10px"><input type="checkbox" data-open${VS.open===day()?' checked':''}> <b>Åpent hus i dag</b> <small>(alle kan gå inn uten å spørre)</small></label>
