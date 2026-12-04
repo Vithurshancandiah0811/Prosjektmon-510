@@ -148,21 +148,24 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  function progBox(){const uid=P.uid,rows=Object.entries(ST).filter(([id])=>id!==uid).map(([id,st])=>prog(id,st)).filter(r=>r.days.length).sort((a,b)=>(b.delta??-999)-(a.delta??-999)||(b.tp??-1)-(a.tp??-1));
   const N=ls('pm-up-log',[]);
   return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">Fremgang: riktig per dag</h3><button class="btn ghost" data-act="apProgRef">Oppdater</button></div>
-  <p class="muted">Prosent riktige svar hver dag, og endringen fra forrige øvingsdag i prosentpoeng (pp). Dager med færre enn ${MIN} svar teller ikke. Du får varsel når noen går opp.</p>
-  ${N.length?`<div class="uplog">${N.slice(0,6).map(x=>`<div><span class="okc">▲ ${esc(x.t)}</span> <small class="muted">${esc(new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}))}</small></div>`).join('')}</div>`:''}
+  <p class="muted">Prosent riktige svar hver dag, og endringen fra forrige øvingsdag i prosentpoeng (pp). Dager med færre enn ${MIN} svar teller ikke. Du får varsel når noen går opp eller ned.</p>
+  ${N.length?`<div class="uplog">${N.slice(0,6).map(x=>`<div>${x.d<0?`<span class="noc">▼ ${esc(x.t)}</span>`:`<span class="okc">▲ ${esc(x.t)}</span>`} <small class="muted">${esc(new Date(x.at).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'}))}</small></div>`).join('')}</div>`:''}
   ${rows.length?`<div class="scroll"><table class="progt"><thead><tr><th>Trener</th><th class="n">I dag</th><th class="n">Forrige dag</th><th class="n">Endring</th><th>Siste 7 øvingsdager</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.name)}</b>${r.t?`<br><small class="muted">${r.t.n} svar i dag</small>`:''}</td><td class="n">${r.tp!=null?r.tp+' %':r.t?'<small class="muted">for få svar</small>':'–'}</td><td class="n">${r.pp!=null?r.pp+' %<br><small class="muted">'+esc(dlab(r.prev.d))+'</small>':'–'}</td><td class="n"><b class="${r.delta>0?'okc':r.delta<0?'noc':''}">${r.delta>0?'▲ ':r.delta<0?'▼ ':''}${sign(r.delta)}</b></td><td><div class="spark">${r.days.map((x,i)=>{const p=pctOf(x),prv=i?pctOf(r.days[i-1]):null,up=prv!=null&&p>prv&&x.n>=MIN;return`<span title="${esc(dlab(x.d))}: ${p} % riktig av ${x.n} svar"><i class="${x.n<MIN?'few':up?'up':''}" style="height:${Math.max(3,Math.round(p*.4))}px"></i><small>${p}</small></span>`}).join('')}</div></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ingen øvingsdata ennå.</p>'}`}
  function drawProg(){const v=$('#v-admin');if(!v||!isAdm())return;let box=$('#apProg');if(!box){const h=v.querySelector('h2');const html=`<div class="box gbw" id="apProg" style="margin:12px 0 16px"></div>`;if(h)h.insertAdjacentHTML('afterend',html);else v.insertAdjacentHTML('afterbegin',html);box=$('#apProg')}box.innerHTML=progBox()}
  async function loadProg(){const db=P.db;if(!db||!isAdm())return;try{const r=await db.collection('stats').get();const o={};r.docs.forEach(d=>o[d.id]=d.data()||{});ST=o;stAt=Date.now()}catch(e){return}checkUp();if(P.cur==='admin')drawProg()}
  function checkUp(){const uid=P.uid,seen=ls('pm-up-seen',{}),log=ls('pm-up-log',[]),day=td(),fresh=[];
-  Object.entries(ST).forEach(([id,st])=>{if(id===uid)return;const r=prog(id,st);if(r.delta==null||r.delta<=0)return;const key=id+'|'+day,last=seen[key];
-   if(last==null||r.tp>=last+5){seen[key]=r.tp;fresh.push(`${r.name} er opp ${r.delta} pp i dag (${r.pp} % → ${r.tp} %)`)}});
+  /* varsel både når noen går opp og ned. Nytt varsel samme dag bare når endringen har blitt minst 5 pp større */
+  Object.entries(ST).forEach(([id,st])=>{if(id===uid)return;const r=prog(id,st);if(r.delta==null||r.delta===0)return;
+   if(r.delta>0){const key=id+'|'+day,last=seen[key];if(last==null||r.tp>=last+5){seen[key]=r.tp;fresh.push({t:`${r.name} er opp ${r.delta} pp i dag (${r.pp} % → ${r.tp} %)`,d:1})}}
+   else{const key=id+'|d|'+day,last=seen[key];if(last==null||r.tp<=last-5){seen[key]=r.tp;fresh.push({t:`${r.name} er ned ${-r.delta} pp i dag (${r.pp} % → ${r.tp} %)`,d:-1})}}});
   Object.keys(seen).forEach(k=>{if(!k.endsWith('|'+day))delete seen[k]});lsSet('pm-up-seen',seen);if(!fresh.length)return;
-  const nl=[...fresh.map(t=>({t,at:Date.now()})),...log].slice(0,30);lsSet('pm-up-log',nl);
+  const nl=[...fresh.map(x=>({t:x.t,d:x.d,at:Date.now()})),...log].slice(0,30);lsSet('pm-up-log',nl);
   const un=ls('pm-up-un',0)+fresh.length;lsSet('pm-up-un',un);
-  F.toast(fresh.length===1?'📈 '+fresh[0]:`📈 ${fresh.length} trenere har gått opp i prosent i dag`);try{F.burst()}catch(e){}bell()}
+  const ups=fresh.filter(x=>x.d>0).length,dn=fresh.length-ups;
+  F.toast(fresh.length===1?(fresh[0].d>0?'📈 ':'📉 ')+fresh[0].t:[ups?`📈 ${ups} har gått opp`:'',dn?`📉 ${dn} har gått ned`:''].filter(Boolean).join(' · ')+' i prosent i dag');if(ups)try{F.burst()}catch(e){}bell()}
  function bell(){let b=$('#upBell');const n=ls('pm-up-un',0);if(!n||P.cur==='admin'){if(b)b.remove();if(P.cur==='admin')lsSet('pm-up-un',0);return}
   if(!b){b=document.createElement('button');b.id='upBell';b.className='btn em upbell';b.onclick=()=>{lsSet('pm-up-un',0);F.go('admin');window.scrollTo(0,0);setTimeout(()=>{const x=$('#apProg');if(x)x.scrollIntoView({block:'start'})},300);b.remove()};document.body.appendChild(b)}
-  b.textContent='📈 '+n+' i fremgang'}
+  b.textContent='📊 '+n+' '+(n===1?'endring':'endringer')+' i fremgang'}
  ACT.apProgRef=()=>loadProg();
  wrapR('admin',()=>{if(!isAdm())return;drawProg();bell();if(Date.now()-stAt>30000)loadProg()});
  setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadProg()},60000);
