@@ -84,11 +84,12 @@ async function claim(){const q=new URLSearchParams(location.search),c=q.get('vil
  if(res.wait){if(!claim.told&&uid()){claim.told=1;toast(res.msg)}setTimeout(claim,4000);return}
  try{localStorage.removeItem(VKEY)}catch(e){}toast(res.msg);if(res.ok)try{F.render()}catch(e){}}
 
-const hasPass=()=>{const p=S().villaPass;return isOwner()||(p&&p.day===day())||VS.open===day()};
+const banned=()=>{const b=S().villaBan;return!!(b&&b.day===day())};
+const hasPass=()=>{const p=S().villaPass;if(isOwner())return true;if(banned())return false;return!!(p&&p.day===day())||VS.open===day()};
 function gate(){if(H.GS.busy)return;
  if(hasPass()){H.travel('v_ute',7,8);setTimeout(()=>toast(isOwner()?'Velkommen hjem, '+myName()+'!':'Porten glir opp. Velkommen til Villa H&V!'),300);return}
  const on=ownerList().filter(online);
- ov('🔒 Villa H&V er privat',`<div class="vlgate">${gateSvg()}</div><p>Bare <b>${esc(ownerNames())}</b> kan gå rett inn. Vil du inn, må du spørre en av dem om lov.</p>
+ ov('🔒 Villa H&V er privat',`<div class="vlgate">${gateSvg()}</div><p>Bare <b>${esc(ownerNames())}</b> kan gå rett inn. Vil du inn, må du spørre en av dem om lov.</p>${banned()?`<p><b>🚪 Du ble kastet ut i dag av ${esc(S().villaBan.by||'eieren')}.</b> Du kan spørre om lov igjen, men en eier må slippe deg inn.</p>`:''}
  <p class="muted">${on.length?'Pålogget nå: '+esc(on.map(pn).join(', '))+'.':'Ingen av eierne er pålogget akkurat nå, men du kan prøve likevel. Forespørselen venter i 3 minutter.'}</p>
  <div class="row"><button class="btn em" data-v="ask">🔔 Spør om lov</button>${canManage()?'<button class="btn ghost" data-v="mgr">Hvem eier villaen?</button>':''}</div>
  <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🔑 Jeg er eier og har eierkode</summary><div class="row" style="margin-top:8px"><input type="text" data-vcode placeholder="Lim inn eierkoden" autocomplete="off" style="flex:1;min-width:0"><button class="btn" data-v="code">Bli eier</button></div><p class="muted" data-vmsg style="margin:6px 0 0"></p></details>`,o=>{
@@ -105,7 +106,7 @@ async function pollAnswer(){const w=VS.wait;if(!w)return;const d=db(),me=uid();i
  const t=document.getElementById('vlWaitT');const left=Math.max(0,w.until-Date.now());if(t)t.textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0')+' igjen';
  if(!left){VS.wait=null;closeOv();ov('Ingen svar',`<p>Ingen svarte på døra. Kanskje de sover, eller sitter i bassenget med hodetelefoner på.</p><p class="muted">Prøv igjen senere.</p>`);return}
  try{const a=await d.doc('villaok/'+me).get();if(!a.exists)return;const v=a.data()||{};if(+v.req!==w.at)return;VS.wait=null;closeOv();
-  if(v.ok){S().villaPass={day:day(),by:String(v.by||'')};save();sfx('lvl');ov('🎉 Du fikk lov!',`<p><b>${esc(v.by||'Eieren')}</b> slapp deg inn i Villa H&V. Passet gjelder ut dagen.</p><div class="row"><button class="btn em" data-v="in">Gå inn</button></div>`,o=>o.on('in',()=>{closeOv();H.travel('v_ute',7,8)}))}
+  if(v.ok){S().villaPass={day:day(),by:String(v.by||'')};S().villaBan=null;save();sfx('lvl');ov('🎉 Du fikk lov!',`<p><b>${esc(v.by||'Eieren')}</b> slapp deg inn i Villa H&V. Passet gjelder ut dagen.</p><div class="row"><button class="btn em" data-v="in">Gå inn</button></div>`,o=>o.on('in',()=>{closeOv();H.travel('v_ute',7,8)}))}
   else{sfx('no');ov('🚫 Nei',`<p><b>${esc(v.by||'Eieren')}</b> sa nei denne gangen.</p><p class="muted">Butleren rister beklagende på hodet og lukker porten.</p>`)}}catch(e){}}
 setInterval(pollAnswer,2500);
 /* eierne får varsel når noen banker på */
@@ -404,8 +405,26 @@ const INFO={v_ute:['Hagen','Velkommen til Villa H&V! Fem etasjer, kjeller, basse
  v_e5:['5. etasje: utsikten og musikkrommet','Utsikt mot Mount Fuji, Paris og pyramidene. Spill piano, trommer, gitar, harpe, saksofon, DJ og karaoke.'],
  v_tull:['Tullerommene','Åtte dører. Ingen av dem gir mening. Og ikke trykk på den røde knappen.']};
 function infoBox(){const k=rk(),i=INFO[k];if(!i)return'';const own=isOwner();
- return`<div class="vlinfo"><div class="row" style="justify-content:space-between;align-items:center"><b>🏰 ${esc(i[0])}</b>${k!=='v_ute'&&k!=='v_tull'?'<button class="btn ghost" data-act="vlLift">🛗 Heis</button>':''}</div><p style="margin:4px 0">${esc(i[1])}</p><small class="muted">Gå inn i ting, trykk på dem, eller trykk E/mellomrom når du står ved siden av.${own?' Du er eier: du får beskjed når noen banker på porten.':''}</small>${canManage()?'<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="vlOwners">Eiere og åpent hus</button></div>':''}</div>`}
+ return`<div class="vlinfo"><div class="row" style="justify-content:space-between;align-items:center"><b>🏰 ${esc(i[0])}</b>${k!=='v_ute'&&k!=='v_tull'?'<button class="btn ghost" data-act="vlLift">🛗 Heis</button>':''}</div><p style="margin:4px 0">${esc(i[1])}</p><small class="muted">Gå inn i ting, trykk på dem, eller trykk E/mellomrom når du står ved siden av.${own?' Du er eier: du får beskjed når noen banker på porten.':''}</small>${canManage()?'<div class="row" style="margin-top:6px"><button class="btn ghost" data-act="vlOwners">Eiere og åpent hus</button></div>':''}${own?'<div class="vlpeople" id="vlPeople">'+peopleHtml()+'</div>':''}</div>`}
 A.vlLift=()=>elevator();A.vlOwners=()=>manager();A.vlGate=()=>gate();
+/* ---------------- hvem er i huset, og kast ut ---------------- */
+const ROOM={v_ute:'hagen',v_e1:'1. etasje',v_k:'kjelleren',v_e2:'2. etasje',v_e3:'3. etasje',v_e4:'4. etasje',v_e5:'5. etasje',v_tull:'Tullerommene'};
+const KICKED={};
+function inHouse(){const me=uid();return Object.keys(SOC.pl||{}).filter(id=>{const p=SOC.pl[id]||{};return id!==me&&VK.includes(p.reg)&&online(id)&&!(KICKED[id]&&Date.now()-KICKED[id]<20000)})}
+function peopleHtml(){const ids=inHouse().sort((a,b)=>(isOwner(a)?0:1)-(isOwner(b)?0:1)||pn(a).localeCompare(pn(b),'nb'));
+ return`<b>👥 I huset nå (${ids.length})</b>`+(ids.length?`<div class="vlplist">${ids.map(id=>{const p=SOC.pl[id]||{};return`<div class="vlprow"><span><b>${esc(pn(id))}</b> <small class="muted">${esc(ROOM[p.reg]||'')}</small></span>${isOwner(id)?'<small class="muted">eier</small>':`<button class="btn ghost vlkick" data-act="vlKick" data-id="${esc(id)}">🚪 Kast ut</button>`}</div>`}).join('')}</div>`:'<p class="muted" style="margin:4px 0 0">Ingen andre er her akkurat nå.</p>')}
+setInterval(()=>{const el=document.getElementById('vlPeople');if(!el)return;if(!isOwner()){el.remove();return}const h=peopleHtml();if(el.innerHTML!==h)el.innerHTML=h},2500);
+A.vlKick=async b=>{const id=b.dataset.id,me=uid();if(!isOwner()||!id||isOwner(id)||!db())return;b.disabled=true;
+ try{await db().doc('villakick/'+id+'/k/'+me).set({by:me,name:myName(),at:Date.now()});KICKED[id]=Date.now();toast(pn(id)+' er kastet ut av Villa H&V.');const el=document.getElementById('vlPeople');if(el)el.innerHTML=peopleHtml()}
+ catch(e){b.disabled=false;toast('Kunne ikke kaste ut ('+(e&&(e.code||e.message)||'feil')+').')}};
+/* blir du kastet ut: ut av porten, og ikke inn igjen i dag før en eier slipper deg inn */
+async function kickPoll(){const d=db(),me=uid();if(!d||!me)return;let sn;try{sn=await d.collection('villakick/'+me+'/k').get()}catch(e){return}if(!sn.docs.length)return;
+ if(!VS.loaded)await loadCfg();let hit=null;
+ for(const doc of sn.docs){const v=doc.data()||{};try{await d.doc('villakick/'+me+'/k/'+doc.id).delete()}catch(e){}if(Date.now()-(+v.at||0)>600000)continue;if(!isOwner(doc.id)||isOwner(me))continue;if(!hit||(+v.at||0)>(+hit.at||0))hit=v}
+ if(!hit)return;S().villaPass=null;S().villaBan={day:day(),by:String(hit.name||'Eieren').slice(0,16)};save();closeOv();
+ if(inV()){H.travel('bolig',8,8)}
+ setTimeout(()=>ov('🚪 Du ble kastet ut',`<p><b>${esc(hit.name||'Eieren')}</b> kastet deg ut av Villa H&V.</p><p class="muted">Butleren følger deg til porten. Du kommer ikke inn igjen i dag, med mindre en av eierne slipper deg inn.</p><div class="row"><button class="btn em" data-vx>OK</button></div>`),400)}
+setInterval(kickPoll,3000);
 function bub(){const w=document.querySelector('#v-kart .mapwrap');if(!w)return;let b=w.querySelector('.vlbub');if(rk()!=='v_e1'){if(b)b.remove();return}if(!b){b=document.createElement('div');b.className='vlbub';b.style.left=(9*T+16)/512*100+'%';b.style.top=(7*T-16)/320*100+'%';w.appendChild(b)}b.textContent=joke();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}
 setInterval(()=>{if(P.cur==='kart'&&rk()==='v_e1'&&document.visibilityState==='visible')bub()},9000);
 {const o=R.kart;R.kart=()=>{o&&o();try{const v=document.getElementById('v-kart');if(!v)return;

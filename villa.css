@@ -171,3 +171,9 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 .vlkar{background:#1d1b33;color:#fff;border-radius:10px;padding:14px;text-align:center;margin-bottom:8px}
 .vlly{font:11px "Press Start 2P",monospace;color:#ff5ab0}
 #kaL{font:700 16px Inter,sans-serif;min-height:44px}
+
+/* hvem er i huset */
+.vlpeople{margin-top:10px;padding-top:8px;border-top:2px dashed rgb(29 27 51/.18)}
+.vlplist{display:flex;flex-direction:column;gap:6px;margin-top:6px;max-height:220px;overflow:auto}
+.vlprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vlkick{padding:4px 10px;font-size:13px;color:#c8382b}
