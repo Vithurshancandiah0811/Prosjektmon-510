@@ -214,3 +214,4 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 .vlcaspile.bump{animation:vlbump .6s ease}
 @keyframes vlbump{0%{transform:translateY(0)}30%{transform:translateY(-4px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.vlcaspile.bump{animation:none}}
+.vlcasp{display:inline-flex;gap:2px}.vlcasp .btn[data-v="cRes1"]{padding:4px 7px}
