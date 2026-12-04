@@ -1317,10 +1317,12 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
    F.toast(w?'🏆 '+w.name+' vant felles quiz'+(pz.kind&&pz.kind!=='txt'?' og fikk premien':'')+'!':'Felles quiz ferdig. Ingen fikk poeng.')}catch(e){}}
  /* ================= ADMIN ================= */
  const FORM={t:'alle',n:10,sec:20,when:'5',clock:'',pk:'coins',pn:500,pcl:'',pit:'candy',pin:3,ptxt:''};
+ /* «Lag ny quiz»: den ferdige quizen skjules i admin-boksen, også etter at den lastes inn på nytt fra databasen */
+ let HIDEQ='';try{HIDEQ=localStorage.getItem('pm-lqhide')||''}catch(e){}
  function startFrom(){if(FORM.when==='kl'){const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(FORM.clock).trim());if(!m)return null;const d=new Date();d.setHours(+m[1],+m[2],0,0);if(d.getTime()<Date.now()-30000)d.setDate(d.getDate()+1);return d.getTime()}return Date.now()+(+FORM.when||1)*60000}
  function prizeFromForm(){const f=FORM;if(f.pk==='coins')return{kind:'coins',n:Math.max(1,Math.min(100000,Math.round(+f.pn)||0))};if(f.pk==='cl')return f.pcl?{kind:'cl',id:f.pcl}:null;if(f.pk==='item')return{kind:'item',id:f.pit,n:Math.max(1,Math.min(50,Math.round(+f.pin)||1))};const t=String(f.ptxt||'').trim();return t?{kind:'txt',txt:t.slice(0,80)}:null}
  function admHtml(){const ph=phase(Q);
-  if(Q&&ph.k!=='off'&&!(ph.k==='end'&&Q.awarded&&Date.now()-endAt(Q)>10*60000)){const js=joined(),nos=Object.entries(PART).filter(([,p])=>p&&!p.ok).map(([id,p])=>({id,name:nm(id,p.name)})),no=nos.length;
+  if(Q&&ph.k!=='off'&&!(ph.k==='end'&&(Q.id===HIDEQ||Q.awarded&&Date.now()-endAt(Q)>10*60000))){const js=joined(),nos=Object.entries(PART).filter(([,p])=>p&&!p.ok).map(([id,p])=>({id,name:nm(id,p.name)})),no=nos.length;
    const head=ph.k==='wait'?`<div class="lqcd"><span>Starter kl. ${hm(Q.start)}</span><b data-lqcd>${mmss(ph.left)}</b></div>`:ph.k==='end'?`<div class="lqcd done"><span>Ferdig</span><b>${Q.win?'🏆 '+esc(Q.win.name)+' vant med '+Q.win.n+' av '+Q.n:Q.awarded?'Ingen vinner':'Regner ut vinner …'}</b></div>`:`<div class="lqcd live"><span>Spørsmål ${ph.r+1} av ${Q.n}</span><b data-lqcd>${mmss(ph.left)}</b></div>`;
    const sc=ph.k==='wait'?[]:ph.k==='end'?(Q.res||scores(Q.n-1)):scores(ph.k==='q'?ph.r-1:ph.r);
    return`<h3>🎯 Felles quiz</h3>${head}<p style="margin:6px 0"><b>${Q.n} spørsmål</b> · ${secTxt(Q)} · ${esc(Q.t==='alle'?'alle temaer':Q.t==='hard'?'klassens vanskeligste':(P.SHORT[Q.t]||Q.t))} · premie: <b>${esc(prizeTxt(Q.prize))}</b></p>
@@ -1343,7 +1345,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   <button class="btn em" data-act="lqSend">Send invitasjon til alle</button>`}
  function admDraw(){if(!isAdm())return;const v=document.getElementById('v-admin');if(!v||!v.classList.contains('on'))return;let box=v.querySelector('#lqBox');
   if(!box){const g=v.querySelector('.grid');(g||v.querySelector('h2')).insertAdjacentHTML('afterend','<div class="box gbw lqbox" id="lqBox" style="margin-top:16px"></div>');box=v.querySelector('#lqBox')}
-  if(box.contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)&&!(Q&&phase(Q).k!=='off'))return;
+  /* ikke tegn skjemaet på nytt mens admin skriver i det */
+  const ae=document.activeElement;if(box.contains(ae)&&ae.dataset&&ae.dataset.lqf!=null)return;
   const h=admHtml();const key=h.replace(/data-lqcd>[^<]*/g,'');if(box.dataset.k!==key){box.innerHTML=h;box.dataset.k=key}else{const c=box.querySelector('[data-lqcd]');if(c){const ph=phase(Q);c.textContent=mmss(ph.left)}}}
  document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.lqf;if(k)FORM[k]=e.target.value},true);
  document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.lqf;if(k){FORM[k]=e.target.value;if(['when','pk'].includes(k)){const b=document.getElementById('lqBox');if(b){b.dataset.k='';e.target.blur();setTimeout(admDraw,0)}}}},true);
@@ -1355,7 +1358,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   try{await P.db.doc('lq/cur').set(d);Q=d;PART={};ANS={};F.toast(`Invitasjon sendt! Quizen starter kl. ${hm(start)}.`);document.getElementById('lqBox').dataset.k='';admDraw()}catch(e){F.toast('Kunne ikke sende invitasjonen.')}};
  P.ACT.lqNow=async()=>{if(!Q)return;Q={...Q,start:Date.now()+5000};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen starter om 5 sekunder!')}catch(e){}admDraw()};
  P.ACT.lqStop=async()=>{if(!Q)return;const old={...Q};Q={...Q,st:'off'};try{await P.db.doc('lq/cur').set(Q);F.toast('Quizen er avbrutt.');window.PM_UNDO&&window.PM_UNDO('Felles quiz er avbrutt',async()=>{Q=old;await P.db.doc('lq/cur').set(old);F.toast('Quizen er tilbake.');admDraw()})}catch(e){}admDraw()};
- P.ACT.lqNew=()=>{Q=null;const b=document.getElementById('lqBox');if(b)b.dataset.k='';admDraw()};
+ P.ACT.lqNew=()=>{if(Q&&Q.id){HIDEQ=Q.id;try{localStorage.setItem('pm-lqhide',HIDEQ)}catch(e){}}const b=document.getElementById('lqBox');if(b)b.dataset.k='';admDraw()};
  {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{admDraw()}catch(e){}return r}}
  /* ================= SPILLER ================= */
  let OV=null,myAns={},myMs={},shownAt={},inviteFor=null;
@@ -1406,8 +1409,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  let lastPh='';
  async function tick(){if(!P.db||!P.uid)return;const now=Date.now();if(now-QAt>(Q&&phase(Q).k!=='off'&&phase(Q).k!=='end'?2500:8000))await load();if(!Q)return;
   if(Q.id!==tick.id){tick.id=Q.id;PART={};ANS={};myAns={};myMs={};partAt=0;ansAt=0;window.__lqLeave=0}
-  const ph=phase(Q);if(now-partAt>(isAdm()?2500:6000))await loadPart();
-  const k=ph.k+':'+(ph.r??'');if((ph.k==='rev'||ph.k==='end')&&(k!==lastPh||now-ansAt>3000))await loadAns();else if(isAdm()&&ph.k==='q'&&now-ansAt>3000)await loadAns();lastPh=k;
+  /* ferdig quiz med kåret vinner: resultatet ligger i Q.res, så deltakere og svar hentes ikke lenger (det ga lagging i Admin) */
+  const ph=phase(Q),done=ph.k==='end'&&Q.awarded;if(!done&&now-partAt>(isAdm()?2500:6000))await loadPart();
+  const k=ph.k+':'+(ph.r??'');if(done){if(k!==lastPh&&!ansAt)await loadAns()}else if((ph.k==='rev'||ph.k==='end')&&(k!==lastPh||now-ansAt>3000))await loadAns();else if(isAdm()&&ph.k==='q'&&now-ansAt>3000)await loadAns();lastPh=k;
   if(ph.k==='end')award();
   try{invite();draw();admDraw()}catch(e){console.error(e)}
   const inv=document.querySelector('#lqInv [data-lqi]');if(inv&&ph.k==='wait')inv.textContent=mmss(ph.left)}
