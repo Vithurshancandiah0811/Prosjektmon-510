@@ -657,7 +657,7 @@ ACT.quizNo=()=>{if(SOC.quiz){SOC.quiz.sure=1;drawQuiz()}};ACT.quizKeep=()=>{if(S
 ACT.quizSkipAll=async()=>{const Z=SOC.quiz;if(!Z)return;let docs=[];try{docs=(await db.collection('quiz/'+uid+'/q').get()).docs.filter(x=>admUid(x.data().from))}catch(e){}const n=Math.max(1,docs.length),before=S.coins||0;coin(-QPEN*n);const lost=before-(S.coins||0);
  for(const x of docs){const d=x.data();db.doc('quiz/'+uid+'/q/'+x.id).delete().catch(()=>{});db.collection('quizres/'+d.from+'/r').add({by:uid,qid:d.qid,ok:0,no:1,at:Date.now()}).catch(()=>{})}
  SOC.quiz=null;SOC.quizLeft=0;saveS();ACT.popClose();toast('Du hoppet over '+n+' admin-spørsmål og mistet '+lost+' mynter.');sfx('no');render()};
-ACT.quizPick=b=>{const Z=SOC.quiz;if(!Z||Z.pick!=null)return;const q=byId(Z.qid);Z.pick=+b.dataset.o;const ok=Z.pick===q.a;if(ok)coin(Z.rw);log('quiz',q.t,ok,q.id);saveS();drawQuiz();
+ACT.quizPick=b=>{const Z=SOC.quiz;if(!Z||Z.pick!=null)return;const q=byId(Z.qid);Z.pick=+b.dataset.o;let ok=Z.pick===q.a;if(cheatHit(ok))ok=false;if(ok)coin(Z.rw);log('quiz',q.t,ok,q.id);saveS();drawQuiz();
  db.doc('quiz/'+uid+'/q/'+Z.id).delete().catch(()=>{});db.collection('quizres/'+Z.from+'/r').add({by:uid,qid:Z.qid,ok:ok?1:0,at:Date.now()}).catch(()=>{})};
 ACT.quizClose=()=>{SOC.quiz=null;SOC.quizLeft=Math.max(0,(SOC.quizLeft||1)-1);ACT.popClose();setTimeout(socPoll,300)};
 
@@ -1096,7 +1096,7 @@ document.addEventListener('keydown',e=>{if(P.cur!=='sem'||SEM.st!=='fight'||!e.t
 function semHead(big){return`<div class="semhead"><div class="semang">${angel(big?7:5)}<span class="sparkle s1">✦</span><span class="sparkle s2">✦</span></div><div><p class="admtag" style="margin:0">Champions League-nivå</p><h2 style="margin:4px 0">Sems Mesterliga</h2><p class="muted" style="margin:0">Den siste bossen før eksamen fredag 11. desember. Bare spørsmål på konte-nivå eller verre.</p></div></div>`}
 R.sem=()=>{const v=$('#v-sem');if(!v)return;const xp=S.xp||0,lv=lvlX(xp);
  if(SEM.st==='fight'){const q=tq(SEM.q),cur=SEM_TEAM[Math.min(SEM.i,SEM_TEAM.length-1)],l=lead(),pk=SEM.pick;
-  v.innerHTML=`<div class="semarena"><div class="semside them${SEM.hit==='them'?' hit':''}${SEM.ko?' ko':''}"><div class="semang sm">${angel(3)}</div><div><b>SEM</b><div class="semballs">${SEM_TEAM.map((_,i)=>`<i class="${i<SEM.i?'out':i===SEM.i?'cur':''}"></i>`).join('')}</div><div class="spr bob">${sprite(cur[0],cur[1],4.2)}</div><div class="hpbar"><i style="width:${50*Math.max(0,SEM.hp[Math.min(SEM.i,5)])}%"></i></div><small>${esc(spName(cur[0],cur[1]))} · nv. 50</small></div></div>
+  v.innerHTML=`<div class="semarena"><div class="semside them${SEM.hit==='them'?' hit':''}${SEM.ko?' ko':''}"><div class="semang sm">${angel(3)}</div><div><b>SEM</b><div class="semballs">${SEM_TEAM.map((_,i)=>`<i class="${i<SEM.i?'out':i===SEM.i?'cur':''}"></i>`).join('')}</div><div class="spr bob">${sprite(cur[0],cur[1],4.2)}</div><div class="hpbar"><i style="width:${50*Math.max(0,SEM.hp[Math.min(SEM.i,5)])}%"></i></div><small>${esc(spName(cur[0],cur[1]))} · nv. 100</small></div></div>
   <div class="semside me${SEM.hit==='me'?' hit':''}"><div class="spr">${trainer(3,null,imAdm())}</div><div>${l?`<div class="spr bob">${sprite(l.k,l.ev,3.4)}</div>`:''}<div class="hearts">${[...Array(G.semLives||3)].map((_,i)=>`<i class="${i<SEM.lives?'':'gone'}">♥</i>`).join('')}</div><small>${SEM.ok} treff · ${SEM.n} spørsmål</small></div></div></div>
   <p class="semline">«${esc(SEM.line)}»</p>
   <div class="box gbw semq"><div class="row" style="justify-content:space-between"><span class="chip">${esc(TOP[SEM.q.t].n)}</span>${langSw()}${G.semTime?`<span class="semtime"><b id="semT">${Math.max(0,SEM.left)} s</b><span class="meter"><i id="semTb" style="width:${Math.max(0,100*SEM.left/G.semTime)}%"></i></span></span>`:''}</div><p class="qq">${esc(q.q)}</p>
@@ -1114,7 +1114,7 @@ R.sem=()=>{const v=$('#v-sem');if(!v)return;const xp=S.xp||0,lv=lvlX(xp);
   ${need?`<p>Målet er Mester innen <b>${esc(dkey(MASTER_GOAL))}</b>, to dager før eksamen. Da trenger du ca. <b>${per} XP per dag</b>.</p><p class="muted">Ditt snitt de siste dagene: ${pc} XP per dag${eta?` · i dette tempoet når du Mester ${esc(dkey(eta))}`:''}.</p>`:'<p>Du er Mester. Nå gjenstår bare Sem.</p>'}
   ${G.semGate==='closed'&&!imAdm()?'<p class="noc">Sem har stengt Mesterligaen akkurat nå.</p>':''}
   ${ok?`<button class="btn em" data-act="semStart">Utfordre Sem</button>`:`<button class="btn" data-act="goFv" data-t="${TK.slice().sort((a,b)=>mastery(a)-mastery(b))[0]}">Tjen XP i Villmarken</button>`}</div>
- <div class="box gbw"><h3>Regler</h3><ul><li>${HARD().length} spørsmål på konte-nivå, mest utregning og feller.</li><li>Sem har ${SEM_TEAM.length} monstre på nivå 50. Hvert treff tar halve HP-en.</li><li>Du har ${G.semLives||3} liv${G.semTime?` og ${G.semTime} sekunder per spørsmål`:''}.</li><li>Første seier: 3000 mynter og Mesterkappen. Senere seire: 500 mynter.</li></ul>
+ <div class="box gbw"><h3>Regler</h3><ul><li>${HARD().length} spørsmål på konte-nivå, mest utregning og feller.</li><li>Sem har ${SEM_TEAM.length} matcha-drager på nivå 100. Hvert treff tar halve HP-en.</li><li>Du har ${G.semLives||3} liv${G.semTime?` og ${G.semTime} sekunder per spørsmål`:''}.</li><li>Første seier: 3000 mynter og Mesterkappen. Senere seire: 500 mynter.</li></ul>
   <div class="semteam">${SEM_TEAM.map(([k,e])=>`<span class="spr${ok?'':' sil'}">${sprite(k,e,2.6)}</span>`).join('')}</div>
   ${S.sem&&S.sem.tries?`<p class="muted">Dine forsøk: ${S.sem.tries} · beste: ${S.sem.best} treff${S.semWon?' · <b>slo Sem</b>':''}</p>`:''}
   <p class="muted">Slo Sem: ${champs.length?esc(champs.map(pname).join(', ')):'ingen ennå'}</p><button class="btn ghost" data-act="goProve">Øv på prøveeksamen</button></div></div>`};
@@ -1219,7 +1219,7 @@ function pqAsk(title,q,done,quit){const raw=q,t=tq(q),ord=[...t.o.keys()].sort((
  document.body.appendChild(ov);let answered=false;
  ov.addEventListener('click',e=>{if(quit&&e.target.closest&&e.target.closest('[data-pqquit]')){ov.remove();quit();return}const b=e.target.closest&&e.target.closest('[data-pq],[data-pqnext]');if(!b)return;
   if(b.dataset.pqnext!=null){ov.remove();done(b.dataset.pqnext==='1');return}
-  if(answered)return;answered=true;const i=+b.dataset.pq,ok=i===raw.a;sfx(ok?'ok':'no');
+  if(answered)return;answered=true;const i=+b.dataset.pq;let ok=i===raw.a;if(cheatHit(ok))ok=false;sfx(ok?'ok':'no');
   ov.querySelectorAll('[data-pq]').forEach(x=>{const k=+x.dataset.pq;x.disabled=true;x.classList.add(k===raw.a?'pqok':k===i?'pqno':'pqdim')});
   ov.querySelector('.pqf').innerHTML=`<b>${ok?'Riktig!':'Feil.'}</b><details class="pqd"><summary>Se forklaring</summary>${explBox(raw,i,'')}</details><button class="btn em" data-pqnext="${ok?1:0}">Videre</button>`});
  return ov}
@@ -1710,7 +1710,7 @@ function meritBox(){const w=S.semWon;return w?`<div class="merit"><span class="m
   const q=v.querySelector('.semq');if(q)q.insertAdjacentHTML('afterbegin',`<div class="semprog"><span>Spørsmål ${Math.min(SEM_N,SEM.n+(SEM.pick==null?1:0))} av ${SEM_N}</span><span>${SEM.ok} av ${SEM_NEED} treff · ${Math.max(0,SEM.lives-1)} feil til gode</span></div>`);
   const ps=[...v.querySelectorAll('p.muted')].pop();if(ps)ps.textContent=`Du får ${SEM_N} spørsmål, mest utregning. Du trenger ${SEM_NEED} riktige for å slå alle ${SEM_TEAM.length} monstrene til Sem. På feil nummer ${SEM_N-SEM_NEED+1} er det over. Taster: 1–4 og Enter.`}
  else if(SEM.st==='end'&&SEM.done!=='win'){const p=v.querySelector('.semend p');if(p)p.textContent=`Du fikk ${SEM.ok} av ${SEM_NEED} treff før feilene tok slutt.`}
- else if(SEM.st!=='end'){const ul=v.querySelector('.box.gbw ul');if(ul)ul.innerHTML=`<li>${SEM_N} spørsmål på konte-nivå eller verre: ${SEM_CALC} utregninger (NPV, WACC, EVA, kontrakter, nettverk, PERT, crashing, risiko) og ${SEM_N-SEM_CALC} teorifeller.</li><li>Du trenger minst ${SEM_NEED} riktige (80 %). På feil nummer ${SEM_N-SEM_NEED+1} er det over.</li><li>Sem har ${SEM_TEAM.length} monstre på nivå 50. Hvert riktige svar er ett treff.</li>${G.semTime?`<li>${G.semTime} sekunder per spørsmål.</li>`:''}<li>Første seier: 10 000 mynter, Mesterkappen og gullmeritten på Trenerkortet. Senere seire: 2000 mynter.</li>`}}}
+ else if(SEM.st!=='end'){const ul=v.querySelector('.box.gbw ul');if(ul)ul.innerHTML=`<li>${SEM_N} spørsmål på konte-nivå eller verre: ${SEM_CALC} utregninger (NPV, WACC, EVA, kontrakter, nettverk, PERT, crashing, risiko) og ${SEM_N-SEM_CALC} teorifeller.</li><li>Du trenger minst ${SEM_NEED} riktige (80 %). På feil nummer ${SEM_N-SEM_NEED+1} er det over.</li><li>Sem har ${SEM_TEAM.length} matcha-drager på nivå 100. Hvert riktige svar er ett treff.</li>${G.semTime?`<li>${G.semTime} sekunder per spørsmål.</li>`:''}<li>Første seier: 10 000 mynter, Mesterkappen og gullmeritten på Trenerkortet. Senere seire: 2000 mynter.</li>`}}}
 
 /* ================= Admin-øving: øving til alle pålogget, med straff ================= */
 const DPEN={coins:'Mister mynter',xp:'Mister XP',shame:'Klovnestempel på topplista i 24 timer',lock:'Butikken låst til de består en omtest',custom:'Bare egen straff (tekst)'};
@@ -3001,6 +3001,40 @@ TABS.splice(0,TABS.length,['kart','Kart'],['idag','Hjem'],['flervalg','Villmark'
 const main=document.querySelector('main');TABS.forEach(([k])=>{if(!document.getElementById('v-'+k)){const s=document.createElement('section');s.className='view';s.id='v-'+k;main.appendChild(s)}});
 Object.keys(R).forEach(k=>{const f=R[k];R[k]=()=>{f();try{applyLay(k)}catch(e){}}});TABS.push(['kontroll','Adminkontroll'],['spiller','Spiller']);buildNav();layBar();
 /* krok for egne filer (villa.js): lar dem utvide kartet, bevegelse og tegning */
+/* ===== Juks: forlater siden mens et spørsmål er åpent =====
+   Bytter du fane, app eller vindu mens et spørsmål står ubesvart (i mer enn 1,5 sek), merkes spørsmålet.
+   Gir svaret mynter, XP eller annen belønning (log(), spørsmål fra admin, Sems prøve, felles quiz, spørsmålsvinduet), blir et riktig svar ikke godkjent,
+   hendelsen lagres i cheat/ i Supabase, og admins får varsel. Ren øving uten belønning er lov: der skjer ingenting.
+   Admins selv overvåkes ikke. */
+const QWHERE=[['[data-act="fvPick"]','Flervalg'],['[data-act="exSubmit"]','Eksamen'],['[data-act="quizPick"]','Spørsmål fra admin'],['[data-act="drPick"],[data-act="drCheck"]','Øving fra admin'],['[data-act="apoPick"]','Sems prøve'],['[data-act="semPick"]','Sem'],['[data-act="onPick"]','Online-kamp'],['[data-act="missPick"]','Oppdrag'],['[data-act="lyAns"]','Lynrunde'],['[data-act="netAns"]','Nettverksoppgave'],['[data-act="hoPick"]','Sykehuset'],['[data-act="vCheck"]','Oppgave'],['[data-lqo]','Felles quiz'],['[data-mq]','Quiz'],['[data-pq]','Spørsmål (vekter, kasino o.l.)']];
+const qOpen=()=>{for(const[sel,w]of QWHERE)for(const el of document.querySelectorAll(sel))if(!el.disabled&&el.getClientRects().length)return w;return null};
+let AWAY=null;
+function awayStart(how){if(AWAY||!uid||isAdm())return;const w=qOpen();if(w)AWAY={at:Date.now(),how,w}}
+function awayEnd(){const a=AWAY;AWAY=null;if(!a)return;const ms=Date.now()-a.at;if(ms<1500||!qOpen())return;GS.cheat={ms,w:a.w,how:a.how}}
+/* kalles der et svar kan gi belønning, med om svaret var riktig. Svarer true (= ikke godkjent) hvis spilleren forlot siden mens dette spørsmålet var åpent */
+function cheatHit(ok){const c=GS.cheat;if(!c)return false;GS.cheat=0;if(!ok)return false;/* feil svar gir ingen belønning, så merket bare fjernes */S.cheatN=(S.cheatN||0)+1;saveS();const sec=Math.round(c.ms/1000);
+ if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),ms:c.ms,where:c.w,how:c.how,n:S.cheatN}).catch(()=>{});
+ setTimeout(()=>{sfx('no');pqMsg('🚨 Du forlot siden',`Du gikk ut av siden i <b>${sec} sekunder</b> mens et spørsmål var åpent (${esc(c.w)}). Her kan man tjene mynter og XP, så det regnes som juks.<br><br><b>Svaret ble ikke godkjent</b>, og admin har fått beskjed.<br><small>Når du bare øver uten belønning, er det lov å gå ut av siden.</small>`,'Skjønner')},300);
+ return true}
+window.PMCHEAT=cheatHit;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')awayStart('fane');else awayEnd()});
+addEventListener('blur',()=>awayStart('vindu'));addEventListener('focus',()=>{if(document.visibilityState==='visible')awayEnd()});
+setInterval(()=>{if(GS.cheat&&!qOpen())GS.cheat=0},1000);
+/* admin: varsel og liste */
+let CHEAT=[];
+async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(40).get();CHEAT=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}
+ let last=0;try{last=+localStorage.getItem('pm-cheat-seen')||0}catch(e){}if(!last)last=Date.now()-36e5;
+ const fresh=CHEAT.filter(c=>+c.at>last&&c.by!==uid);
+ if(fresh.length){try{localStorage.setItem('pm-cheat-seen',String(Math.max(...fresh.map(c=>+c.at))))}catch(e){}
+  fresh.slice(0,3).reverse().forEach(c=>miniNote('🚨 Mulig juks',pname(c.by)||c.name,'forlot siden i '+Math.round((+c.ms||0)/1000)+' s mens et spørsmål var åpent ('+(c.where||'?')+').'+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
+  if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se listen i Admin.')}
+ if(cur==='admin')drawCheat()}
+function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBox');if(!b){const h=v.querySelector('h2');const x='<div class="box gbw" id="chBox" style="margin:12px 0 16px"></div>';if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x);b=$('#chBox')}
+ const t=x=>new Date(+x).toLocaleString('nb-NO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Mulig juks: forlot siden under et spørsmål</h3>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm listen</button>':''}</div><p class="muted" style="margin:6px 0">Spillere som byttet fane, app eller vindu mens et spørsmål var åpent, der man kan tjene mynter eller XP. Det riktige svaret deres ble ikke godkjent. Ren øving uten belønning er lov og vises ikke her.</p>${CHEAT.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Når</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${CHEAT.slice(0,25).map(c=>`<tr><td><b>${esc(pname(c.by)||c.name||'?')}</b></td><td>${esc(t(c.at))}</td><td>${esc(c.where||'')}</td><td class="n">${Math.round((+c.ms||0)/1000)} s</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juksvarsler.</p>'}`}
+ACT.chClear=async b=>{if(!isAdm()||!db)return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
+{const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat()}}
+setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
 const HOOK={wrap:(k,f)=>{if(k==='step')step=f(step);else if(k==='mapSvg')mapSvg=f(mapSvg);else if(k==='enterB')enterB=f(enterB)},travel:(r,x,y)=>travel(r,x,y),pos:()=>pos(),tile:(x,y)=>tile(x,y),moveTo:(x,y)=>moveTo(x,y),WALK:c=>WALK(c),GS,FLY,BLD,EXN,coin:n=>coin(n),isAdm:()=>imAdm(),pname:id=>pname(id),sfx:k=>sfx(k),posDirty:()=>posDirty(),outfit:()=>outfit()};
 HOOK.ask=(t,q,d,x)=>pqAsk(t,q,d,x);HOOK.rq=()=>rq();/* spørsmålsvinduet brukes også i villaen (kasinoet) */
 window.PM={hdr:gameHdr,on:gameOn,VER,_:{hook:HOOK,atag:id=>atag(id),gun:GUN,sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,remind:()=>G.remind,remOff:()=>saveG({...G,remind:{text:'',every:0}}),remSet:r=>saveG({...G,remind:{text:String(r.text||'').slice(0,200),every:+r.every||0}})}};
