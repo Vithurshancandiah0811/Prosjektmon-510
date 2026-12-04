@@ -489,4 +489,10 @@ table.heat th{font-size:12px;text-align:center}
 #admBanner p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:6.5em;overflow:auto}
 #admBanner .anx{flex:none;width:28px;height:28px;border:0;background:none;color:#fff;font-size:15px;cursor:pointer;border-radius:6px}
 #admBanner .anx:hover{background:rgb(255 255 255/.15)}
+/* timer nederst i banneret: fylles fra venstre til høyre, banneret forsvinner når den er full */
+#admBanner{overflow:hidden;padding-bottom:16px}
+#admBanner .abbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgb(255 255 255/.15)}
+#admBanner .abbar i{display:block;height:100%;width:100%;background:#ffc92e;transform-origin:left;transform:scaleX(0)}
+#admBanner.on .abbar i{animation:abFill linear forwards}
+@keyframes abFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-reduced-motion:reduce){#admBanner{transition:none}}
