@@ -1857,7 +1857,7 @@ function meritBox(){const w=S.semWon;return w?`<div class="merit"><span class="m
  else if(SEM.st!=='end'){const ul=v.querySelector('.box.gbw ul');if(ul)ul.innerHTML=`<li>${SEM_N} spørsmål på konte-nivå eller verre: ${SEM_CALC} utregninger (NPV, WACC, EVA, kontrakter, nettverk, PERT, crashing, risiko) og ${SEM_N-SEM_CALC} teorifeller.</li><li>Du trenger minst ${SEM_NEED} riktige (80 %). På feil nummer ${SEM_N-SEM_NEED+1} er det over.</li><li>Sem har ${SEM_TEAM.length} matcha-drager på nivå 100. Hvert riktige svar er ett treff.</li>${G.semTime?`<li>${G.semTime} sekunder per spørsmål.</li>`:''}<li>Første seier: 10 000 mynter, Mesterkappen og gullmeritten på Trenerkortet. Senere seire: 2000 mynter.</li>`}}}
 
 /* ================= Admin-øving: øving til alle pålogget, med straff ================= */
-const DPEN={coins:'Mister mynter',xp:'Mister XP',shame:'Klovnestempel på topplista i 24 timer',lock:'Butikken låst til de består en omtest',custom:'Ingen straff, bare beskjed'};
+const DPEN={coins:'Mister mynter',xp:'Mister XP',shame:'Klovnestempel på topplista i 24 timer',lock:'Butikken låst til de består en omtest'};
 const DR_={draft:{n:10,need:7,mins:30,kind:'coins',amt:200,text:'',skip:false},res:[],busy:false,off:{},nopen:{},pick:{},all:false,auto:{}};
 /* straffen som HTML: admins egen tekst vises for seg, tydelig som en melding fra admin */
 const penBase=p=>{if(!p)return'';const k=p.kind,a=Math.max(0,+p.amt||0);return k==='coins'?`Du mister ${a} mynter.`:k==='xp'?`Du mister ${a} XP.`:k==='shame'?'Du får et klovnestempel 🤡 ved navnet ditt på topplista i 24 timer.':k==='lock'?'Butikken blir låst til du består en omtest.':''};
