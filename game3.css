@@ -544,3 +544,5 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .drbar{height:6px;background:#e6e4ee;border-radius:4px;margin:5px 0 2px;max-width:160px;overflow:hidden}.drbar i{display:block;height:100%;background:#2f6fd0}
 .drtab td{vertical-align:top}.drtab tr.cancel td{opacity:.6}
 .dract{white-space:nowrap;text-align:right}.drsm{padding:3px 8px!important;font-size:.8em!important;margin:0 0 4px 4px}
+.abgrid.abmon{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:min(60vh,520px)}
+.abgrid.abmon .abtile{padding:6px 4px}
