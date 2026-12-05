@@ -1355,7 +1355,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
    ${no?`<h4 style="margin:12px 0 6px">Takket nei (${no}) 🙅</h4><div class="lqjoin lqno">${nos.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:''}
    ${sc.length?`<h4 style="margin:12px 0 6px">Stilling</h4><ol class="lqsc">${sc.slice(0,10).map(r=>`<li><b>${esc(r.name)}</b> ${r.n} riktige <small>${(r.ms/1000).toFixed(1)} s</small></li>`).join('')}</ol>`:''}
    <div class="row" style="margin-top:12px">${ph.k==='wait'?'<button class="btn em" data-act="lqNow">Start nå</button>':''}${ph.k!=='end'?'<button class="btn ghost" data-act="lqStop">Avbryt quizen</button>':'<button class="btn" data-act="lqNew">Lag ny quiz</button>'}</div>`}
-  const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
+  const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ&&!c.excl),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
   return`<h3>🎯 Felles quiz</h3><p class="muted" style="margin-top:0">Alle pålogget får en invitasjon. De som blir med får de samme spørsmålene samtidig. Flest riktige vinner (ved likt: raskest). Vinneren får premien automatisk.</p>
   <div class="lqgrid"><label class="sl2"><span>Tema</span><select data-lqf="t">${o('alle','Alle temaer',f.t)}${window.__HARD&&window.__HARD().length?o('hard','🔥 Klassens vanskeligste spørsmål',f.t):''}${Object.keys(TOP).map(k=>o(k,TOP[k].n,f.t)).join('')}</select></label>
   <label class="sl2"><span>Antall spørsmål</span><input type="number" min="1" max="50" data-lqf="n" value="${f.n}"></label>
@@ -1394,7 +1394,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   document.body.appendChild(d);
   const ans=ok=>{d.remove();setJoin(ok)};
   d.querySelector('[data-lqi-y]').onclick=()=>ans(true);d.querySelector('[data-lqi-n]').onclick=()=>ans(false)}
- async function pick(r,oi){if(!Q||myAns[r]!=null)return;const ph=phase(Q);if(ph.k!=='q'||ph.r!==r)return;{const it=Q.qs[r],q=it&&byId(it.id);if(q&&window.PMCHEAT&&window.PMCHEAT(+oi===q.a))oi=-1}{/* mynter per riktig svar i felles quiz (G.lqCoin), i tillegg til premien til vinneren */const it=Q.qs[r],q=it&&byId(it.id),g=X.G?X.G():{};if(q&&+oi===q.a&&P.S&&+g.lqCoin>0){const c=Math.round(+g.lqCoin*(+g.coinMul||1));P.S.coins=(+P.S.coins||0)+c;try{F.saveS()}catch(e){}try{F.hdr()}catch(e){}try{F.toast('+'+c+' mynter')}catch(e){}}}/* forlot siden: riktig svar teller ikke */myAns[r]=oi;myMs[r]=Math.round(Date.now()-ph.t0);draw(true);
+ async function pick(r,oi){if(!Q||myAns[r]!=null)return;const ph=phase(Q);if(ph.k!=='q'||ph.r!==r)return;{const it=Q.qs[r],q=it&&byId(it.id);if(q&&window.PMCHEAT&&window.PMCHEAT(+oi===q.a))oi=-1}/* forlot siden: riktig svar teller ikke */myAns[r]=oi;myMs[r]=Math.round(Date.now()-ph.t0);draw(true);
   try{await P.db.doc('lq/'+Q.id+'/a/'+P.uid).set({name:String((P.S||{}).name||(SOC.pl[P.uid]||{}).name||'Trener').slice(0,16),ans:myAns,ms:myMs,at:Date.now()})}catch(e){F.toast('Svaret ble ikke sendt.')}}
  function ovHtml(ph){const qn=r=>{const it=Q.qs[r],q=it&&byId(it.id);return{it,q}};
   if(ph.k==='wait')return`<div class="lqo-top"><b>🎯 Felles quiz</b><span>${Q.n} spørsmål · premie: ${esc(prizeTxt(Q.prize))}</span></div><div class="lqo-wait"><p>Quizen starter kl. ${hm(Q.start)}</p><div class="lqo-big" data-lqcd>${mmss(ph.left)}</div><p class="muted">${joined().length} er med. Du kan spille videre så lenge, quizen dukker opp når den starter.</p></div>`;
@@ -1438,9 +1438,13 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   /* ferdig quiz med kåret vinner: resultatet ligger i Q.res, så deltakere og svar hentes ikke lenger (det ga lagging i Admin) */
   const ph=phase(Q),done=ph.k==='end'&&Q.awarded;if(!done&&now-partAt>(isAdm()?2500:6000))await loadPart();
   const k=ph.k+':'+(ph.r??'');if(done){if(k!==lastPh&&!ansAt)await loadAns()}else if((ph.k==='rev'||ph.k==='end')&&(k!==lastPh||now-ansAt>3000))await loadAns();else if(isAdm()&&ph.k==='q'&&now-ansAt>3000)await loadAns();lastPh=k;
-  if(ph.k==='end')award();
+  if(ph.k==='end'){award();lqPay()}
   try{invite();draw();admDraw()}catch(e){console.error(e)}
   const inv=document.querySelector('#lqInv [data-lqi]');if(inv&&ph.k==='wait')inv.textContent=mmss(ph.left)}
+ /* mynter per riktig svar (G.lqCoin), utbetalt når quizen er ferdig, så ingen ser fasiten før de andre. Én gang per quiz. */
+ function lqPay(){const S_=P.S,g=X.G?X.G():{};if(!Q||!S_||!P.uid||!(+g.lqCoin>0))return;const pd=S_.lqPaid=S_.lqPaid&&typeof S_.lqPaid==='object'?S_.lqPaid:{};if(pd[Q.id])return;
+  const a=(ANS[P.uid]||{}).ans||myAns,joined=ANS[P.uid]||Object.keys(myAns).length;if(!joined)return;let n=0;for(let r=0;r<Q.n;r++){const it=Q.qs[r],q=it&&byId(it.id);if(q&&a[r]!=null&&+a[r]===q.a)n++}
+  pd[Q.id]=1;Object.keys(pd).slice(0,-20).forEach(k=>delete pd[k]);const c=Math.round(n*(+g.lqCoin)*(+g.coinMul||1));if(c)S_.coins=(+S_.coins||0)+c;try{F.saveS()}catch(e){}try{F.hdr()}catch(e){}if(c)try{F.toast('🎯 Felles quiz: '+n+' riktige = +'+c+' mynter')}catch(e){}}
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},500);
  window.__LQ={get Q(){return Q},phase,scores,load};
 })();
@@ -1792,7 +1796,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const SK='pm-tabsid',OFF='pm-taboff',HB=15000,STALE=45000;
  let sid='';try{sid=sessionStorage.getItem(SK)||''}catch(e){}if(!sid){sid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{sessionStorage.setItem(SK,sid)}catch(e){}}
  const nonce=Math.random().toString(36).slice(2,10);
- let on=false,off=false,claimAt=0,started=false;
+ let on=false,off=false,gen=0,started=false;/* gen: teller som øker hver gang en fane tar over. Klokkene på ulike enheter kan gå feil, så vi sammenligner ikke tidspunkter */
  const isAdm=()=>{try{return X.admUid(P.uid)}catch(e){return false}};
  const bc=('BroadcastChannel' in window)?new BroadcastChannel('pm-tab'):null;
  const path=()=>'data/users/'+P.uid+'/tab';
@@ -1801,12 +1805,12 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   d.innerHTML=`<div class="box"><h3 id="tabLockH">Spillet er åpent et annet sted</h3><p>Du spiller allerede i ${where==='dev'?'en annen nettleser eller på en annen enhet':'en annen fane'}. Du kan bare spille ett sted om gangen.</p><p class="muted" style="margin-top:0">Ingenting går tapt: fremgangen din lagres der du spiller nå.</p><button class="btn em" type="button" id="tabTake">Spill her i stedet</button></div>`;
   d.querySelector('#tabTake').onclick=take;setTimeout(()=>{const b=document.getElementById('tabTake');b&&b.focus()},50)}
  function take(){try{sessionStorage.removeItem(OFF)}catch(e){}window.PM_LOCK=false;claim(true).finally(()=>location.reload())}
- async function claim(force){claimAt=Date.now();on=true;off=false;if(bc)try{bc.postMessage({uid:P.uid,sid,nonce,k:'claim',at:claimAt})}catch(e){}
-  if(P.db)try{await P.db.doc(path()).set({sid,at:claimAt,since:claimAt})}catch(e){}}
+ async function claim(force){on=true;off=false;if(bc)try{bc.postMessage({uid:P.uid,sid,nonce,k:'claim'})}catch(e){}
+  if(P.db)try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;gen=(+((v||{}).gen)||0)+1;await P.db.doc(path()).set({sid,gen,at:Date.now()})}catch(e){}}
  async function beat(){if(!on||off||!P.db||!P.uid||isAdm())return;
   try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;
-   if(v&&v.sid&&v.sid!==sid&&+v.since>claimAt&&Date.now()-(+v.at||0)<STALE){lock('dev');return}
-   await P.db.doc(path()).set({sid,at:Date.now(),since:claimAt})}catch(e){}}
+   if(v&&v.sid&&v.sid!==sid&&((+v.gen||0)>gen||(+v.gen||0)===gen&&String(v.sid)>sid)){lock('dev');return}
+   await P.db.doc(path()).set({sid,gen:Math.max(gen,+((v||{}).gen)||0),at:Date.now()})}catch(e){}}
  if(bc)bc.onmessage=e=>{const m=e.data||{};if(!m||m.uid!==P.uid||isAdm())return;
   if(m.k==='claim'&&m.nonce!==nonce&&on)lock('tab');
   else if(m.k==='who'&&on&&m.nonce!==nonce)bc.postMessage({uid:P.uid,sid,nonce,k:'here',vis:document.visibilityState==='visible'});

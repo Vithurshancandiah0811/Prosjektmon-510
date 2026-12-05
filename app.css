@@ -590,3 +590,4 @@ body:has(#v-admin.on) .admnav{display:flex}
 .kbox .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 18px}
 .kbox .khelp{margin:0 0 10px;font-size:.92em}
 .kbox .kgrid+.khelp{margin:8px 0 0}
+@media(max-width:760px){.admnav{padding:8px;gap:6px;margin-bottom:10px}.admnav-r{gap:6px}.admnav-r input{flex-basis:100%;min-height:36px}.admnav-r .btn{flex:1;min-height:34px;padding:4px 8px;font-size:12px}.admchip{font-size:12px;padding:3px 9px}}
