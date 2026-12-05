@@ -42,8 +42,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
 
  function drawTop(){const spr=$('#tcSpr'),lv=$('#lvl'),coins=$('#coins'),cd=$('#cd');
   const lvTxt=lv?(lv.querySelector('span')||{}).textContent||'':'';const m=lvTxt.match(/Nivå\s*(\d+)/);const meter=lv&&lv.querySelector('.meter i');
-  top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?spr.innerHTML:''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
-  <button class="at-ex" type="button" aria-label="Eksamenssenter" title="Eksamenssenter">📝${(()=>{const n=((document.getElementById('exFabN')||{}).textContent||'').trim();return n?`<i>${esc(n)}</i>`:''})()}</button><span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
+  top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?(()=>{const c=spr.cloneNode(true);c.querySelectorAll('.tcname').forEach(x=>x.remove());return c.innerHTML})():''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
+  <button class="at-ex" type="button" aria-label="Eksamenssenter" title="Eksamenssenter">📝${(()=>{const n=((document.getElementById('exFabN')||{}).textContent||'').trim();return n?`<i>${esc(n)}</i>`:''})()}</button><button class="at-nm" type="button" data-act="hdrName" aria-label="Bytt navn" title="Bytt navn">✏️</button><span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
  function drawBar(){const all=tabs();if(!all.length)return;let main=PREF.filter(k=>all.some(t=>t.k===k));all.forEach(t=>{if(main.length<4&&!main.includes(t.k))main.push(t.k)});
   const cur=(all.find(t=>t.on)||{}).k;const inMain=main.includes(cur);
   bar.innerHTML=main.map(k=>{const t=all.find(x=>x.k===k);return`<button data-k="${k}"${k===cur?' aria-current="page"':''}>${svg(ICON[k]||ICON.kart)}<span>${esc(t.n.replace(/\s*\(\d+\)$/,''))}</span></button>`}).join('')+
@@ -1062,8 +1062,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   <button class="btn em" data-act="rqSend"${on.length&&!RQ.busy?'':' disabled'}>${RQ.busy?'Sender …':`Send ${RQ.n} spørsmål til alle pålogget`}</button>
   <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne, helt tilfeldige spørsmål. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
   <h3 style="margin-top:18px">Fast påminnelse</h3>
-  ${(()=>{const u=undoGet();if(!u)return'';const r=X.remind&&X.remind();return[u.txt&&!(r&&r.text&&r.every)?`<div class="rqundo"><span>Slettet: tekstpåminnelsen «${esc(u.txt.text)}» ${evTxt(+u.txt.every)}</span><button class="btn" data-act="rqUndoTxt">↩ Angre</button></div>`:'',u.q&&!REMS.some(x=>x.id===u.q.id)?`<div class="rqundo"><span>Slettet: ${u.q.n} spørsmål ${evTxt(u.q.every)}${u.q.txt?' · «'+esc(u.q.txt)+'»':''}</span><button class="btn" data-act="rqUndoQ">↩ Angre</button></div>`:''].join('')})()}
-  ${(()=>{const r=X.remind&&X.remind();return r&&r.text&&r.every?`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff">Slå av tekstpåminnelsen</button></div></div>`:''})()}
+  ${(()=>{const u=undoGet();if(!u)return'';const L=X.rems?X.rems():[];return[u.txt&&!L.some(x=>x.id===u.txt.id)?`<div class="rqundo"><span>Slettet: tekstpåminnelsen «${esc(u.txt.text)}» ${evTxt(+u.txt.every)}</span><button class="btn" data-act="rqUndoTxt">↩ Angre</button></div>`:'',u.q&&!REMS.some(x=>x.id===u.q.id)?`<div class="rqundo"><span>Slettet: ${u.q.n} spørsmål ${evTxt(u.q.every)}${u.q.txt?' · «'+esc(u.q.txt)+'»':''}</span><button class="btn" data-act="rqUndoQ">↩ Angre</button></div>`:''].join('')})()}
+  ${(X.rems?X.rems():[]).map(r=>`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff" data-id="${esc(r.id)}">Slå av denne</button></div></div>`).join('')}
   ${REMS.length?REMS.map((r,i)=>`<div class="rqon"><b>${REMS.length>1?(i+1)+'. ':''}På:</b> ${remDesc(r)}<br><small>Satt kl. ${hm(r.set)} · neste kl. ${hm(nextAt(r))}${r.txt?' · «'+esc(r.txt)+'»':''}</small><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqRemDel" data-id="${esc(r.id)}">Fjern denne</button></div></div>`).join(''):'<p class="muted" style="margin:0 0 6px">Ingen fast påminnelse er på.</p>'}
   <label class="sl2"><span>Hvor ofte</span><select id="rqEv">${EV.map(([v,n])=>`<option value="${v}"${RQ.ev===v?' selected':''}>${n}</option>`).join('')}</select></label>
   <label class="sl2"><span>Melding (valgfri)</span><textarea id="rqTxt" class="msgTa" maxlength="160" rows="3" placeholder="F.eks. Tid for en runde!">${esc(RQ.txt)}</textarea></label>
@@ -1083,9 +1083,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  ACT.admQuizAll=ACT.rqSend;
  ACT.rqRemSave=async()=>{await loadRem();if(REMS.length>=10){toast('Du kan ha opptil 10 påminnelser. Fjern en først.');return}const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
   try{await saveRems([...REMS,r]);refresh();toast(`Påminnelse lagt til: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`);window.PMLOG&&window.PMLOG(`❓ Fast spørsmål-påminnelse til alle: ${r.n} spørsmål ${evTxt(r.every)}`,[],1);window.PM_UNDO&&window.PM_UNDO('Påminnelse lagt til',async()=>{await loadRem();await saveRems(REMS.filter(x=>x.id!==r.id));refresh();toast('Påminnelsen er fjernet igjen.')})}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
- ACT.rqTxtOff=async()=>{try{const r=X.remind&&X.remind();if(r&&r.text&&r.every)undoPut('txt',{text:r.text,every:+r.every});await X.remOff();toast('Tekstpåminnelsen er slått av.');window.PM_UNDO&&window.PM_UNDO('Tekstpåminnelsen er slått av',()=>ACT.rqUndoTxt())}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
+ ACT.rqTxtOff=async b=>{try{const id=b&&b.dataset&&b.dataset.id,r=(X.rems?X.rems():[]).find(x=>x.id===id);if(!r)return;undoPut('txt',{...r});await X.remDel(r.id);toast('Tekstpåminnelsen er slått av.');window.PM_UNDO&&window.PM_UNDO('Tekstpåminnelsen er slått av',()=>ACT.rqUndoTxt())}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
  ACT.rqRemDel=async b=>{try{await loadRem();const id=b&&b.dataset&&b.dataset.id,r=REMS.find(x=>x.id===id)||(!id&&REMS[0]);if(!r)return;undoPut('q',{...r});await saveRems(REMS.filter(x=>x!==r));refresh();toast('Påminnelsen er fjernet.');window.PM_UNDO&&window.PM_UNDO('Påminnelsen er fjernet',()=>ACT.rqUndoQ())}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
- ACT.rqUndoTxt=async()=>{const u=undoGet();if(!u||!u.txt)return;try{await X.remSet({text:u.txt.text,every:+u.txt.every});undoDrop('txt');toast('Tekstpåminnelsen er tilbake.')}catch(e){toast('Kunne ikke angre.')}setTimeout(refresh,300)};
+ ACT.rqUndoTxt=async()=>{const u=undoGet();if(!u||!u.txt)return;try{await X.remAdd(u.txt);undoDrop('txt');toast('Tekstpåminnelsen er tilbake.')}catch(e){toast('Kunne ikke angre.')}setTimeout(refresh,300)};
  ACT.rqUndoQ=async()=>{const u=undoGet();if(!u||!u.q)return;const r={...u.q,on:true,by:P.uid};try{await loadRem();if(!REMS.some(x=>x.id===r.id))await saveRems([...REMS,r]);undoDrop('q');refresh();toast(`Påminnelsen er tilbake: ${r.n} spørsmål ${evTxt(r.every)}, neste kl. ${hm(nextAt(r))}`)}catch(e){toast('Kunne ikke angre.')}};
 
  /* ---- spillersiden: få spørsmål når tiden er inne ---- */
@@ -1355,7 +1355,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
    ${no?`<h4 style="margin:12px 0 6px">Takket nei (${no}) 🙅</h4><div class="lqjoin lqno">${nos.map(j=>`<span>${esc(j.name)}</span>`).join('')}</div>`:''}
    ${sc.length?`<h4 style="margin:12px 0 6px">Stilling</h4><ol class="lqsc">${sc.slice(0,10).map(r=>`<li><b>${esc(r.name)}</b> ${r.n} riktige <small>${(r.ms/1000).toFixed(1)} s</small></li>`).join('')}</ol>`:''}
    <div class="row" style="margin-top:12px">${ph.k==='wait'?'<button class="btn em" data-act="lqNow">Start nå</button>':''}${ph.k!=='end'?'<button class="btn ghost" data-act="lqStop">Avbryt quizen</button>':'<button class="btn" data-act="lqNew">Lag ny quiz</button>'}</div>`}
-  const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
+  const TOP=P.TOP,CL=(X.CL||[]).filter(c=>c.p>0&&!c.adm&&!c.champ&&!c.excl),IT=(X.SHOP_IT||[]).filter(x=>x.id!=='egg'),f=FORM,o=(v,n,cur)=>`<option value="${esc(v)}"${String(cur)===String(v)?' selected':''}>${esc(n)}</option>`;
   return`<h3>🎯 Felles quiz</h3><p class="muted" style="margin-top:0">Alle pålogget får en invitasjon. De som blir med får de samme spørsmålene samtidig. Flest riktige vinner (ved likt: raskest). Vinneren får premien automatisk.</p>
   <div class="lqgrid"><label class="sl2"><span>Tema</span><select data-lqf="t">${o('alle','Alle temaer',f.t)}${window.__HARD&&window.__HARD().length?o('hard','🔥 Klassens vanskeligste spørsmål',f.t):''}${Object.keys(TOP).map(k=>o(k,TOP[k].n,f.t)).join('')}</select></label>
   <label class="sl2"><span>Antall spørsmål</span><input type="number" min="1" max="50" data-lqf="n" value="${f.n}"></label>
@@ -1438,9 +1438,13 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   /* ferdig quiz med kåret vinner: resultatet ligger i Q.res, så deltakere og svar hentes ikke lenger (det ga lagging i Admin) */
   const ph=phase(Q),done=ph.k==='end'&&Q.awarded;if(!done&&now-partAt>(isAdm()?2500:6000))await loadPart();
   const k=ph.k+':'+(ph.r??'');if(done){if(k!==lastPh&&!ansAt)await loadAns()}else if((ph.k==='rev'||ph.k==='end')&&(k!==lastPh||now-ansAt>3000))await loadAns();else if(isAdm()&&ph.k==='q'&&now-ansAt>3000)await loadAns();lastPh=k;
-  if(ph.k==='end')award();
+  if(ph.k==='end'){award();lqPay()}
   try{invite();draw();admDraw()}catch(e){console.error(e)}
   const inv=document.querySelector('#lqInv [data-lqi]');if(inv&&ph.k==='wait')inv.textContent=mmss(ph.left)}
+ /* mynter per riktig svar (G.lqCoin), utbetalt når quizen er ferdig, så ingen ser fasiten før de andre. Én gang per quiz. */
+ function lqPay(){const S_=P.S,g=X.G?X.G():{};if(!Q||!S_||!P.uid||!(+g.lqCoin>0))return;const pd=S_.lqPaid=S_.lqPaid&&typeof S_.lqPaid==='object'?S_.lqPaid:{};if(pd[Q.id])return;
+  const a=(ANS[P.uid]||{}).ans||myAns,joined=ANS[P.uid]||Object.keys(myAns).length;if(!joined)return;let n=0;for(let r=0;r<Q.n;r++){const it=Q.qs[r],q=it&&byId(it.id);if(q&&a[r]!=null&&+a[r]===q.a)n++}
+  pd[Q.id]=1;Object.keys(pd).slice(0,-20).forEach(k=>delete pd[k]);const c=Math.round(n*(+g.lqCoin)*(+g.coinMul||1));if(c)S_.coins=(+S_.coins||0)+c;try{F.saveS()}catch(e){}try{F.hdr()}catch(e){}if(c)try{F.toast('🎯 Felles quiz: '+n+' riktige = +'+c+' mynter')}catch(e){}}
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},500);
  window.__LQ={get Q(){return Q},phase,scores,load};
 })();
@@ -1734,4 +1738,96 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  function tick(){if(document.visibilityState!=='visible'||!P.uid||(P.db&&!P.ready))return;if(Date.now()-t0<30000)return;
   const s=P.S||{};if(!s.mons||has()||seen()||(s.reg||'start')==='dal'||busy())return;show()}
  setInterval(tick,5000);
+})();
+
+
+/* ===== Admin: navigasjon, søk og sammenleggbare bokser =====
+   Endrer ikke innholdet i boksene, bare legger på en verktøylinje og lar deg folde bokser sammen.
+   Linjen ligger rett før #v-admin (ikke inni), så «Flytt bokser» teller boksene som før. */
+(function(){
+ const P=window.PMB;if(!P)return;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const CK='pm-admCol';let col={};try{col=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
+ const saveCol=()=>{try{localStorage.setItem(CK,JSON.stringify(col))}catch(e){}};
+ let q='';
+ const view=()=>document.getElementById('v-admin');
+ const head=b=>{const h=b.querySelector('h3,h2');if(!h||h.closest('.box')!==b)return null;let hd=h;while(hd.parentElement&&hd.parentElement!==b)hd=hd.parentElement;return hd.parentElement===b?{h,hd}:null};
+ const title=h=>(h.textContent||'').replace(/\s*\(\d+\)\s*/g,' ').replace(/\s+/g,' ').trim();
+ const boxes=()=>{const v=view();if(!v)return[];return[...v.querySelectorAll('.box')].filter(b=>!b.parentElement.closest('.box')&&!b.closest('.dlg,.nickdlg'))};
+ function nav(){let n=document.getElementById('admNav');const v=view();if(!v)return null;
+  if(!n){n=document.createElement('div');n.id='admNav';n.className='admnav';n.setAttribute('role','search');
+   n.innerHTML=`<div class="admnav-r"><input type="search" id="admQ" placeholder="Søk i admin … (f.eks. påminnelse, mynter, spiller)" aria-label="Søk i admin" autocomplete="off"><button type="button" class="btn ghost" data-adm="fold">Fold sammen alle</button><button type="button" class="btn ghost" data-adm="open">Åpne alle</button></div><div class="admnav-c" role="list" aria-label="Hopp til boks"></div>`;
+   v.parentNode.insertBefore(n,v);
+   n.querySelector('#admQ').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();apply()});
+   n.addEventListener('click',e=>{const b=e.target.closest('[data-adm],[data-go]');if(!b)return;
+    if(b.dataset.adm==='fold'||b.dataset.adm==='open'){const c=b.dataset.adm==='fold';boxes().forEach(x=>{const t=x.dataset.admt;if(t){if(c)col[t]=1;else delete col[t]}});saveCol();apply();return}
+    const t=b.dataset.go,x=boxes().find(y=>y.dataset.admt===t);if(!x)return;if(col[t]){delete col[t];saveCol();apply()}
+    x.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});x.classList.remove('admflash');void x.offsetWidth;x.classList.add('admflash')})}
+  return n}
+ let busy=false;
+ function apply(){if(busy)return;const v=view();if(!v||!v.classList.contains('on')){return}busy=true;try{
+  const n=nav();if(!n)return;const list=[];
+  {const st=[document.getElementById('appTop'),document.getElementById('tabs')].find(x=>x&&x.offsetParent!==null&&getComputedStyle(x).position==='sticky'),tp=(st?Math.round(st.getBoundingClientRect().height):0)+'px';if(n.style.getPropertyValue('--admtop')!==tp){n.style.setProperty('--admtop',tp);v.style.setProperty('--admtop',tp)}}
+  boxes().forEach(b=>{const x=head(b);if(!x)return;const t=title(x.h);if(!t)return;b.dataset.admt=t;
+   x.hd.classList.add('admhd');x.h.classList.add('admh');
+   if(!x.h.dataset.admk){x.h.dataset.admk=1;x.h.tabIndex=0;x.h.setAttribute('role','button')}
+   const c=!q&&!!col[t];b.classList.toggle('admc',c);x.h.setAttribute('aria-expanded',String(!c));
+   const hit=!q||(b.textContent||'').toLowerCase().includes(q)||[...b.querySelectorAll('input,textarea')].some(i=>(i.value||'').toLowerCase().includes(q));
+   b.classList.toggle('admq',!hit);if(hit)list.push(t)});
+  const c=n.querySelector('.admnav-c'),h=list.map(t=>`<button type="button" role="listitem" class="admchip${col[t]&&!q?' off':''}" data-go="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')||'<span class="muted">Ingen treff.</span>';
+  if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}}finally{busy=false}}
+ const tog=h=>{const b=h.closest('.box'),t=b&&b.dataset.admt;if(!t||q)return;if(col[t])delete col[t];else col[t]=1;saveCol();apply()};
+ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('#v-admin .admh');if(!h||e.target.closest('button,a,input,select,textarea,label'))return;tog(h)});
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest&&e.target.closest('#v-admin .admh');if(h&&e.target===h){e.preventDefault();tog(h)}});
+ let t=0;const kick=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;apply()})};
+ const start=()=>{const v=view();if(!v){setTimeout(start,1000);return}
+  new MutationObserver(m=>{if(m.every(r=>r.target.closest&&r.target.closest('#admNav')))return;kick()}).observe(v,{childList:true,subtree:true});
+  new MutationObserver(kick).observe(v,{attributes:true,attributeFilter:['class']});kick()};
+ start();
+})();
+
+/* ===== Én fane om gangen =====
+   Samme bruker kan bare spille i én fane eller på én enhet om gangen. Åpner du spillet et nytt sted, låses det gamle:
+   det viser en melding, lagrer ingenting (PM_LOCK, så det ikke overskriver fremgangen fra den nye fanen) og tar ikke imot tastetrykk.
+   «Spill her» tar over og laster siden på nytt med fersk fremgang. Samme nettleser: BroadcastChannel (straks).
+   Andre enheter: data/users/<uid>/tab oppdateres hvert 15. sekund. Admins kan ha så mange faner de vil. */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const X=window.PM._;
+ const SK='pm-tabsid',OFF='pm-taboff',HB=15000,STALE=45000;
+ let sid='';try{sid=sessionStorage.getItem(SK)||''}catch(e){}if(!sid){sid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{sessionStorage.setItem(SK,sid)}catch(e){}}
+ const nonce=Math.random().toString(36).slice(2,10);
+ let on=false,off=false,gen=0,started=false;/* gen: teller som øker hver gang en fane tar over. Klokkene på ulike enheter kan gå feil, så vi sammenligner ikke tidspunkter */
+ const isAdm=()=>{try{return X.admUid(P.uid)}catch(e){return false}};
+ const bc=('BroadcastChannel' in window)?new BroadcastChannel('pm-tab'):null;
+ const path=()=>'data/users/'+P.uid+'/tab';
+ function lock(where){if(off)return;off=true;on=false;window.PM_LOCK=true;try{sessionStorage.setItem(OFF,'1')}catch(e){}
+  let d=document.getElementById('tabLock');if(!d){d=document.createElement('div');d.id='tabLock';d.className='tablock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','tabLockH');document.body.appendChild(d)}
+  d.innerHTML=`<div class="box"><h3 id="tabLockH">Spillet er åpent et annet sted</h3><p>Du spiller allerede i ${where==='dev'?'en annen nettleser eller på en annen enhet':'en annen fane'}. Du kan bare spille ett sted om gangen.</p><p class="muted" style="margin-top:0">Ingenting går tapt: fremgangen din lagres der du spiller nå.</p><button class="btn em" type="button" id="tabTake">Spill her i stedet</button></div>`;
+  d.querySelector('#tabTake').onclick=take;setTimeout(()=>{const b=document.getElementById('tabTake');b&&b.focus()},50)}
+ function take(){try{sessionStorage.removeItem(OFF)}catch(e){}window.PM_LOCK=false;claim(true).finally(()=>location.reload())}
+ async function claim(force){on=true;off=false;if(bc)try{bc.postMessage({uid:P.uid,sid,nonce,k:'claim'})}catch(e){}
+  if(P.db)try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;gen=(+((v||{}).gen)||0)+1;await P.db.doc(path()).set({sid,gen,at:Date.now()})}catch(e){}}
+ async function beat(){if(!on||off||!P.db||!P.uid||isAdm())return;
+  try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;
+   if(v&&v.sid&&v.sid!==sid&&((+v.gen||0)>gen||(+v.gen||0)===gen&&String(v.sid)>sid)){lock('dev');return}
+   await P.db.doc(path()).set({sid,gen:Math.max(gen,+((v||{}).gen)||0),at:Date.now()})}catch(e){}}
+ if(bc)bc.onmessage=e=>{const m=e.data||{};if(!m||m.uid!==P.uid||isAdm())return;
+  if(m.k==='claim'&&m.nonce!==nonce&&on)lock('tab');
+  else if(m.k==='who'&&on&&m.nonce!==nonce)bc.postMessage({uid:P.uid,sid,nonce,k:'here',vis:document.visibilityState==='visible'});
+  else if(m.k==='here'&&m.nonce!==nonce)GOT=true};
+ let GOT=false;
+ async function start(){if(started)return;if(!P.uid||!P.ready){setTimeout(start,1000);return}if(isAdm())return;started=true;
+  let wasOff=false;try{wasOff=sessionStorage.getItem(OFF)==='1'}catch(e){}
+  /* en fane som ble låst og så lastet seg selv på nytt (f.eks. ved oppdatering), forblir låst */
+  if(wasOff){lock('tab');return}
+  /* skjult fane: ikke ta over fra en fane som er i bruk */
+  if(document.visibilityState!=='visible'){
+   if(bc){GOT=false;bc.postMessage({uid:P.uid,nonce,k:'who'});await new Promise(r=>setTimeout(r,400));if(GOT){lock('tab');return}}
+   if(P.db)try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;if(v&&v.sid&&v.sid!==sid&&Date.now()-(+v.at||0)<STALE){lock('dev');return}}catch(e){}}
+  await claim()}
+ /* låst fane: ikke la taster eller klikk nå spillet */
+ const stop=e=>{if(!off)return;const t=e.target;if(t&&t.closest&&t.closest('#tabLock'))return;e.stopPropagation();if(e.type!=='keyup')e.preventDefault()};
+ ['keydown','keyup','click','pointerdown','touchstart'].forEach(k=>window.addEventListener(k,stop,true));
+ setInterval(beat,HB);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')beat()});
+ setTimeout(start,1500);
 })();

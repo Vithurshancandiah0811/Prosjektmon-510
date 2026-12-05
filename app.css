@@ -539,3 +539,55 @@ svg.mp .statue1 .stfig{filter:grayscale(1) contrast(1.1)}
 .pmdock .lqmini,.pmdock .rqpill{position:static;bottom:auto;left:auto}
 .pmdock .lqmini{pointer-events:auto}
 @media(min-width:900px){.pmdock{bottom:20px}}
+
+/* ===== Admin: verktøylinje, søk og sammenleggbare bokser ===== */
+.admnav{display:none}
+body:has(#v-admin.on) .admnav{display:flex}
+.admnav{flex-direction:column;gap:8px;position:sticky;top:var(--admtop,0px);z-index:4;margin:0 0 14px;padding:10px 12px;border:2px solid var(--ink,#0b0f26);border-radius:14px;background:color-mix(in srgb,var(--card,#fff) 94%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 6px 18px rgb(0 0 0/.18)}
+.admnav-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.admnav-r input{flex:1 1 240px;min-width:0;min-height:40px}
+.admnav-r .btn{min-height:40px;padding:6px 12px;font-size:13px}
+.admnav-c{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.admchip{flex:none;border:2px solid var(--ink,#0b0f26);border-radius:999px;background:var(--bg,#fff);color:inherit;font:inherit;font-size:12.5px;font-weight:600;padding:4px 11px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .1s}
+.admchip:hover{background:color-mix(in srgb,var(--gold,#ffc92e) 35%,var(--bg,#fff))}
+.admchip:active{transform:translateY(1px)}
+.admchip.off{opacity:.6}
+.admchip:focus-visible,.admh:focus-visible{outline:3px solid var(--gold,#ffc92e);outline-offset:2px}
+#v-admin .box{scroll-margin-top:calc(var(--admtop,0px) + 120px);transition:box-shadow .25s}
+#v-admin .box.admq{display:none!important}
+#v-admin .admh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
+#v-admin .admh::after{content:'';flex:none;width:8px;height:8px;margin-left:auto;border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.55;transition:transform .2s}
+#v-admin .admhd:not(.admh) .admh::after{margin-left:6px}
+#v-admin .admh:hover::after{opacity:1}
+#v-admin .box.admc .admh::after{transform:rotate(-45deg)}
+#v-admin .box.admc>*:not(.admhd){display:none!important}
+#v-admin .box.admc{padding-top:12px;padding-bottom:12px}
+#v-admin .box.admc .admhd,#v-admin .box.admc .admh{margin-bottom:0}
+#v-admin .box.admflash{animation:admflash 1.2s ease-out}
+@keyframes admflash{0%,40%{box-shadow:0 0 0 4px var(--gold,#ffc92e)}100%{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){#v-admin .box.admflash{animation:none}.admchip,#v-admin .admh::after{transition:none}}
+/* navn over karakteren i toppen: trykk for å bytte */
+.tcme{display:flex;flex-direction:column;align-items:center;gap:4px}
+.tcname{border:2px solid #0b0f26;border-radius:8px;background:rgb(11 15 38/.82);color:#fff;font:inherit;font-size:12px;font-weight:700;padding:2px 8px;cursor:pointer;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 #0b0f26;transition:transform .1s,background .15s}
+.tcname:hover{background:#0b0f26;transform:translateY(-1px)}
+.tcname:active{transform:translateY(1px);box-shadow:none}
+.tcname span{font-size:10px}
+.at-nm{display:none}
+@media(max-width:760px){.at-nm{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;margin:0 6px 0 0;flex:0 0 auto;border-radius:10px;border:2px solid #0b0f26;background:#fff;font-size:16px;padding:0;cursor:pointer;box-shadow:0 2px 0 #0b0f26}.at-nm:active{transform:translateY(1px);box-shadow:none}}
+/* låst fordi spillet er åpent i en annen fane */
+.tablock{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgb(11 15 38/.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.tablock .box{max-width:420px;width:100%;background:var(--card,#fff);border:3px solid var(--ink,#0b0f26);text-align:center}
+.tablock .btn{margin-top:6px}
+/* tidsgrense på spørsmål med belønning */
+.qtpill{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9000;pointer-events:none;background:#0b0f26;color:#fff;border:2px solid #ffc92e;border-radius:999px;padding:5px 14px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgb(0 0 0/.3)}
+.qtpill.soon{background:#c92a2a;border-color:#fff;animation:qtp 1s ease-in-out infinite}
+.qtpill.out{background:#495057;border-color:#adb5bd;font-size:13px}
+@keyframes qtp{50%{transform:translateX(-50%) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.qtpill.soon{animation:none}}
+@media(max-width:760px){.qtpill{top:calc(64px + env(safe-area-inset-top,0px))}}
+/* adminkontroll: glidebrytere i rutenett */
+.kcols{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.kbox .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 18px}
+.kbox .khelp{margin:0 0 10px;font-size:.92em}
+.kbox .kgrid+.khelp{margin:8px 0 0}
+@media(max-width:760px){.admnav{padding:8px;gap:6px;margin-bottom:10px}.admnav-r{gap:6px}.admnav-r input{flex-basis:100%;min-height:36px}.admnav-r .btn{flex:1;min-height:34px;padding:4px 8px;font-size:12px}.admchip{font-size:12px;padding:3px 9px}}
