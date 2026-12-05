@@ -515,7 +515,7 @@ function gRes(g){const r={c:Math.floor(S.coins||0),x:Math.floor(S.xp||0)},k=g.ki
  else if(k==='itemsTake')r.it=Object.values(S.items||{}).reduce((a,v)=>a+(+v||0),0);
  else if(k==='clTakeAll')r.wn=(Array.isArray(S.wardrobe)?S.wardrobe:[]).length;
  else if(/^mon/.test(k))r.m=mons().length;return r}
-async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('gifts/'+uid+'/g').get();if(!Array.isArray(S.gDone))S.gDone=[];const now=Date.now();let ch=false;
+async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('gifts/'+uid+'/g').get();if(!Array.isArray(S.gDone))S.gDone=[];const now=Date.now();let ch=false;GB=[];try{
  for(const d of gs.docs.slice().sort((a,b)=>(+(a.data()||{}).at||0)-(+(b.data()||{}).at||0))){const g=d.data()||{};
   if(g.kind==='wipe'){await db.doc(P_+d.id).delete().catch(()=>{});if(admUid(g.from))applyGift(g);continue}
   if(S.gDone.includes(d.id)){if(!g.got)db.doc(P_+d.id).set({...g,got:now}).catch(()=>{});else if(now-(+g.got||0)>GKEEP)db.doc(P_+d.id).delete().catch(()=>{});continue}
@@ -524,6 +524,7 @@ async function takeGifts(){const P_='gifts/'+uid+'/g/',gs=await db.collection('g
   const ok=admUid(g.from);if(ok)try{applyGift(g)}catch(e){console.error(e)}
   /* mottatt + hva spilleren har etterpå, så admin kan dobbeltsjekke */
   if(!g.got)db.doc(P_+d.id).set({...g,got:now,res:ok?gRes(g):{no:1}}).catch(()=>{})}
+ }finally{gbFlush()}
  if(ch){saveS();/* admin skal se de nye tallene med en gang, ikke etter neste 20-sekunders oppdatering */try{heartbeat()}catch(e){}}}
 async function socPoll(){if(!SOC.init||SOC.busy)return;SOC.busy=true;SOC.tick++;
  try{
@@ -543,6 +544,17 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 function badge(){const n=Object.values(SOC.unread).filter(Boolean).length+SOC.reqs.length;const b=document.querySelector('#tabs [data-tab="venner"]');if(b)b.textContent=n?`Venner (${n})`:'Venner'}
 function softRender(){if(P.cur==='spiller'&&document.querySelector('#v-spiller .missChk:checked'))return;const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT')&&a.closest('#v-venner,#v-admin'))return;render()}
 const DEF_O={hat:'cap-r',shirt:'sk-b',acc:'none'};
+/* flere admin-handlinger på én gang (f.eks. 5 monstre tatt) gir én samlet melding, ikke én per handling */
+let GB=null,GP=[],GBS=[],gbT=0;
+/* venter litt før meldingen vises, så handlinger som kommer over flere oppdateringer havner i samme melding. Er meldingen fortsatt åpen, legges nye til i den */
+function gbFlush(){const L=GB||[];GB=null;if(!L.length)return;GP.push(...L);clearTimeout(gbT);gbT=setTimeout(gbShow,2500)}
+function gbShow(){let L=GP;GP=[];if(!L.length)return;if($('#popDlg .gbpop'))L=[...GBS,...L];GBS=L;
+ if(L.length===1&&!L[0].undo){const x=L[0];popBox(`<span class="gbpop"></span>`+(x.bad?`<p class="admtag">Fra admin ${esc(x.who)}</p><h3>${esc(x.who)} tok ${esc(x.what)} fra deg</h3>${x.note?`<p class="lore">«${esc(x.note)}»</p>`:'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>'}<button class="btn em" data-act="popClose">OK …</button>`:`<p class="admtag">Gave fra admin ${esc(x.who)}</p><h3>Du fikk ${esc(x.what)}!</h3>${x.note?`<p class="lore">«${esc(x.note)}»</p>`:''}<button class="btn em" data-act="popClose">Takk!</button>`),false,true);if(x.bad)sfx('no');else{sfx('catch');burst()}render();return}
+ const who=[...new Set(L.map(x=>x.who).filter(Boolean))].join(', ')||'admin';const got=L.filter(x=>!x.bad&&!x.undo),lost=L.filter(x=>x.bad),und=L.filter(x=>x.undo).length;const notes=[...new Set(L.map(x=>x.note).filter(Boolean))];
+ const li=a=>`<ul class="gblist">${a.map(x=>`<li>${esc(x.what)}</li>`).join('')}</ul>`;
+ const h=lost.length&&!got.length?`${esc(who)} tok ${lost.length} ting fra deg`:got.length&&!lost.length&&!und?`Du fikk ${got.length} ting!`:`${L.length} endringer fra admin`;
+ const open=$('#popDlg .gbpop');if(open)ACT.popClose&&$('#popDlg').remove();popBox(`<span class="gbpop"></span><p class="admtag">Fra admin ${esc(who)}</p><h3>${h}</h3>${got.length?`${lost.length?'<p><b>Du fikk:</b></p>':''}${li(got)}`:''}${lost.length?`${got.length?'<p><b>Tatt fra deg:</b></p>':''}${li(lost)}`:''}${und?`<p>Admin angret ${und} handling${und===1?'':'er'}: det du fikk eller mistet, er satt tilbake.</p>`:''}${notes.map(n=>`<p class="lore">«${esc(n)}»</p>`).join('')}${lost.length&&!got.length&&!notes.length?'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>':''}<button class="btn em" data-act="popClose">${lost.length&&!got.length?'OK …':'OK'}</button>`,false,true);
+ if(lost.length&&!got.length)sfx('no');else{sfx('catch');burst()}render()}
 function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
  if(g.kind==='wipe'){if(SOC.goneOk&&Date.now()-SOC.goneOk<60000&&!(SOC.gone||{})[uid])return;/* admin har angret slettingen */if(GS.wiping)return;GS.wiping=1;wipeUser(uid).then(async()=>{try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(c)await c.auth.signOut()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Brukeren din er slettet</h3><p>Du kan starte på nytt som ny spiller.</p><button class="btn em" data-act="wipeReload">OK</button>`,true,true)});return}
  if(g.kind==='coins'&&n0){const n=Math.max(-1e5,Math.min(1e5,n0));const before=S.coins||0;coin(n);if(n<0){bad=true;what=(before-(S.coins||0))+' mynter'}else what=n+' mynter'}
@@ -563,6 +575,7 @@ function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Ma
  else if(g.kind==='shame'){/* klovnestempel gitt rett fra topplista: alltid 24 timer, som straffeøvingen */S.pen=S.pen||{};S.pen.shame=Date.now()+864e5;saveS();try{heartbeat()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Du har fått klovnestempel 🤡</h3><p>Det står ved navnet ditt på topplista i 24 timer.</p>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,200))}»</p>`:''}<button class="btn em" data-act="popClose">OK …</button>`,false,true);sfx('no');render();return}
  else if(g.kind==='remind'){saveS();popBox(`<p class="admtag">Påminnelse fra admin ${esc(who)}</p><p class="qq">${esc(String(g.note||'Husk å øve!').slice(0,2000))}</p><button class="btn em" data-act="popClose">Skjønner!</button>`,false,true);sfx('msg');return}
  else return;saveS();
+ if(GB){GB.push({bad,what,who,note:g.note?String(g.note).slice(0,2000):''});return}
  popBox(bad?`<p class="admtag">Fra admin ${esc(who)}</p><h3>${esc(who)} tok ${esc(what)} fra deg</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,2000))}»</p>`:'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>'}<button class="btn em" data-act="popClose">OK …</button>`:`<p class="admtag">Gave fra admin ${esc(who)}</p><h3>Du fikk ${esc(what)}!</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,2000))}»</p>`:''}<button class="btn em" data-act="popClose">Takk!</button>`,false,true);
  if(bad)sfx('no');else{sfx('catch');burst()}render()}
 /* ===== Angre for admin =====
@@ -590,7 +603,7 @@ function undoGift(g){const U=(S.gUndo||{})[g.op];if(!U)return;delete S.gUndo[g.o
   if(r.mA.length){const a=mons().filter(m=>!r.mA.includes(m.id));S.mons=a;S.party=(S.party||[]).filter(id=>!r.mA.includes(id));if(r.mA.includes(S.stake))S.stake=null}
   r.mR.forEach(m=>{if(!mons().some(x=>x.id===m.id))addMon(m)})}
  saveS();try{hdr()}catch(e){}
- popBox(`<p class="admtag">Fra admin ${esc(pname(g.from))}</p><h3>Admin angret en handling</h3><p>Det du nettopp fikk eller mistet fra admin, er satt tilbake.</p><button class="btn em" data-act="popClose">OK</button>`,false,true);render()}
+ if(GB){GB.push({undo:1,who:pname(g.from)});render();return}popBox(`<p class="admtag">Fra admin ${esc(pname(g.from))}</p><h3>Admin angret en handling</h3><p>Det du nettopp fikk eller mistet fra admin, er satt tilbake.</p><button class="btn em" data-act="popClose">OK</button>`,false,true);render()}
 
 /* liten «Angre»-stripe nederst for admin (brukes også fra app.js via window.PM_UNDO) */
 function undoSnack(text,fn,ms){let el=$('#undoSnack');if(el)el.remove();el=document.createElement('div');el.id='undoSnack';el.className='undosnack';el.setAttribute('role','status');
