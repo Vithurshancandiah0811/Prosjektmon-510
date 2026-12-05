@@ -369,7 +369,7 @@ svg.krx .kl{transform-box:fill-box;transform-origin:center;animation:kspark 1.3s
 /* fra Claude-versjonen: påminnelser, chat, kallenavn, felles quiz, reparasjon, statue */
 .rqbox .rqrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .rqbox input[type=number]{width:100%}
-.rqbox .rqon{border:2px solid var(--good);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:color-mix(in srgb,var(--good) 10%,transparent)}
+.rqon{border:2px solid var(--good);border-radius:8px;padding:8px 10px;margin-bottom:8px;background:color-mix(in srgb,var(--good) 10%,transparent)}
 .bcdrops{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(420px,calc(100vw - 24px));pointer-events:none}
 .bcdrop{pointer-events:auto;position:relative;overflow:hidden;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:10px;box-shadow:4px 4px 0 var(--ink);padding:8px 12px 10px;transform:translateY(-130%);opacity:0;transition:transform .3s ease,opacity .3s ease}
 .bcdrop.in{transform:none;opacity:1}.bcdrop.out{transform:translateY(-130%);opacity:0}
