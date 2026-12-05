@@ -297,7 +297,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   if(!(HIDE[uid]&&isAdm()))out.push({id:uid||'me',me:1,name:String(S.name||'Deg').slice(0,16),o:S.outfit||me.o,k:me.k,ev:num(me.ev),xp:num(S.xp),mn:Array.isArray(S.mons)?S.mons.length:num(me.mons),an,aok,on:true,shame:!!(S.pen&&S.pen.shame>Date.now())});
   out.forEach(r=>{r.acc=r.an?Math.round(100*r.aok/r.an):null;r.adj=Math.round(100*adj(r.aok,r.an));r.pts=pts(r.aok,r.an)});
   return out.sort((a,b)=>b.pts-a.pts||b.aok-a.aok||b.xp-a.xp)}
- function who(r,px){const g=G();let t='',s='';try{t=g.trainer?g.trainer(px,r.o):''}catch(e){}try{const k=g.SP&&g.SP[r.k]?r.k:'k9';s=g.sprite?g.sprite(k,r.ev,px):''}catch(e){}return t+`<span class="spr">${s}</span>`}
+ function who(r,px){const g=G();let t='',s='';try{t=g.trainer?g.trainer(px,r.o,r.me?!!(g.admUid&&g.admUid(P.uid)):!!(g.admUid&&g.admUid(r.id))):''}catch(e){}try{const k=g.SP&&g.SP[r.k]?r.k:'k9';s=g.sprite?g.sprite(k,r.ev,px):''}catch(e){}return t+`<span class="spr">${s}</span>`}
  const ex=[[1,1],[80,100],[300,400],[200,210],[500,1000]];
  function draw(){const v=document.getElementById('v-toppliste');if(!v)return;const rs=rows(),me=rs.findIndex(r=>r.me),uid=P.uid,meHid=isAdm()&&!!HIDE[uid];
   const pod=rs.slice(0,3).map((r,i)=>`<div class="box p${i+1}"><span class="md">${i+1}</span><span class="who">${who(r,2)}</span><b>${esc(r.name)}</b><span>${r.pts} poeng</span><span class="muted"${i===0?' style="color:#3b2f00"':''}>${r.aok} av ${r.an} riktige · ${r.acc==null?'–':r.acc+' %'}</span></div>`).join('');
@@ -835,7 +835,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   Object.entries(PL).forEach(([id,o])=>{if(id===uid)return;const age=now-(+o.last||0);if(age<60000||age>IDLE||(o.reg||'start')!==cur||!Number.isFinite(+o.px))return;want[id]=o});
   g.querySelectorAll('.oth.idle').forEach(el=>{if(!want[el.dataset.id])el.remove()});
   Object.entries(want).forEach(([id,o])=>{if(g.querySelector(`.oth[data-id="${CSS.escape(id)}"]:not(.idle)`))return;let el=g.querySelector(`.oth.idle[data-id="${CSS.escape(id)}"]`);const tr=`translate(${(+o.px||0)*32+3}px,${(+o.py||0)*32+1}px)`;
-   if(!el){let t='';try{t=window.PM._.trainer(1.9,o.o)}catch(e){}const mins=Math.max(2,Math.round((now-(+o.last||0))/60000));g.insertAdjacentHTML('beforeend',`<g class="oth idle" data-act="othTap" data-id="${esc(id)}" style="transform:${tr}"><ellipse cx="13" cy="27" rx="10" ry="3" fill="rgb(0 0 0/.18)"/>${o.ride?dragon():''}<g>${t}</g><text class="m-nm" x="13" y="-2" text-anchor="middle">💤 ${esc(String(o.name||'Trener').slice(0,16))}</text><title>Borte i ${mins} min</title></g>`)}else el.style.transform=tr})}
+   if(!el){let t='';try{t=window.PM._.trainer(1.9,o.o,window.PM._.admUid(id))}catch(e){}const mins=Math.max(2,Math.round((now-(+o.last||0))/60000));g.insertAdjacentHTML('beforeend',`<g class="oth idle" data-act="othTap" data-id="${esc(id)}" style="transform:${tr}"><ellipse cx="13" cy="27" rx="10" ry="3" fill="rgb(0 0 0/.18)"/>${o.ride?dragon():''}<g>${t}</g><text class="m-nm" x="13" y="-2" text-anchor="middle">💤 ${esc(String(o.name||'Trener').slice(0,16))}</text><title>Borte i ${mins} min</title></g>`)}else el.style.transform=tr})}
  setInterval(()=>{try{ghosts()}catch(e){}},5000);
  /* når kartet tegnes på nytt, legg på sanntidsdata med en gang */
  const o=P.R.kart;if(o)P.R.kart=()=>{o();try{apply();push(true)}catch(e){}};
@@ -956,7 +956,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const r=T.top();const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;svg.querySelectorAll('text').forEach(t=>{if(!t.closest('.motm')&&/Månedens ansatt/.test(t.textContent))t.style.display='none'});
   const nm=r?r.name:'Ingen ennå',k=JSON.stringify([nm,r&&r.o,r&&r.pts]);let g=svg.querySelector('.motm');
   if(g&&g.dataset.k===k)return;if(g)g.remove();
-  let tr='';try{tr=r&&G().trainer?G().trainer(1,r.o):''}catch(e){}tr=tr.replace('<svg','<svg x="214" y="5" width="20" height="23"');
+  let tr='';try{tr=r&&G().trainer?G().trainer(1,r.o,!!(G().admUid&&G().admUid(r.id))):''}catch(e){}tr=tr.replace('<svg','<svg x="214" y="5" width="20" height="23"');
   const short=nm.length>10?nm.slice(0,9)+'…':nm;
   svg.insertAdjacentHTML('beforeend',`<g class="motm" data-k="${esc(k)}" pointer-events="none"><rect x="207" y="1" width="66" height="30" rx="2" fill="#ffc92e" stroke="#1d1b33" stroke-width="2"/><rect x="210" y="4" width="60" height="24" fill="#2a2d44"/><rect x="211" y="5" width="26" height="22" fill="#f4e7c4"/>${tr}<text x="254" y="11" font-size="4.2" text-anchor="middle" fill="#ffd23f" font-family="'Press Start 2P',monospace">MÅNEDENS</text><text x="254" y="16.5" font-size="4.2" text-anchor="middle" fill="#ffd23f" font-family="'Press Start 2P',monospace">ANSATT</text><text x="254" y="24" font-size="4.6" text-anchor="middle" fill="#fff" font-weight="700" font-family="Inter,sans-serif">${esc(short)}</text><path class="motmstar" d="M240 2.5l1 2.2 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff6c2" stroke="#1d1b33" stroke-width=".5"/></g>`);
   const box=document.querySelector('#v-kart .kontorbox');let line=document.querySelector('#v-kart .motmline');
