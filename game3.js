@@ -1953,7 +1953,16 @@ ACT.drWho=b=>{drillRead();if(b&&b.dataset&&b.dataset.w==='cheat'){const ch=drChe
 let DR_sig='';function drCheatRefresh(){const b=$('#drAdm');if(!b||!isAdm())return;const sig=JSON.stringify(drCheat());if(sig===DR_sig)return;const ae=document.activeElement;if(ae&&b.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='checkbox')return;DR_sig=sig;try{drillRead();b.outerHTML=drillAdmBox()}catch(e){}}
 document.addEventListener('change',e=>{if(e.target.id==='drAll'){drillRead();DR_.all=e.target.checked;render();return}if(e.target.closest&&e.target.closest('#drAdm'))try{drillRead();const n=drChosen().length,bt=document.querySelector('#drAdm [data-act="drSend"]');if(bt){bt.textContent='Send straffeøving til '+n+' valgte';bt.disabled=!n||DR_.busy}}catch(x){}});
 ACT.drSelf=()=>{const d=drillRead();S.drill={id:'self'+Date.now(),from:uid,n:d.n,need:d.need,pen:{kind:d.kind,amt:d.amt,text:d.text},until:0,qs:drillPick(d.n),i:0,ok:0,pick:null,ord:null,st:'invite',retake:0,test:1};saveS();drillShow()};
-ACT.drRes=async()=>{if(!db||!uid)return;try{const s=await db.collection('drillres/'+uid+'/r').get();DR_.res=s.docs.map(x=>({...x.data(),_id:x.id})).filter(r=>r&&r.drill===S.lastDrill).sort((a,b)=>(b.ok||0)-(a.ok||0))}catch(e){}render()};
+ACT.drRes=async()=>{if(!db||!uid)return;let res=DR_.res;try{const s=await db.collection('drillres/'+uid+'/r').get();res=s.docs.map(x=>({...x.data(),_id:x.id})).filter(r=>r&&r.drill===S.lastDrill).sort((a,b)=>(b.ok||0)-(a.ok||0))}catch(e){}
+ /* hvem fikk den? (eldre øvinger husket ikke det: finn dem i drill/<spiller>) */
+ if(S.lastDrill&&!(S.lastDrillTo||[]).length){try{const c=await db.collection('drill').get();const to=c.docs.filter(x=>{const v=x.data()||{};return String(v.id)===String(S.lastDrill)&&v.from===uid}).map(x=>x.id);if(to.length){S.lastDrillTo=to;saveS()}}catch(e){}}
+ /* de som ikke har meldt fra (eldre app): les øvingen fra den lagrede fremgangen deres */
+ for(const id of (S.lastDrillTo||[])){const r=res.find(x=>x.by===id);if(r&&(!r.st||r.st==='done'))continue;
+  try{const d=await db.doc('data/users/'+id+'/state').get();const v=d.exists?d.data()||{}:{};const D=v.drill;const nm=String(v.name||pname(id)).slice(0,16);
+   let row=null;if(D&&String(D.id)===String(S.lastDrill)){if(D.st==='done')row={by:id,name:nm,st:'done',ok:+D.ok||0,n:+D.n||0,need:+D.need||0,pass:(+D.ok||0)>=(+D.need||0)?1:0,ff:D.ff?1:0,pk:D.pen&&D.pen.kind||'',pen:(+D.ok||0)>=(+D.need||0)&&!D.ff?'':(D.pen?penBase(D.pen):''),_st:1};else row={by:id,name:nm,st:D.st==='invite'?'seen':'run',i:+D.i||0,ok:+D.ok||0,n:+D.n||0,need:+D.need||0,_st:1}}
+   else if(v.drillSeen&&v.drillSeen[S.lastDrill])row={by:id,name:nm,st:'seen',n:0,_st:1};
+   if(row){if(r)Object.assign(r,row);else res.push(row)}}catch(e){}}
+ DR_.res=res;render()};
 {const _a=R.admin;R.admin=()=>{_a();if(!isAdm())return;const v=$('#v-admin');if(v&&!$('#drAdm'))v.insertAdjacentHTML('beforeend',drillAdmBox());if(S.lastDrill&&!DR_.resAt){DR_.resAt=Date.now();setTimeout(()=>ACT.drRes(),300)}}}
 setInterval(()=>{if(P.cur==='admin'&&S.lastDrill&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#drAdm'))ACT.drRes()},20000);
 
