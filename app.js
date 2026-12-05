@@ -1781,3 +1781,49 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   new MutationObserver(kick).observe(v,{attributes:true,attributeFilter:['class']});kick()};
  start();
 })();
+
+/* ===== Én fane om gangen =====
+   Samme bruker kan bare spille i én fane eller på én enhet om gangen. Åpner du spillet et nytt sted, låses det gamle:
+   det viser en melding, lagrer ingenting (PM_LOCK, så det ikke overskriver fremgangen fra den nye fanen) og tar ikke imot tastetrykk.
+   «Spill her» tar over og laster siden på nytt med fersk fremgang. Samme nettleser: BroadcastChannel (straks).
+   Andre enheter: data/users/<uid>/tab oppdateres hvert 15. sekund. Admins kan ha så mange faner de vil. */
+(function(){
+ const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const X=window.PM._;
+ const SK='pm-tabsid',OFF='pm-taboff',HB=15000,STALE=45000;
+ let sid='';try{sid=sessionStorage.getItem(SK)||''}catch(e){}if(!sid){sid='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);try{sessionStorage.setItem(SK,sid)}catch(e){}}
+ const nonce=Math.random().toString(36).slice(2,10);
+ let on=false,off=false,claimAt=0,started=false;
+ const isAdm=()=>{try{return X.admUid(P.uid)}catch(e){return false}};
+ const bc=('BroadcastChannel' in window)?new BroadcastChannel('pm-tab'):null;
+ const path=()=>'data/users/'+P.uid+'/tab';
+ function lock(where){if(off)return;off=true;on=false;window.PM_LOCK=true;try{sessionStorage.setItem(OFF,'1')}catch(e){}
+  let d=document.getElementById('tabLock');if(!d){d=document.createElement('div');d.id='tabLock';d.className='tablock';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','tabLockH');document.body.appendChild(d)}
+  d.innerHTML=`<div class="box"><h3 id="tabLockH">Spillet er åpent et annet sted</h3><p>Du spiller allerede i ${where==='dev'?'en annen nettleser eller på en annen enhet':'en annen fane'}. Du kan bare spille ett sted om gangen.</p><p class="muted" style="margin-top:0">Ingenting går tapt: fremgangen din lagres der du spiller nå.</p><button class="btn em" type="button" id="tabTake">Spill her i stedet</button></div>`;
+  d.querySelector('#tabTake').onclick=take;setTimeout(()=>{const b=document.getElementById('tabTake');b&&b.focus()},50)}
+ function take(){try{sessionStorage.removeItem(OFF)}catch(e){}window.PM_LOCK=false;claim(true).finally(()=>location.reload())}
+ async function claim(force){claimAt=Date.now();on=true;off=false;if(bc)try{bc.postMessage({uid:P.uid,sid,nonce,k:'claim',at:claimAt})}catch(e){}
+  if(P.db)try{await P.db.doc(path()).set({sid,at:claimAt,since:claimAt})}catch(e){}}
+ async function beat(){if(!on||off||!P.db||!P.uid||isAdm())return;
+  try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;
+   if(v&&v.sid&&v.sid!==sid&&+v.since>claimAt&&Date.now()-(+v.at||0)<STALE){lock('dev');return}
+   await P.db.doc(path()).set({sid,at:Date.now(),since:claimAt})}catch(e){}}
+ if(bc)bc.onmessage=e=>{const m=e.data||{};if(!m||m.uid!==P.uid||isAdm())return;
+  if(m.k==='claim'&&m.nonce!==nonce&&on)lock('tab');
+  else if(m.k==='who'&&on&&m.nonce!==nonce)bc.postMessage({uid:P.uid,sid,nonce,k:'here',vis:document.visibilityState==='visible'});
+  else if(m.k==='here'&&m.nonce!==nonce)GOT=true};
+ let GOT=false;
+ async function start(){if(started)return;if(!P.uid||!P.ready){setTimeout(start,1000);return}if(isAdm())return;started=true;
+  let wasOff=false;try{wasOff=sessionStorage.getItem(OFF)==='1'}catch(e){}
+  /* en fane som ble låst og så lastet seg selv på nytt (f.eks. ved oppdatering), forblir låst */
+  if(wasOff){lock('tab');return}
+  /* skjult fane: ikke ta over fra en fane som er i bruk */
+  if(document.visibilityState!=='visible'){
+   if(bc){GOT=false;bc.postMessage({uid:P.uid,nonce,k:'who'});await new Promise(r=>setTimeout(r,400));if(GOT){lock('tab');return}}
+   if(P.db)try{const d=await P.db.doc(path()).get();const v=d.exists?d.data():null;if(v&&v.sid&&v.sid!==sid&&Date.now()-(+v.at||0)<STALE){lock('dev');return}}catch(e){}}
+  await claim()}
+ /* låst fane: ikke la taster eller klikk nå spillet */
+ const stop=e=>{if(!off)return;const t=e.target;if(t&&t.closest&&t.closest('#tabLock'))return;e.stopPropagation();if(e.type!=='keyup')e.preventDefault()};
+ ['keydown','keyup','click','pointerdown','touchstart'].forEach(k=>window.addEventListener(k,stop,true));
+ setInterval(beat,HB);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')beat()});
+ setTimeout(start,1500);
+})();

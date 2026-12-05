@@ -3145,26 +3145,32 @@ const qOpen=()=>{for(const[sel,w]of QWHERE)for(const el of document.querySelecto
 /* Lenge borte (over AWMAX, f.eks. for å lese VG) er ikke juks. Raskt fram og tilbake er: borte AWMIN–AWMAX, eller ut og inn AWFLIP ganger på samme spørsmål. */
 const AWMIN=1500,AWMAX=60000,AWFLIP=3;
 let AWAY=null,QS=null;
-function awayStart(how){if(AWAY||!uid||isAdm())return;const w=qOpen();if(w)AWAY={at:Date.now(),how,w}}
-function awayEnd(){const a=AWAY;AWAY=null;if(!a)return;const ms=Date.now()-a.at;if(!qOpen()||ms>AWMAX)return;
- QS=QS||{w:a.w,flips:0};QS.flips++;if(ms>=AWMIN||QS.flips>=AWFLIP)GS.cheat={ms,w:a.w,how:a.how,flips:QS.flips}}
+/* øyeblikksbilde av fremgangen før juksen, så admin kan sette spilleren tilbake dit */
+const snapNow=()=>{try{const c=JSON.parse(JSON.stringify(S));delete c.ark;return JSON.stringify(c).slice(0,800000)}catch(e){return''}};
+function putSnap(snap){if(!db||!uid||!snap)return'';const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);db.doc('bk/'+uid+'/cheat/'+id).set({at:Date.now(),s:snap}).catch(()=>{});return id}
+function awayStart(how){if(AWAY||!uid||isAdm())return;const w=qOpen();if(w)AWAY={at:Date.now(),how,w,snap:snapNow()}}
+function awayEnd(){const a=AWAY;AWAY=null;if(!a)return;const ms=Date.now()-a.at;if(!qOpen())return;
+ /* lenge borte: ikke juks og logges ikke, men spørsmålet sto åpent hele tiden (nok tid til å slå opp svaret i en annen fane), så et riktig svar gir ingen belønning */
+ if(ms>AWMAX){if(!GS.cheat)GS.cheatSoft={w:a.w};return}
+ QS=QS||{w:a.w,flips:0};QS.flips++;if(ms>=AWMIN||QS.flips>=AWFLIP)GS.cheat={ms,w:a.w,how:a.how,flips:QS.flips,snap:(GS.cheat&&GS.cheat.snap)||QS.snap||a.snap};QS.snap=QS.snap||a.snap}
 /* kalles der et svar kan gi belønning, med om svaret var riktig. Svarer true (= ikke godkjent) hvis spilleren forlot siden mens dette spørsmålet var åpent */
-function cheatHit(ok){const c=GS.cheat;if(!c)return false;GS.cheat=0;if(!ok)return false;/* feil svar gir ingen belønning, så merket bare fjernes */S.cheatN=(S.cheatN||0)+1;saveS();const sec=Math.round(c.ms/1000);
- if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),ms:c.ms,where:c.w,how:c.how,flips:c.flips||1,n:S.cheatN}).catch(()=>{});
+function cheatHit(ok){if(!GS.cheat&&GS.cheatSoft){GS.cheatSoft=0;if(!ok)return false;setTimeout(()=>{sfx('no');pqMsg('⏸ Spørsmålet sto åpent mens du var borte','Du var borte fra spillet lenge mens dette spørsmålet var åpent. Svaret ditt er registrert, men <b>gir ingen belønning</b> denne gangen.<br><small>Tips: svar før du går fra, eller gå ut av spørsmålet først. Dette logges ikke som juks.</small>','Skjønner')},300);return true}
+ const c=GS.cheat;if(!c)return false;GS.cheat=0;if(!ok)return false;/* feil svar gir ingen belønning, så merket bare fjernes */S.cheatN=(S.cheatN||0)+1;saveS();const sec=Math.round(c.ms/1000);
+ if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),ms:c.ms,where:c.w,how:c.how,flips:c.flips||1,n:S.cheatN,snap:putSnap(c.snap)}).catch(()=>{});
  setTimeout(()=>{sfx('no');pqMsg('🚨 Du gikk raskt ut og inn av siden',`Du gikk ut av siden ${c.flips>1?c.flips+' ganger ':''}og kom raskt tilbake (${sec} sekunder) mens et spørsmål var åpent (${esc(c.w)}). Her kan man tjene mynter og XP, så det ser ut som du slo opp svaret.<br><br><b>Svaret ble ikke godkjent</b>, og admin har fått beskjed.<br><small>Går du fra lenger enn ett minutt, for eksempel for å lese noe annet, er det greit. Og når du bare øver uten belønning, er det alltid lov.</small>`,'Skjønner')},300);
  return true}
 window.PMCHEAT=cheatHit;
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')awayStart('fane');else awayEnd()});
 addEventListener('blur',()=>awayStart('vindu'));addEventListener('focus',()=>{if(document.visibilityState==='visible')awayEnd()});
 /* nytt spørsmål = ny telling. Mens et spørsmål er åpent, kan teksten ikke markeres eller kopieres */
-setInterval(()=>{const w=qOpen();if(!w){GS.cheat=0;QS=null}document.body.classList.toggle('qlock',!!w&&!isAdm())},500);
+setInterval(()=>{const w=qOpen();if(!w){GS.cheat=0;GS.cheatSoft=0;QS=null}else if(!AWAY&&uid&&!isAdm()&&document.visibilityState==='visible'&&!document.hasFocus())awayStart('vindu');else if(AWAY&&document.visibilityState==='visible'&&document.hasFocus())awayEnd();document.body.classList.toggle('qlock',!!w&&!isAdm())},500);
 const inField=e=>!!(e.target&&e.target.closest&&e.target.closest('input,textarea,[contenteditable]'));
 let cpT=0;const noCopy=e=>{if(isAdm()||!qOpen()||inField(e))return;e.preventDefault();if(Date.now()-cpT>3000){cpT=Date.now();toast('📋 Du kan ikke kopiere spørsmål.')}};
 ['copy','cut','contextmenu','dragstart'].forEach(k=>document.addEventListener(k,noCopy,true));
 /* skjermbilde: en nettside ser bare tastene på datamaskin (Print Screen, Cmd+Shift+3/4/5, Win+Shift+S). Skjermbilder på mobil kan ikke oppdages. */
 let shotT=0;
-function shot(how){if(!uid||isAdm())return;const w=qOpen();if(!w||Date.now()-shotT<5000)return;shotT=Date.now();S.shotN=(S.shotN||0)+1;saveS();
- if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),kind:'shot',how,where:w,n:S.shotN}).catch(()=>{});
+function shot(how){if(!uid||isAdm())return;const w=qOpen();if(!w||Date.now()-shotT<5000)return;shotT=Date.now();const snap=snapNow();S.shotN=(S.shotN||0)+1;saveS();
+ if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),kind:'shot',how,where:w,n:S.shotN,snap:putSnap(snap)}).catch(()=>{});
  toast('📸 Skjermbilde av spørsmål er ikke lov. Admin har fått beskjed.')}
 document.addEventListener('keydown',e=>{const k=e.key||'';if(k==='PrintScreen')shot('Print Screen');else if(e.metaKey&&e.shiftKey&&/^[345]$/.test(k))shot('Cmd+Shift+'+k);else if(e.metaKey&&e.shiftKey&&/^s$/i.test(k))shot('Win+Shift+S');else if((e.ctrlKey||e.metaKey)&&/^p$/i.test(k)&&qOpen()&&!isAdm()){e.preventDefault();shot('utskrift')}},true);
 document.addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot('Print Screen')},true);
@@ -3189,11 +3195,25 @@ function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBo
  const sum=Object.entries(per).sort((x,y)=>(y[1].ut+y[1].shot)-(x[1].ut+x[1].shot)||y[1].last-x[1].last);
  const F_=CHEAT_F==='alle'?CHEAT:CHEAT.filter(c=>c.by===CHEAT_F);
  b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🚨 Jukselogg</h3><span class="row"><button class="btn ghost" data-act="chRef">Oppdater</button>${CHEAT.length?'<button class="btn ghost" data-act="chClear">Tøm loggen</button>':''}</span></div>
- <p class="muted" style="margin:6px 0">🚨 Ut og inn = gikk raskt ut og inn av siden (under ett minutt, eller flere ganger) mens et spørsmål var åpent der man kan tjene mynter eller XP. Svaret ble ikke godkjent. 📸 Skjermbilde = trykket skjermbilde-tastene mens et spørsmål var åpent (bare datamaskin; mobil kan ikke oppdages). Lenger borte enn ett minutt og ren øving er lov og logges ikke.</p>
+ <p class="muted" style="margin:6px 0">🚨 Ut og inn = gikk raskt ut og inn av siden (under ett minutt, eller flere ganger) mens et spørsmål var åpent der man kan tjene mynter eller XP. Svaret ble ikke godkjent. 📸 Skjermbilde = trykket skjermbilde-tastene mens et spørsmål var åpent (bare datamaskin; mobil kan ikke oppdages). Lenger borte enn ett minutt logges ikke, men et riktig svar på et spørsmål som sto åpent hele tiden gir ingen belønning. Ren øving er lov. ↩ Tilbakestill setter spilleren tilbake til slik fremgangen var rett før juksen (eller siste sikkerhetskopi før den). Spillet kan bare være åpent i én fane eller på én enhet om gangen.</p>
  ${CHEAT.length?`<p style="margin:6px 0"><b>${CHEAT.length}</b> hendelse${CHEAT.length===1?'':'r'} i loggen, <b>${CHEAT.filter(c=>+c.at>wk).length}</b> siste 7 dager, fra <b>${sum.length}</b> spiller${sum.length===1?'':'e'}.</p>
- <h4 style="margin:12px 0 6px">Oversikt per spiller</h4><div class="scroll"><table><thead><tr><th>Trener</th><th class="n">🚨 Ut og inn</th><th class="n">📸 Skjermbilde</th><th class="n">Siste 7 dager</th><th>Sist</th><th></th></tr></thead><tbody>${sum.map(([id,o])=>`<tr${CHEAT_F===id?' class="me"':''}><td><b>${esc(o.name)}</b></td><td class="n">${o.ut}</td><td class="n">${o.shot}</td><td class="n">${o.wk}</td><td>${esc(t(o.last))}</td><td><button class="btn ghost" data-act="chOnly" data-id="${esc(id)}">${CHEAT_F===id?'Vis alle':'Vis bare'}</button></td></tr>`).join('')}</tbody></table></div>
- <h4 style="margin:14px 0 6px">Hele loggen${CHEAT_F==='alle'?'':' for '+esc((per[CHEAT_F]||{}).name||'')}</h4><div class="scroll" style="max-height:360px;overflow:auto"><table><thead><tr><th>Når</th><th>Trener</th><th>Hva</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th></tr></thead><tbody>${F_.map(c=>`<tr><td>${esc(t(c.at))}</td><td><b>${esc(who(c))}</b></td><td>${hva(c)}</td><td>${esc(c.where||'')}</td><td class="n">${c.kind==='shot'?'–':Math.round((+c.ms||0)/1000)+' s'}</td><td class="n">${+c.n||1}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juks er logget. 🎉</p>'}`}
+ <h4 style="margin:12px 0 6px">Oversikt per spiller</h4><div class="scroll"><table><thead><tr><th>Trener</th><th class="n">🚨 Ut og inn</th><th class="n">📸 Skjermbilde</th><th class="n">Siste 7 dager</th><th>Sist</th><th></th></tr></thead><tbody>${sum.map(([id,o])=>`<tr${CHEAT_F===id?' class="me"':''}><td><b>${esc(o.name)}</b></td><td class="n">${o.ut}</td><td class="n">${o.shot}</td><td class="n">${o.wk}</td><td>${esc(t(o.last))}</td><td class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn ghost" data-act="chOnly" data-id="${esc(id)}">${CHEAT_F===id?'Vis alle':'Vis bare'}</button><button class="btn" data-act="chBack" data-id="${esc((CHEAT.filter(c=>c.by===id).sort((x,y)=>(+x.at||0)-(+y.at||0))[0]||{}).id||'')}" title="Sett spilleren tilbake til slik det var rett før første juks i loggen">↩ Før første juks</button></td></tr>`).join('')}</tbody></table></div>
+ <h4 style="margin:14px 0 6px">Hele loggen${CHEAT_F==='alle'?'':' for '+esc((per[CHEAT_F]||{}).name||'')}</h4><div class="scroll" style="max-height:360px;overflow:auto"><table><thead><tr><th>Når</th><th>Trener</th><th>Hva</th><th>Hvor</th><th class="n">Borte</th><th class="n">Gang nr.</th><th></th></tr></thead><tbody>${F_.map(c=>`<tr><td>${esc(t(c.at))}</td><td><b>${esc(who(c))}</b></td><td>${hva(c)}</td><td>${esc(c.where||'')}</td><td class="n">${c.kind==='shot'?'–':Math.round((+c.ms||0)/1000)+' s'}</td><td class="n">${+c.n||1}</td><td><button class="btn ghost" data-act="chBack" data-id="${esc(c.id)}" title="Sett spilleren tilbake til slik det var rett før dette">↩ Tilbakestill</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted" style="margin:0">Ingen juks er logget. 🎉</p>'}`}
 let CHEAT_F='alle';
+/* ↩ Tilbakestill: spilleren får fremgangen fra rett før juksen (øyeblikksbildet i bk/<id>/cheat/, ellers siste timesbackup før juksen).
+   Sendes som restore/<id> med by = admin; spillerens app godtar bare gjenoppretting fra en admin (se checkRestore i app.js). */
+async function chSnap(c){if(c.snap){try{const d=await db.doc('bk/'+c.by+'/cheat/'+c.snap).get();const v=d.exists?d.data():null;if(v&&v.s)return{s:v.s,at:+v.at||+c.at,src:'rett før juksen'}}catch(e){}}
+ try{const h=await db.collection('bk/'+c.by+'/h').get();const b=h.docs.map(d=>d.data()).filter(x=>x&&x.s&&+x.at<+c.at).sort((a,b_)=>(+b_.at||0)-(+a.at||0))[0];if(b)return{s:b.s,at:+b.at,src:'sikkerhetskopi fra før juksen'}}catch(e){}return null}
+ACT.chBack=async b=>{if(!isAdm()||!db)return;const c=CHEAT.find(x=>x.id===b.dataset.id);if(!c){toast('Fant ikke hendelsen.');return}const nm=pname(c.by)||c.name||'spilleren';b.disabled=true;
+ try{const sn=await chSnap(c);if(!sn){toast('Fant ingen lagret fremgang fra før juksen for '+nm+'.');return}
+  let v={};try{v=JSON.parse(sn.s)}catch(e){toast('Kopien er ødelagt.');return}const p=SOC.pl[c.by]||{};const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(!confirm(`Sette ${nm} tilbake til ${t(sn.at)} (${sn.src})?\n\nDa: ${+v.coins||0} mynter · ${+v.xp||0} XP · ${Array.isArray(v.mons)?v.mons.length:0} monstre\nNå: ${p.coins!=null?+p.coins+' mynter · ':''}${+p.xp||0} XP · ${+p.mons||0} monstre\n\nAlt hen har fått etter dette forsvinner. Det skjer neste gang hen er pålogget (innen 30 sekunder hvis hen er på nå).`))return;
+  const r={id:'j'+Date.now().toString(36),by:uid,kind:'state',s:sn.s,from:'før juks '+t(sn.at),at:Date.now()};let ok=false;
+  for(const pa of ['restore/'+c.by,'config/restore-'+c.by]){try{await db.doc(pa).set(r);ok=true;break}catch(e){}}
+  if(!ok){toast('Kunne ikke sende tilbakestillingen.');return}
+  try{await db.collection('gifts/'+c.by+'/g').add({kind:'remind',from:uid,note:'Fremgangen din er satt tilbake til '+t(sn.at)+' fordi du jukset.',at:Date.now()})}catch(e){}
+  glMsg('↩️ Satt tilbake til før juks ('+t(sn.at)+')',[c.by]);toast(nm+' settes tilbake til '+t(sn.at)+'.')}
+ catch(e){toast('Kunne ikke tilbakestille ('+(e&&e.message||'feil')+').')}finally{b.disabled=false}};
 ACT.chOnly=b=>{CHEAT_F=CHEAT_F===b.dataset.id?'alle':b.dataset.id;drawCheat()};
 ACT.chRef=()=>loadCheat();
 /* ===== Overføringslogg: mynter mellom spillere, og alt admin gir eller tar (fra txlog/, skrevet i index.html) ===== */
