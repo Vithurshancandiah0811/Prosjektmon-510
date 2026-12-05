@@ -560,6 +560,7 @@ function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Ma
  else if(g.kind==='xpSet'){const n=Math.max(0,Math.min(1e6,n0));bad=n<(S.xp||0);what=bad?((S.xp||0)-n)+' XP (du har nå '+n+')':'XP-en din satt til '+n;S.xp=n;try{hdr()}catch(e){}}
  else if(g.kind==='car'&&carOf(g.id)){if(!myCars().includes(g.id))myCars().push(g.id);what=carOf(g.id).n+' (kjør den på kartet)'}
  else if(g.kind==='carTake'&&carOf(g.id)){S.cars=myCars().filter(x=>x!==g.id);if(S.carOn===g.id)S.carOn='';bad=true;what=carOf(g.id).n}
+ else if(g.kind==='shame'){/* klovnestempel gitt rett fra topplista: alltid 24 timer, som straffeøvingen */S.pen=S.pen||{};S.pen.shame=Date.now()+864e5;saveS();try{heartbeat()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Du har fått klovnestempel 🤡</h3><p>Det står ved navnet ditt på topplista i 24 timer.</p>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,200))}»</p>`:''}<button class="btn em" data-act="popClose">OK …</button>`,false,true);sfx('no');render();return}
  else if(g.kind==='remind'){saveS();popBox(`<p class="admtag">Påminnelse fra admin ${esc(who)}</p><p class="qq">${esc(String(g.note||'Husk å øve!').slice(0,2000))}</p><button class="btn em" data-act="popClose">Skjønner!</button>`,false,true);sfx('msg');return}
  else return;saveS();
  popBox(bad?`<p class="admtag">Fra admin ${esc(who)}</p><h3>${esc(who)} tok ${esc(what)} fra deg</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,2000))}»</p>`:'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>'}<button class="btn em" data-act="popClose">OK …</button>`:`<p class="admtag">Gave fra admin ${esc(who)}</p><h3>Du fikk ${esc(what)}!</h3>${g.note?`<p class="lore">«${esc(String(g.note).slice(0,2000))}»</p>`:''}<button class="btn em" data-act="popClose">Takk!</button>`,false,true);
@@ -606,7 +607,7 @@ const glSet=l=>{try{localStorage.setItem(GLK,JSON.stringify(l.slice(-30)))}catch
 function glMsg(lab,ids,all){if(!isAdm())return'';const op='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l=glGet();l.push({op,at:Date.now(),ids:(ids||[]).slice(0,60),lab:[String(lab).slice(0,160)],msg:1,all:all?1:0});glSet(l);try{typeof pgSoon==='function'&&pgSoon()}catch(e){}return op}
 function glMark(op,txt){const l=glGet(),x=l.find(y=>y.op===op);if(!x)return;x.lab[0]+=txt;glSet(l)}
 window.PMLOG=glMsg;
-const GKN={coins:'mynter',coinsSet:'sett mynter',xp:'XP',xpSet:'sett XP',item:'gjenstand',itemTake:'ta gjenstand',itemsTake:'ta alle gjenstander',cl:'klær',clTake:'ta klær',clTakeAll:'ta alle klær',mon:'monster',monTake:'ta beste monster',monTakeId:'ta monster',car:'bil',carTake:'ta bil'};
+const GKN={shame:'klovnestempel 🤡 (24 t)',coins:'mynter',coinsSet:'sett mynter',xp:'XP',xpSet:'sett XP',item:'gjenstand',itemTake:'ta gjenstand',itemsTake:'ta alle gjenstander',cl:'klær',clTake:'ta klær',clTakeAll:'ta alle klær',mon:'monster',monTake:'ta beste monster',monTakeId:'ta monster',car:'bil',carTake:'ta bil'};
 const gLabel=g=>{const n=Math.floor(+g.n||0);switch(g.kind){case'coins':return(n<0?'ta ':'gi ')+Math.abs(n)+' mynter';case'xp':return(n<0?'ta ':'gi ')+Math.abs(n)+' XP';case'coinsSet':return'sett mynter til '+n;case'xpSet':return'sett XP til '+n;
  case'mon':return'gi '+(((SP[g.id]||{}).n||[g.id])[0])+' nv. '+n;case'cl':case'clTake':return(g.kind==='cl'?'gi ':'ta ')+((clo(g.id)||{}).n||g.id);case'car':case'carTake':return(g.kind==='car'?'gi ':'ta ')+((carOf(g.id)||{}).n||g.id);
  case'item':case'itemTake':return(g.kind==='item'?'gi ':'ta ')+(n||1)+' × '+((SHOP_IT.find(x=>x.id===g.id)||{}).n||g.id);case'monTakeId':return'ta '+(g.nm||'monster');default:return GKN[g.kind]||g.kind}};
@@ -654,7 +655,7 @@ function glBox(only){const l=glGet().filter(x=>!x.undone&&(x.msg?!only||(x.ids||
 /* ===== Admin ser endringer med en gang =====
    Det admin gir eller tar, ligger i gifts/<id>/g til spilleren åpner appen, også om hen er logget av.
    Admin-visningene regner det inn med en gang (mynter, XP) og viser hva som venter på spilleren. */
-const PG={};const PGK=['coins','coinsSet','xp','xpSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','mon','monTake','monTakeId','car','carTake','remind'];
+const PG={};const PGK=['shame','coins','coinsSet','xp','xpSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','mon','monTake','monTakeId','car','carTake','remind'];
 const pgKey=g=>[+g.at||0,g.kind,g.id||g.mid||'',g.n||'',g.op||''].join('|');
 function pgAdd(id,g){if(!PGK.includes(g.kind))return;const e=PG[id]=PG[id]||new Map();e.set(pgKey(g),{...g,at:+g.at||Date.now(),_p:1});pgSoon()}
 function pgSig(id){const e=PG[id];return e?[...e.values()].map(g=>pgKey(g)+(g._p?'p':'d')).join(','):''}
