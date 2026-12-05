@@ -1806,6 +1806,10 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  let t=0;const kick=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;apply()})};
  const start=()=>{const v=view();if(!v){setTimeout(start,1000);return}
   new MutationObserver(m=>{if(m.every(r=>r.target.closest&&r.target.closest('#admNav')))return;kick()}).observe(v,{childList:true,subtree:true});
+ /* mobil: søkelinja i admin skjules når man ruller nedover (så den ikke dekker skjermen) og kommer tilbake når man ruller opp */
+ {let ly=window.scrollY;window.addEventListener('scroll',()=>{const n=document.getElementById('admNav');if(!n)return;const y=window.scrollY,dy=y-ly;ly=y;
+  if(window.innerWidth>760||n.contains(document.activeElement)){n.classList.remove('hid');return}
+  if(y<80||dy<-6)n.classList.remove('hid');else if(dy>6)n.classList.add('hid')},{passive:true})}
   new MutationObserver(kick).observe(v,{attributes:true,attributeFilter:['class']});kick()};
  start();
 })();
