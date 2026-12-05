@@ -1058,7 +1058,7 @@ const kontrollView=()=>{const v=$('#v-kontroll');if(!isAdm()){v.innerHTML='<h2>A
  v.innerHTML=`<h2>Adminkontroll</h2><div class="gbtext"><p>Endringer her gjelder <b>for alle spillere</b> og dukker opp hos dem i løpet av noen sekunder. Juster, og trykk «Lagre for alle».</p></div>
  <div class="grid kcols"><div class="box gbw kbox"><h3>Belønning</h3><p class="muted khelp">Hvor mye spillerne får for riktige svar. Eksamen og felles quiz bør gi mer enn vanlig øving, så det lønner seg å gjøre det skikkelig der.</p><div class="kgrid">${rng('xpMul','XP for alt',.25,5,.25,d.xpMul,x)}${rng('coinMul','Mynter for alt',.25,5,.25,d.coinMul,x)}${rng('pracMul','Vanlig øving',.25,3,.25,d.pracMul,x)}${rng('exMul','Eksamen og prøveeksamen',.25,5,.25,d.exMul,x)}${rng('lqCoin','Felles quiz, per riktig svar',0,200,5,d.lqCoin,KFMT.lqCoin)}${rng('shopMul','Butikkpriser',.25,4,.25,d.shopMul,x)}</div><label class="chk"><input type="checkbox" data-kf="fresh"${d.fresh?' checked':''}><span>Færre poeng for spørsmål man nylig har tatt (nye gir ×1,5) og i temaet man har høyest prosent riktige i</span></label></div>
  <div class="box gbw kbox"><h3>Vanskelighet</h3><div class="kgrid">${rng('wildHp','HP til ville monstre',.5,3,.25,d.wildHp,x)}${rng('dmgTaken','Skade på laget ved feil svar',0,3,.25,d.dmgTaken,x)}${rng('encounter','Sjanse for monster i høyt gress',0,1,.05,d.encounter,KFMT.encounter)}</div></div>
- <div class="box gbw kbox"><h3>Juks og tid</h3><div class="kgrid">${rng('qTime','Tid per spørsmål med belønning',0,120,5,d.qTime,KFMT.qTime)}</div><p class="muted khelp">Svarer man etter tiden, teller svaret, men gir ingen mynter eller XP. Regneoppgaver med tallsvar får tre ganger så lang tid. Gjelder ikke eksamen, lynrunder, online-kamper, felles quiz og Sem (de har egen tid). 0 = av. Ren øving uten belønning har aldri tidsgrense.</p></div>
+ <div class="box gbw kbox"><h3>Juks og tid</h3><div class="kgrid">${rng('qTime','Tid per spørsmål med belønning',0,120,5,d.qTime,KFMT.qTime)}</div><p class="muted khelp">Svarer man etter tiden, teller svaret, men gir ingen mynter eller XP. Regneoppgaver med tallsvar får alltid 60 sekunder. Gjelder ikke eksamen, lynrunder, online-kamper, felles quiz og Sem (de har egen tid). 0 = av. Ren øving uten belønning har aldri tidsgrense.</p></div>
  </div>
  <div class="grid"><div class="box gbw"><h3>Utseende og tekst</h3><label class="sl2"><span>Tittel øverst</span><input type="text" data-kf="title" maxlength="60" value="${esc(d.title)}" placeholder="IND510 · Prosjektmon"></label><label class="sl2"><span>Banner for alle (tomt = av)</span><textarea data-kf="banner" class="msgTa" maxlength="300" rows="3" placeholder="F.eks. Dobbel XP hele kvelden!">${esc(d.banner)}</textarea></label><label class="sl2"><span>Fargetema</span><select data-kf="theme">${Object.entries(THEMES).map(([k,t])=>`<option value="${k}"${d.theme===k?' selected':''}>${t[0]}</option>`).join('')}</select></label>
  <h3 style="margin-top:14px">Faner</h3>${TABS.filter(([k])=>k!=='admin'&&k!=='kontroll').map(([k,n])=>`<div class="row tabrow"><label class="chk" style="padding:0"><input type="checkbox" data-kft="${k}"${d.hidden.includes(k)?'':' checked'}><span>Vis</span></label><input type="text" data-kfn="${k}" maxlength="24" value="${esc(d.names[k]||'')}" placeholder="${esc(n)}" aria-label="Navn på fanen ${esc(n)}"></div>`).join('')}</div></div>
@@ -3167,7 +3167,7 @@ function cheatHit(ok){if(!GS.cheat&&GS.late){GS.late=0;const el=$('#qtPill');if(
 window.PMCHEAT=cheatHit;
 /* ===== Tidsgrense på spørsmål med belønning (G.qTime sekunder, 0 = av) =====
    Klokka starter når et spørsmål dukker opp. Svarer man etter tiden, teller svaret i statistikken, men gir ingen belønning.
-   Eksamen, lynrunder, online-kamper, felles quiz og Sem har egen tid og telles ikke her. Tallsvar (regneoppgaver) får 3 × tiden. */
+   Eksamen, lynrunder, online-kamper, felles quiz og Sem har egen tid og telles ikke her. Tallsvar (regneoppgaver) får alltid 60 sekunder. */
 const QT_SKIP=new Set(['Eksamen','Lynrunde','Online-kamp','Felles quiz','Sem']);
 let QT=null;
 function qInfo(){for(const[sel,w]of QWHERE){const els=[...document.querySelectorAll(sel)].filter(el=>!el.disabled&&el.getClientRects().length);if(!els.length)continue;
@@ -3176,7 +3176,7 @@ function qInfo(){for(const[sel,w]of QWHERE){const els=[...document.querySelector
 const qtPill=()=>{let el=$('#qtPill');if(!el){el=document.createElement('div');el.id='qtPill';el.className='qtpill';el.setAttribute('role','timer');el.setAttribute('aria-live','off');document.body.appendChild(el)}return el};
 function qtTick(){const lim=+G.qTime||0,i=(lim&&uid&&!isAdm())?qInfo():null;
  if(!i||QT_SKIP.has(i.w)){QT=null;GS.late=0;const el=$('#qtPill');if(el)el.remove();return}
- if(!QT||QT.key!==i.key){QT={key:i.key,w:i.w,at:Date.now(),lim:lim*(i.calc?3:1)};GS.late=0}
+ if(!QT||QT.key!==i.key){QT={key:i.key,w:i.w,at:Date.now(),lim:i.calc?60:lim};GS.late=0}
  const left=Math.ceil((QT.at+QT.lim*1000-Date.now())/1000),el=qtPill();
  if(left<=0){GS.late=1;const h='⏱ Tiden er ute · svaret gir ingen belønning';if(el.textContent!==h)el.textContent=h;el.className='qtpill out'}
  else{const h='⏱ '+left+' s';if(el.textContent!==h)el.textContent=h;el.className='qtpill'+(left<=5?' soon':'')}}
@@ -3193,13 +3193,26 @@ let shotT=0;
 function shot(how){if(!uid||isAdm())return;const w=qOpen();if(!w||Date.now()-shotT<5000)return;shotT=Date.now();const snap=snapNow();S.shotN=(S.shotN||0)+1;saveS();
  if(db)db.collection('cheat').add({by:uid,name:String(S.name||'Trener').slice(0,16),at:Date.now(),kind:'shot',how,where:w,n:S.shotN,snap:putSnap(snap)}).catch(()=>{});
  toast('📸 Skjermbilde av spørsmål er ikke lov. Admin har fått beskjed.')}
-/* Mac: Cmd+Shift+3/4/5 tas ofte av macOS før nettleseren ser sifferet. Trykkes Cmd og Shift sammen og slippes uten at noen annen tast kom, regnes det som skjermbilde. */
-const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');let MS_={on:false,other:false};
-document.addEventListener('keydown',e=>{if(!MAC)return;if(e.key==='Meta'||e.key==='Shift'){if(e.metaKey&&e.shiftKey&&!MS_.on)MS_={on:true,other:false,at:Date.now()}}else if(MS_.on)MS_.other=true},true);
-document.addEventListener('keyup',e=>{if(!MAC||!MS_.on)return;if(e.key==='Meta'||e.key==='Shift'){const m=MS_;MS_={on:false,other:false};if(!m.other&&Date.now()-m.at<4000)shot('Cmd+Shift (skjermbilde)')}else if(/^Digit[345]$/.test(e.code||'')&&MS_.on){MS_.other=true;shot('Cmd+Shift+'+e.code.slice(5))}},true);
-addEventListener('blur',()=>{MS_={on:false,other:false}});
-document.addEventListener('keydown',e=>{const k=e.key||'';if(k==='PrintScreen')shot('Print Screen');else if(e.metaKey&&e.shiftKey&&/^Digit[345]$/.test(e.code||''))shot('Cmd+Shift+'+e.code.slice(5));else if(e.metaKey&&e.shiftKey&&/^s$/i.test(k))shot('Win+Shift+S');else if((e.ctrlKey||e.metaKey)&&/^p$/i.test(k)&&qOpen()&&!isAdm()){e.preventDefault();shot('utskrift')}},true);
-document.addEventListener('keyup',e=>{if(e.key==='PrintScreen')shot('Print Screen')},true);
+/* Skjermbilde-tastene. macOS og Windows tar ofte selve tasten før nettleseren ser den, så vi ser også på modifikatortastene.
+   Mac:     Cmd+Shift+3/4/5/6 (også med Ctrl). macOS sluker sifferet: Cmd+Shift trykkes og slippes uten at noen vanlig tast kom.
+   Windows: Print Screen (bare keyup kommer), Win+Shift+S (klippeverktøyet tar fokus mens tastene holdes, så vinduet mister fokus).
+   Tastene sjekkes med e.code (fysisk tast), så det virker på norsk tastatur der Shift+4 gir «¤». */
+const MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||''),PLAT=MAC?'Cmd':'Win';
+const MODK=new Set(['Meta','OS','Shift','Control','Alt','AltGraph','CapsLock']);
+const metaOn=e=>!!(e.metaKey||(e.getModifierState&&e.getModifierState('OS')));
+let MS_=null;
+document.addEventListener('keydown',e=>{const c=e.code||'',k=e.key||'';
+ if(MODK.has(k)){if(metaOn(e)&&e.shiftKey&&!MS_)MS_={at:Date.now(),other:false};return}
+ if(k==='PrintScreen'||c==='PrintScreen'){shot('Print Screen');return}
+ if(metaOn(e)&&e.shiftKey&&/^Digit[3456]$/.test(c)){if(MS_)MS_.other=true;shot(PLAT+'+Shift+'+c.slice(5));return}
+ if(metaOn(e)&&e.shiftKey&&c==='KeyS'){if(MS_)MS_.other=true;shot(PLAT+'+Shift+S');return}
+ if(MS_)MS_.other=true;
+ if((e.ctrlKey||e.metaKey)&&c==='KeyP'&&qOpen()&&!isAdm()){e.preventDefault();shot('utskrift')}},true);
+document.addEventListener('keyup',e=>{const c=e.code||'',k=e.key||'';
+ if(k==='PrintScreen'||c==='PrintScreen'){shot('Print Screen');return}
+ if(MS_&&(k==='Meta'||k==='OS'||k==='Shift')){const m=MS_;MS_=null;if(!m.other&&Date.now()-m.at<4000)shot(PLAT+'+Shift (skjermbilde)')}},true);
+/* Win+Shift+S / Cmd+Shift+5: skjermverktøyet tar fokus mens tastene holdes */
+addEventListener('blur',()=>{const m=MS_;MS_=null;if(m&&!m.other&&Date.now()-m.at<4000)shot(PLAT+'+Shift (skjermverktøy)')});
 addEventListener('beforeprint',()=>shot('utskrift'));
 /* admin: varsel og liste */
 let CHEAT=[];
