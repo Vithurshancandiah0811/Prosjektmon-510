@@ -1871,7 +1871,8 @@ function drillPick(n){const tp=S.tp||{},sq=S.q||{},pool=MCQ.filter(q=>TOP[q.t]&&
  return shuf(out).map(q=>q.id)}
 function drillWeak(){const tp=S.tp||{};return Object.keys(TOP).map(k=>{const o=tp[k]||{n:0,ok:0};return{k,a:o.n?o.ok/o.n:.5,n:o.n}}).sort((a,b)=>a.a-b.a).slice(0,3).map(x=>SHORT[x.k]||TOP[x.k].n)}
 /* spiller: hent oppdrag */
-async function drillPoll(){if(!db||!uid||!ready)return;try{const s=await db.doc('drill/'+uid).get();if(!s.exists)return;const d=s.data()||{};if(!d.id||!admUid(d.from)||d.from===uid&&!d.self)return;S.drillSeen=S.drillSeen||{};if(S.drillSeen[d.id]){const D=S.drill;if(D&&D.id===String(d.id)&&D.st!=='done'&&!$('#popDlg'))drillShow();return}
+async function drillPoll(){if(!db||!uid||!ready)return;try{const s=await db.doc('drill/'+uid).get();if(!s.exists)return;const d=s.data()||{};if(!d.id||!admUid(d.from)||d.from===uid&&!d.self)return;S.drillSeen=S.drillSeen||{};
+  if(d.cancel&&admUid(d.cBy||d.from)){const D=S.drill;if(D&&D.id===String(d.id)&&D.st!=='done'){D.st='done';D.cancel=1;saveS();if($('#popDlg [data-act^="dr"]'))ACT.popClose();try{db.doc('drillres/'+D.from+'/r/'+D.id+'_'+uid).set({by:uid,name:(S.name||'Trener').slice(0,16),drill:D.id,st:'cancel',ok:D.ok,n:D.n,need:D.need,pass:0,at:Date.now()}).catch(()=>{})}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(pname(d.cBy||d.from))}</p><h3>Straffeøvingen er trukket tilbake</h3><p>Du slipper øvingen og får ingen straff.</p><button class="btn em" data-act="popClose">OK</button>`,true);render()}S.drillSeen[d.id]=1;return}if(S.drillSeen[d.id]){const D=S.drill;if(D&&D.id===String(d.id)&&D.st!=='done'&&!$('#popDlg'))drillShow();return}
   const n=Math.max(3,Math.min(40,+d.n||10)),need=Math.max(1,Math.min(n,+d.need||Math.ceil(n*.7)));S.drillSeen[d.id]=1;
   S.drill={id:String(d.id),from:d.from,n,need,pen:d.nopen?null:{kind:DPEN[d.kind]?d.kind:'custom',amt:+d.amt||0,text:String(d.text||'').slice(0,1000)},skip:false,until:+d.mins>0?Date.now()+(+d.mins)*6e4:+d.until||0,qs:drillPick(n),i:0,ok:0,pick:null,ord:null,st:'invite'};saveS();drillShow()}catch(e){}}
 setInterval(drillPoll,5000);setTimeout(drillPoll,6000);
@@ -1930,12 +1931,7 @@ const drAuto=()=>{const ch=drCheat();Object.keys(ch).forEach(id=>{if(ch[id].wk&&
 const drCheatTd=(o)=>{if(!o)return'<span class="muted">Ingen juks</span>';const p=[];if(o.ut)p.push('🚨 '+o.ut+' ut og inn');if(o.shot)p.push('📸 '+o.shot+' skjermbilde');return`<span class="${o.wk?'noc':'muted'}">${p.join(' · ')}</span><br><small class="muted">sist ${esc(ago(o.last))}${o.wk?' · '+o.wk+' siste 7 dager':''}</small>`};
 const drChosen=()=>Object.keys(SOC.pl||{}).filter(id=>id!==uid&&DR_.pick[id]);
 function drillAdmBox(){drAuto();const d=DR_.draft,on=drList(),ch=drChosen(),jk=drCheat(),njk=Object.keys(jk).filter(id=>SOC.pl&&SOC.pl[id]).length;
- const fin=r=>!r.st||r.st==='done';
- const rows=[...DR_.res];(S.lastDrillTo||[]).forEach(id=>{if(!rows.some(r=>r.by===id))rows.push({by:id,name:pname(id),st:'none',n:d.n})});
- rows.sort((a,b)=>(fin(a)-fin(b))||String(a.name||'').localeCompare(String(b.name||''),'nb'));
- const stTxt=r=>r.st==='none'?`<span class="muted">Ikke sett ennå${isOnline(r.by)?'':' · avlogget '+esc(ago((SOC.pl[r.by]||{}).last))}</span>`:r.st==='seen'?'<span class="muted">Har sett den, ikke startet ennå</span>':r.st==='run'?`<span>Holder på: spørsmål ${(+r.i||0)+1} av ${+r.n||0}</span>`:r.ff?`<span class="noc">Ga opp etter ${+r.at_q||0} av ${+r.n||0} · ${esc(String(r.pen||'juksestempel').slice(0,60))}</span>`:r.skip?'<span class="muted">Hoppet over</span>':r.pass?'<span class="okc">Bestått</span>':`<span class="noc">${r.late?'Tiden gikk ut':'Strøk'}${r.pen?' · '+esc(String(r.pen).slice(0,40)):''}</span>`;
- const nDone=rows.filter(fin).length;
- const res=rows.length?`<p style="margin:4px 0"><b>${nDone} av ${rows.length}</b> er ferdige.</p><div class="scroll"><table><thead><tr><th>Trener</th><th class="n">Riktige</th><th>Status</th><th>Straff gjennomført?</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(String(r.name||pname(r.by)).slice(0,16))}</td><td class="n">${r.st==='none'?'–':(+r.ok||0)+' / '+(+r.n||0)}</td><td>${stTxt(r)}</td><td>${fin(r)?penStat(r):'<span class="muted">Ikke ennå</span>'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ingen resultater ennå for siste øving.</p>';
+ const res=drResHtml();
  return`<div class="box gbw" id="drAdm" style="margin-top:16px"><h3>⚖️ Straffeøving</h3><p class="muted" style="margin-top:0">Alle som stryker, får straffen du velger under. Du velger selv hvem som får øvingen. De som har jukset siste 7 dager og ikke har fått straffeøving for det ennå, står øverst og er krysset av, men du kan fjerne krysset. Hver får sine egne spørsmål: det de har bommet på, og temaene der de har lavest prosent riktig. Øvingen kan ikke lukkes før de er ferdige: går de ut av appen, kommer de tilbake til samme spørsmål. Gir de opp, får de straffen og i tillegg juksestempel 🚨 JUKSER på topplista i 24 timer. Spillere som er avlogget, får øvingen når de åpner spillet, og fristen starter da.</p>
  <div class="grid"><label class="sl2"><span>Antall spørsmål</span><input type="number" id="drN" min="3" max="40" value="${d.n}"></label><label class="sl2"><span>Krav: minst riktige</span><input type="number" id="drNeed" min="1" max="40" value="${d.need}"></label><label class="sl2"><span>Frist (minutter, 0 = ingen)</span><input type="number" id="drMins" min="0" max="1440" value="${d.mins}"></label></div>
  <label class="sl2"><span>Straff</span><select id="drKind">${Object.entries(DPEN).map(([k,n])=>`<option value="${k}"${d.kind===k?' selected':''}>${esc(n)}</option>`).join('')}</select></label>
@@ -1943,28 +1939,79 @@ function drillAdmBox(){drAuto();const d=DR_.draft,on=drList(),ch=drChosen(),jk=d
  <label class="sl2"><span>Beskjed til spilleren (vises i øvingen)</span><textarea id="drText" class="msgTa" maxlength="1000" rows="3" placeholder="F.eks. 20 push-ups før neste forelesning">${esc(d.text)}</textarea></label>
  <h3 style="margin:12px 0 6px">Hvem får straffeøvingen?</h3><div class="row"><label class="chk" style="margin:0"><input type="checkbox" id="drAll"${DR_.all?' checked':''}><span>Vis også de som ikke er pålogget</span></label>${njk?`<button class="btn ghost" data-act="drWho" data-w="cheat">Velg alle som har jukset (${njk})</button>`:''}<button class="btn ghost" data-act="drWho" data-w="none">Velg ingen</button></div>${on.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Jukselogg</th><th>Får straffeøving</th></tr></thead><tbody>${on.map(id=>`<tr><td>${esc(pname(id))} <small class="${isOnline(id)?'okc':'muted'}">${isOnline(id)?'● pålogget':'○ '+ago((SOC.pl[id]||{}).last)}</small></td><td>${drCheatTd(jk[id])}</td><td><input type="checkbox" class="drOn" value="${esc(id)}"${DR_.pick[id]?' checked':''} aria-label="Straffeøving til ${esc(pname(id))}"></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">Ingen andre er pålogget nå. Kryss av over for å se alle.</p>'}
  <div class="row"><button class="btn em" data-act="drSend"${ch.length&&!DR_.busy?'':' disabled'}>Send straffeøving til ${ch.length} valgte</button><button class="btn ghost" data-act="drRes">Oppdater resultater</button></div>
- <h3 style="margin-top:14px">Resultater${SOC.lastDrill?'':' (siste øving)'}</h3>${res}</div>`}
+ <div class="row" style="justify-content:space-between;margin-top:16px"><h3 style="margin:0">📋 Hvem har fått straffeøving</h3><span class="row"><button class="btn ghost" data-act="drRes">Oppdater</button>${(DR_.res||[]).length?'<button class="btn ghost" data-act="drWipe">🧹 Start på nytt</button>':''}</span></div>${res}</div>`}
+/* lista over alle som har fått straffeøving (siste 14 dager), bygget fra drill/<spiller>. Nye mottakere legges til, ingen forsvinner før admin fjerner dem */
+const drFin=r=>r.st==='done';
+function drPill(r){const P=(c,t)=>`<span class="drpill ${c}">${t}</span>`;
+ if(r.st==='cancel')return P('gr','↩ Trukket tilbake');
+ if(r.st==='none')return P('gr','📭 Ikke sett ennå')+`<br><small class="muted">${isOnline(r.pid)?'● pålogget nå':'○ avlogget · sist pålogget '+esc(ago((SOC.pl[r.pid]||{}).last))}</small>`;
+ if(r.st==='seen')return P('ye','👀 Har sett den, ikke startet');
+ if(r.st==='run')return P('bl',`✏️ Holder på: spørsmål ${(+r.i||0)+1} av ${+r.n||0}`)+`<div class="drbar"><i style="width:${Math.round(100*(+r.i||0)/Math.max(1,+r.n||1))}%"></i></div><small class="muted">${+r.ok||0} riktige så langt · krav ${+r.need||0}</small>`;
+ const pen=r.pen?`<br><small class="muted">Straff: ${esc(String(r.pen).slice(0,70))}</small>`:'';
+ const und=r.undone?'<br><small class="okc">↩ Straffen er angret</small>':'';
+ if(r.pass)return P('ok','✅ Bestått');
+ if(r.ff)return P('bad',`🏳️ Ga opp etter ${+r.at_q||0} av ${+r.n||0}`)+pen+und;
+ return P('bad',r.late?'⏰ Tiden gikk ut':'❌ Strøk')+pen+und}
+function drResHtml(){const rows=DR_.res||[];if(!DR_.resAt)return'<p class="muted">Laster …</p>';if(!rows.length)return'<p class="muted">Ingen har fått straffeøving de siste 14 dagene.</p>';
+ const ord={run:0,seen:1,none:2,done:3,cancel:4};const rs=[...rows].sort((a,b)=>(ord[a.st]-ord[b.st])||(b.at-a.at));
+ const nF=rs.filter(drFin).length,nR=rs.filter(r=>r.st==='run').length,nS=rs.filter(r=>r.st==='seen').length,nN=rs.filter(r=>r.st==='none').length;
+ const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+ const act=r=>{const k=`data-pid="${esc(r.pid)}" data-drill="${esc(r.drill)}" data-from="${esc(r.from)}"`;let h='';
+  if(!drFin(r)&&r.st!=='cancel')h+=`<button class="btn ghost drsm" data-act="drCancel" ${k} title="Spilleren slipper øvingen og får ingen straff">↩ Trekk tilbake</button>`;
+  else if(drFin(r)&&!r.pass&&!r.undone)h+=`<button class="btn ghost drsm" data-act="drUndo" ${k} title="Spilleren får tilbake det hen mistet, og stemplene fjernes">↩ Angre straffen</button>`;
+  return h+`<button class="btn ghost drsm" data-act="drHide" ${k} title="Fjern fra lista (endrer ingenting for spilleren)">✕</button>`};
+ return`<p class="drsum"><span class="drpill ok">${nF} ferdige</span> <span class="drpill bl">${nR} holder på</span> <span class="drpill ye">${nS} har sett</span> <span class="drpill gr">${nN} ikke sett</span></p>
+ <div class="scroll"><table class="drtab"><thead><tr><th>Trener</th><th>Sendt</th><th>Status</th><th class="n">Riktige</th><th></th></tr></thead><tbody>${rs.map(r=>`<tr class="${r.st}"><td><b>${esc(String(r.name||pname(r.pid)).slice(0,16))}</b><br><small class="muted">${esc(r.what||'')}</small></td><td><small>${esc(t(r.at))}</small></td><td>${drPill(r)}</td><td class="n">${r.st==='none'||r.st==='seen'||r.st==='cancel'?'–':`${+r.ok||0} / ${+r.n||0}`}</td><td class="dract">${act(r)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="muted" style="font-size:.85em">↩ Trekk tilbake: spilleren slipper øvingen (den lukkes hos hen innen 5 sekunder). ↩ Angre straffen: hen får tilbake mynter/XP, og klovne- og juksestempel fjernes. ✕ fjerner bare raden fra lista.</p>`}
 function drillRead(){const v=k=>($('#'+k)||{}).value;const d=DR_.draft;d.n=Math.max(3,Math.min(40,+v('drN')||10));d.need=Math.max(1,Math.min(d.n,+v('drNeed')||7));d.mins=Math.max(0,Math.min(1440,+v('drMins')||0));d.kind=DPEN[v('drKind')]?v('drKind'):'coins';d.amt=Math.max(0,Math.min(100000,+v('drAmt')||0));d.text=String(v('drText')||'').slice(0,1000);d.skip=!!($('#drSkip')||{}).checked;document.querySelectorAll('#drAdm .drOn').forEach(c=>{DR_.pick[c.value]=c.checked});return d}
 ACT.drSend=async()=>{if(!isAdm()||!db)return;const d=drillRead(),on=drChosen();if(!on.length)return;DR_.busy=true;const id='d'+Date.now();S.lastDrill=id;saveS();
  const doc={id,from:uid,n:d.n,need:d.need,kind:d.kind,amt:d.amt,text:d.text,skip:0,until:d.mins?Date.now()+d.mins*6e4:0,mins:d.mins,at:Date.now()};let k=0;const okIds=[];for(const p of on){try{await db.doc('drill/'+p).set({...doc,nopen:0});k++;okIds.push(p)}catch(e){}}if(okIds.length)await drHandSave(okIds);S.lastDrillTo=okIds;S.lastDrillAt=Date.now();saveS();
- DR_.busy=false;DR_.res=[];DR_.pick={};toast(`Straffeøvingen er sendt til ${k} trener${k===1?'':'e'}. De som er pålogget, får den innen 15 sekunder, de andre når de åpner spillet.`);render()};
+ DR_.busy=false;DR_.pick={};setTimeout(()=>ACT.drRes(),1500);toast(`Straffeøvingen er sendt til ${k} trener${k===1?'':'e'}. De som er pålogget, får den innen 15 sekunder, de andre når de åpner spillet.`);render()};
 ACT.drWho=b=>{drillRead();if(b&&b.dataset&&b.dataset.w==='cheat'){const ch=drCheat();Object.keys(ch).forEach(id=>{if(SOC.pl&&SOC.pl[id])DR_.pick[id]=true})}else DR_.pick={};render()};
 /* når jukseloggen er lastet på nytt: oppdater straffeøving-boksen hvis noe er endret (og admin ikke skriver i den) */
 let DR_sig='';function drCheatRefresh(){const b=$('#drAdm');if(!b||!isAdm())return;const sig=JSON.stringify(drCheat());if(sig===DR_sig)return;const ae=document.activeElement;if(ae&&b.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='checkbox')return;DR_sig=sig;try{drillRead();b.outerHTML=drillAdmBox()}catch(e){}}
 document.addEventListener('change',e=>{if(e.target.id==='drAll'){drillRead();DR_.all=e.target.checked;render();return}if(e.target.closest&&e.target.closest('#drAdm'))try{drillRead();const n=drChosen().length,bt=document.querySelector('#drAdm [data-act="drSend"]');if(bt){bt.textContent='Send straffeøving til '+n+' valgte';bt.disabled=!n||DR_.busy}}catch(x){}});
 ACT.drSelf=()=>{const d=drillRead();S.drill={id:'self'+Date.now(),from:uid,n:d.n,need:d.need,pen:{kind:d.kind,amt:d.amt,text:d.text},until:0,qs:drillPick(d.n),i:0,ok:0,pick:null,ord:null,st:'invite',retake:0,test:1};saveS();drillShow()};
-ACT.drRes=async()=>{if(!db||!uid)return;let res=DR_.res;try{const s=await db.collection('drillres/'+uid+'/r').get();res=s.docs.map(x=>({...x.data(),_id:x.id})).filter(r=>r&&r.drill===S.lastDrill).sort((a,b)=>(b.ok||0)-(a.ok||0))}catch(e){}
- /* hvem fikk den? (eldre øvinger husket ikke det: finn dem i drill/<spiller>) */
- if(S.lastDrill&&!(S.lastDrillTo||[]).length){try{const c=await db.collection('drill').get();const to=c.docs.filter(x=>{const v=x.data()||{};return String(v.id)===String(S.lastDrill)&&v.from===uid}).map(x=>x.id);if(to.length){S.lastDrillTo=to;saveS()}}catch(e){}}
- /* de som ikke har meldt fra (eldre app): les øvingen fra den lagrede fremgangen deres */
- for(const id of (S.lastDrillTo||[])){const r=res.find(x=>x.by===id);if(r&&(!r.st||r.st==='done'))continue;
-  try{const d=await db.doc('data/users/'+id+'/state').get();const v=d.exists?d.data()||{}:{};const D=v.drill;const nm=String(v.name||pname(id)).slice(0,16);
-   let row=null;if(D&&String(D.id)===String(S.lastDrill)){if(D.st==='done')row={by:id,name:nm,st:'done',ok:+D.ok||0,n:+D.n||0,need:+D.need||0,pass:(+D.ok||0)>=(+D.need||0)?1:0,ff:D.ff?1:0,pk:D.pen&&D.pen.kind||'',pen:(+D.ok||0)>=(+D.need||0)&&!D.ff?'':(D.pen?penBase(D.pen):''),_st:1};else row={by:id,name:nm,st:D.st==='invite'?'seen':'run',i:+D.i||0,ok:+D.ok||0,n:+D.n||0,need:+D.need||0,_st:1}}
-   else if(v.drillSeen&&v.drillSeen[S.lastDrill])row={by:id,name:nm,st:'seen',n:0,_st:1};
-   if(row){if(r)Object.assign(r,row);else res.push(row)}}catch(e){}}
- DR_.res=res;render()};
-{const _a=R.admin;R.admin=()=>{_a();if(!isAdm())return;const v=$('#v-admin');if(v&&!$('#drAdm'))v.insertAdjacentHTML('beforeend',drillAdmBox());if(S.lastDrill&&!DR_.resAt){DR_.resAt=Date.now();setTimeout(()=>ACT.drRes(),300)}}}
-setInterval(()=>{if(P.cur==='admin'&&S.lastDrill&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#drAdm'))ACT.drRes()},20000);
+let DRHIDE={};
+ACT.drRes=async()=>{if(!db||!uid||!isAdm())return;if(DR_.resBusy)return;DR_.resBusy=true;const out=[];
+ try{const h=await db.doc('config/drhide').get();const v=h.exists?h.data()||{}:{};if(admUid(v.by)&&v.ids)DRHIDE=v.ids}catch(e){}
+ let docs=[];try{docs=(await db.collection('drill').get()).docs}catch(e){}
+ const since=Date.now()-14*864e5,RES={};
+ const froms=[...new Set(docs.map(x=>(x.data()||{}).from).filter(f=>admUid(f)))];
+ await Promise.all(froms.map(async f=>{RES[f]={};try{(await db.collection('drillres/'+f+'/r').get()).docs.forEach(d=>{RES[f][d.id]=d.data()||{}})}catch(e){}}));
+ await Promise.all(docs.map(async x=>{const v=x.data()||{},pid=x.id;if(!v.id||!admUid(v.from)||+v.at<since||pid===uid&&!v.self)return;if(DRHIDE[pid]===String(v.id))return;
+  const kind=DPEN[v.kind]?v.kind:'',a=+v.amt||0;const what=kind==='coins'?`−${a} mynter`:kind==='xp'?`−${a} XP`:kind==='shame'?'🤡 klovnestempel':kind==='lock'?'🔒 butikk låst':'';
+  const row={pid,name:pname(pid),drill:String(v.id),from:v.from,at:+v.at||0,n:+v.n||0,need:+v.need||0,what:(v.n?`${v.need}/${v.n} riktige · `:'')+what+(v.mins?` · ${v.mins} min`:''),st:'none'};
+  if(v.cancel)row.st='cancel';
+  const r=(RES[v.from]||{})[row.drill+'_'+pid];
+  if(r&&row.st!=='cancel'){Object.assign(row,{ok:+r.ok||0,i:+r.i||0,pass:r.pass,ff:r.ff,late:r.late,at_q:r.at_q,pen:r.pen,pk:r.pk,undone:r.undone});row.st=r.st==='cancel'?'cancel':r.st==='seen'?'seen':r.st==='run'?'run':'done'}
+  /* eldre app melder ikke fra: les øvingen fra den lagrede fremgangen */
+  /* ikke pålogget siden øvingen ble sendt: kan ikke ha sett den, så vi slipper å lese fremgangen */
+  const lastOn=+((SOC.pl[pid]||{}).last)||0;if(row.st==='none'&&lastOn&&lastOn<row.at){out.push(row);return}
+  if(row.st==='none'||row.st==='seen'){try{const d=await db.doc('data/users/'+pid+'/state').get();const S2=d.exists?d.data()||{}:{};const D=S2.drill;
+   if(D&&String(D.id)===row.drill){if(D.cancel)row.st='cancel';else if(D.st==='done'){row.st='done';row.ok=+D.ok||0;row.pass=(+D.ok||0)>=(+D.need||0)&&!D.ff?1:0;row.ff=D.ff?1:0;row.at_q=D.i;row.pen=row.pass?'':(D.pen?penBase(D.pen):'')}else if(D.st==='run'){row.st='run';row.i=+D.i||0;row.ok=+D.ok||0}else row.st='seen'}
+   else if(S2.drillSeen&&S2.drillSeen[row.drill])row.st='seen'}catch(e){}}
+  out.push(row)}));
+ DR_.res=out;DR_.resAt=Date.now();DR_.resBusy=false;const b=$('#drAdm');if(b&&!b.contains(document.activeElement)){try{drillRead();b.outerHTML=drillAdmBox()}catch(e){}}};
+/* 🧹 start på nytt: alle straffeøvinger slettes. De som ikke har sett sin, får den aldri. De som holder på, blir sluppet fri uten straff */
+ACT.drWipe=async b=>{if(!isAdm()||!db)return;const L=DR_.res||[];const act=L.filter(r=>r.st==='seen'||r.st==='run').length,none=L.filter(r=>r.st==='none').length;
+ if(!confirm(`Starte på nytt?\n\nAlle ${L.length} straffeøvinger slettes.${none?`\n• ${none} som ikke har sett sin, får den aldri.`:''}${act?`\n• ${act} som holder på, slipper den uten straff.`:''}\n• Straffer som allerede er gitt, blir stående (bruk «Angre straffen» først hvis du vil gi dem tilbake).`))return;b.disabled=true;
+ let docs=[];try{docs=(await db.collection('drill').get()).docs}catch(e){toast('Kunne ikke hente øvingene. Prøv igjen.');b.disabled=false;return}
+ let n=0;for(const x of docs){const v=x.data()||{};if(!admUid(v.from))continue;const r=L.find(r=>r.pid===x.id&&r.drill===String(v.id));
+  try{if(r&&(r.st==='seen'||r.st==='run'))await db.doc('drill/'+x.id).set({...v,cancel:1,cBy:uid,cAt:Date.now()});else await db.doc('drill/'+x.id).delete();n++}catch(e){}}
+ try{const can=L.filter(r=>r.st==='seen'||r.st==='run');if(can.length){const h=await db.doc('config/drhide').get();const v=h.exists?h.data()||{}:{};const ids={...(admUid(v.by)&&v.ids||{})};can.forEach(r=>ids[r.pid]=r.drill);DRHIDE=ids;await db.doc('config/drhide').set({ids,by:uid,at:Date.now()})}}catch(e){}
+ DR_.res=[];toast(`Ferdig. ${n} straffeøving${n===1?'':'er'} er fjernet. Du kan sende nye nå.`);setTimeout(()=>ACT.drRes(),800);render()};
+ACT.drHide=async b=>{if(!isAdm()||!db)return;const pid=b.dataset.pid,drill=b.dataset.drill;b.disabled=true;
+ try{const h=await db.doc('config/drhide').get();const v=h.exists?h.data()||{}:{};const ids={...(admUid(v.by)&&v.ids||{}),[pid]:drill};DRHIDE=ids;await db.doc('config/drhide').set({ids,by:uid,at:Date.now()})}catch(e){toast('Kunne ikke fjerne. Prøv igjen.');b.disabled=false;return}
+ DR_.res=(DR_.res||[]).filter(r=>!(r.pid===pid&&r.drill===drill));toast('Fjernet fra lista.');ACT.drRes()};
+ACT.drCancel=async b=>{if(!isAdm()||!db)return;const pid=b.dataset.pid,drill=b.dataset.drill;if(!confirm(`Trekke tilbake straffeøvingen til ${pname(pid)}? Hen slipper øvingen og får ingen straff.`))return;b.disabled=true;
+ try{const d=await db.doc('drill/'+pid).get();if(!d.exists){toast('Fant ikke øvingen.');return}const x=d.data()||{};if(String(x.id)!==drill){toast('Spilleren har fått en nyere øving.');return}await db.doc('drill/'+pid).set({...x,cancel:1,cBy:uid,cAt:Date.now()})}catch(e){toast('Kunne ikke trekke tilbake. Prøv igjen.');b.disabled=false;return}
+ toast(`Straffeøvingen til ${pname(pid)} er trukket tilbake.`);ACT.drRes()};
+ACT.drUndo=async b=>{if(!isAdm()||!db)return;const pid=b.dataset.pid,drill=b.dataset.drill,from=b.dataset.from;if(!confirm(`Angre straffen til ${pname(pid)}? Hen får tilbake det hen mistet, og klovne- og juksestempel fjernes.`))return;b.disabled=true;
+ try{await db.collection('unpen/'+pid+'/u').add({drill,from,by:uid,at:Date.now()})}catch(e){toast('Kunne ikke sende. Prøv igjen.');b.disabled=false;return}
+ toast(`Straffen til ${pname(pid)} angres neste gang hen er pålogget (innen 5 sekunder hvis hen er på nå).`);const r=(DR_.res||[]).find(r=>r.pid===pid&&r.drill===drill);if(r)r.undone=1;render()};
+{const _a=R.admin;R.admin=()=>{_a();if(!isAdm())return;const v=$('#v-admin');if(v&&!$('#drAdm'))v.insertAdjacentHTML('beforeend',drillAdmBox());if(!DR_.resAt&&!DR_.resBusy)setTimeout(()=>ACT.drRes(),300)}}
+setInterval(()=>{if(P.cur==='admin'&&isAdm()&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#drAdm'))ACT.drRes()},20000);
 
 /* ================= Sykehus: riktig to ganger på bommede spørsmål for å helbrede ================= */
 const HOSP_N=2;
