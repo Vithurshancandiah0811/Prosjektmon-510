@@ -42,8 +42,8 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
 
  function drawTop(){const spr=$('#tcSpr'),lv=$('#lvl'),coins=$('#coins'),cd=$('#cd');
   const lvTxt=lv?(lv.querySelector('span')||{}).textContent||'':'';const m=lvTxt.match(/Nivå\s*(\d+)/);const meter=lv&&lv.querySelector('.meter i');
-  top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?spr.innerHTML:''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
-  <button class="at-ex" type="button" aria-label="Eksamenssenter" title="Eksamenssenter">📝${(()=>{const n=((document.getElementById('exFabN')||{}).textContent||'').trim();return n?`<i>${esc(n)}</i>`:''})()}</button><span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
+  top.innerHTML=`<button class="at-me" data-k="idag" aria-label="Til Hjem"><span class="at-spr">${spr?(()=>{const c=spr.cloneNode(true);c.querySelectorAll('.tcname').forEach(x=>x.remove());return c.innerHTML})():''}</span><span class="at-t"><b>Prosjektmon</b><span class="at-lv"><span>Nv ${m?m[1]:'1'}</span><span class="at-m"><i style="width:${meter?meter.style.width:'0%'}"></i></span></span></span></button>
+  <button class="at-ex" type="button" aria-label="Eksamenssenter" title="Eksamenssenter">📝${(()=>{const n=((document.getElementById('exFabN')||{}).textContent||'').trim();return n?`<i>${esc(n)}</i>`:''})()}</button><button class="at-nm" type="button" data-act="hdrName" aria-label="Bytt navn" title="Bytt navn">✏️</button><span class="at-chips"><span class="at-c" title="Mynter"><i class="at-coin"></i>${esc((coins&&coins.textContent||'0').replace(/\D+/g,'')||'0')}</span><span class="at-c" title="Dager til eksamen">${esc(cd?cd.textContent:'–')} d</span></span>`}
  function drawBar(){const all=tabs();if(!all.length)return;let main=PREF.filter(k=>all.some(t=>t.k===k));all.forEach(t=>{if(main.length<4&&!main.includes(t.k))main.push(t.k)});
   const cur=(all.find(t=>t.on)||{}).k;const inMain=main.includes(cur);
   bar.innerHTML=main.map(k=>{const t=all.find(x=>x.k===k);return`<button data-k="${k}"${k===cur?' aria-current="page"':''}>${svg(ICON[k]||ICON.kart)}<span>${esc(t.n.replace(/\s*\(\d+\)$/,''))}</span></button>`}).join('')+
@@ -1734,4 +1734,50 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  function tick(){if(document.visibilityState!=='visible'||!P.uid||(P.db&&!P.ready))return;if(Date.now()-t0<30000)return;
   const s=P.S||{};if(!s.mons||has()||seen()||(s.reg||'start')==='dal'||busy())return;show()}
  setInterval(tick,5000);
+})();
+
+
+/* ===== Admin: navigasjon, søk og sammenleggbare bokser =====
+   Endrer ikke innholdet i boksene, bare legger på en verktøylinje og lar deg folde bokser sammen.
+   Linjen ligger rett før #v-admin (ikke inni), så «Flytt bokser» teller boksene som før. */
+(function(){
+ const P=window.PMB;if(!P)return;
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const CK='pm-admCol';let col={};try{col=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
+ const saveCol=()=>{try{localStorage.setItem(CK,JSON.stringify(col))}catch(e){}};
+ let q='';
+ const view=()=>document.getElementById('v-admin');
+ const head=b=>{const h=b.querySelector('h3,h2');if(!h||h.closest('.box')!==b)return null;let hd=h;while(hd.parentElement&&hd.parentElement!==b)hd=hd.parentElement;return hd.parentElement===b?{h,hd}:null};
+ const title=h=>(h.textContent||'').replace(/\s*\(\d+\)\s*/g,' ').replace(/\s+/g,' ').trim();
+ const boxes=()=>{const v=view();if(!v)return[];return[...v.querySelectorAll('.box')].filter(b=>!b.parentElement.closest('.box')&&!b.closest('.dlg,.nickdlg'))};
+ function nav(){let n=document.getElementById('admNav');const v=view();if(!v)return null;
+  if(!n){n=document.createElement('div');n.id='admNav';n.className='admnav';n.setAttribute('role','search');
+   n.innerHTML=`<div class="admnav-r"><input type="search" id="admQ" placeholder="Søk i admin … (f.eks. påminnelse, mynter, spiller)" aria-label="Søk i admin" autocomplete="off"><button type="button" class="btn ghost" data-adm="fold">Fold sammen alle</button><button type="button" class="btn ghost" data-adm="open">Åpne alle</button></div><div class="admnav-c" role="list" aria-label="Hopp til boks"></div>`;
+   v.parentNode.insertBefore(n,v);
+   n.querySelector('#admQ').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();apply()});
+   n.addEventListener('click',e=>{const b=e.target.closest('[data-adm],[data-go]');if(!b)return;
+    if(b.dataset.adm==='fold'||b.dataset.adm==='open'){const c=b.dataset.adm==='fold';boxes().forEach(x=>{const t=x.dataset.admt;if(t){if(c)col[t]=1;else delete col[t]}});saveCol();apply();return}
+    const t=b.dataset.go,x=boxes().find(y=>y.dataset.admt===t);if(!x)return;if(col[t]){delete col[t];saveCol();apply()}
+    x.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});x.classList.remove('admflash');void x.offsetWidth;x.classList.add('admflash')})}
+  return n}
+ let busy=false;
+ function apply(){if(busy)return;const v=view();if(!v||!v.classList.contains('on')){return}busy=true;try{
+  const n=nav();if(!n)return;const list=[];
+  {const st=[document.getElementById('appTop'),document.getElementById('tabs')].find(x=>x&&x.offsetParent!==null&&getComputedStyle(x).position==='sticky'),tp=(st?Math.round(st.getBoundingClientRect().height):0)+'px';if(n.style.getPropertyValue('--admtop')!==tp){n.style.setProperty('--admtop',tp);v.style.setProperty('--admtop',tp)}}
+  boxes().forEach(b=>{const x=head(b);if(!x)return;const t=title(x.h);if(!t)return;b.dataset.admt=t;
+   x.hd.classList.add('admhd');x.h.classList.add('admh');
+   if(!x.h.dataset.admk){x.h.dataset.admk=1;x.h.tabIndex=0;x.h.setAttribute('role','button')}
+   const c=!q&&!!col[t];b.classList.toggle('admc',c);x.h.setAttribute('aria-expanded',String(!c));
+   const hit=!q||(b.textContent||'').toLowerCase().includes(q)||[...b.querySelectorAll('input,textarea')].some(i=>(i.value||'').toLowerCase().includes(q));
+   b.classList.toggle('admq',!hit);if(hit)list.push(t)});
+  const c=n.querySelector('.admnav-c'),h=list.map(t=>`<button type="button" role="listitem" class="admchip${col[t]&&!q?' off':''}" data-go="${esc(t)}">${esc(t.length>34?t.slice(0,32)+'…':t)}</button>`).join('')||'<span class="muted">Ingen treff.</span>';
+  if(c.dataset.h!==h){c.dataset.h=h;c.innerHTML=h}}finally{busy=false}}
+ const tog=h=>{const b=h.closest('.box'),t=b&&b.dataset.admt;if(!t||q)return;if(col[t])delete col[t];else col[t]=1;saveCol();apply()};
+ document.addEventListener('click',e=>{const h=e.target.closest&&e.target.closest('#v-admin .admh');if(!h||e.target.closest('button,a,input,select,textarea,label'))return;tog(h)});
+ document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest&&e.target.closest('#v-admin .admh');if(h&&e.target===h){e.preventDefault();tog(h)}});
+ let t=0;const kick=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;apply()})};
+ const start=()=>{const v=view();if(!v){setTimeout(start,1000);return}
+  new MutationObserver(m=>{if(m.every(r=>r.target.closest&&r.target.closest('#admNav')))return;kick()}).observe(v,{childList:true,subtree:true});
+  new MutationObserver(kick).observe(v,{attributes:true,attributeFilter:['class']});kick()};
+ start();
 })();
