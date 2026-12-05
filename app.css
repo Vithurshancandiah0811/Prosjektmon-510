@@ -596,3 +596,5 @@ body:has(#v-admin.on) .admnav{display:flex}
 .lbshame{opacity:.55}.lbshame:hover,.lbshame:focus{opacity:1}
 .lbcheat{display:inline-block;background:#d8361b;color:#fff;font-weight:800;font-size:.72em;padding:1px 6px;border-radius:6px;letter-spacing:.03em;vertical-align:middle;white-space:nowrap}
 .lbleft{font-size:.72em;color:#6b6880;font-weight:600;white-space:nowrap}
+.admnav{transition:transform .22s ease,opacity .22s ease}
+@media(max-width:760px){.admnav.hid{transform:translateY(-140%);opacity:0;pointer-events:none}.admnav-r .btn{min-height:30px}}
