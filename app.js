@@ -1103,14 +1103,18 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(5,Math.min(200,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
   if(i)toast(`Fast påminnelse (${evTxt(r.every)}): ${i} spørsmål${r.txt?' · '+r.txt:''} (${r.rw} mynter per riktig)`)}
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},15000);
- /* nedtelling til neste faste påminnelse (vises de siste 15 minuttene) */
- let pill=null;
- setInterval(()=>{const r=REMS.length?REMS.reduce((a,b)=>nextAt(b)<nextAt(a)?b:a):null;const show=r&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');let left=show?nextAt(r)-Date.now():Infinity;
-  if(!show||left>15*60000||left<0){if(pill){pill.remove();pill=null}return}
-  if(!pill){pill=document.createElement('div');pill.className='rqpill';pill.setAttribute('role','timer');document.body.appendChild(pill)}
-  const s=Math.ceil(left/1000),txt=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-  pill.innerHTML=`⏰ Fast påminnelse <small>(${evTxt(r.every)})</small><br>${r.n} spørsmål om <b>${txt}</b>`;pill.classList.toggle('soon',left<60000);
-  pill.classList.toggle('up',!!document.querySelector('.lqmini'))},1000);
+ /* nedtelling til faste påminnelser: når én er under 15 minutter unna, vises alle (én boble per påminnelse).
+    Boblene ligger i #pmDock nede til venstre, under felles quiz, så de aldri dekker hverandre. */
+ const dock=()=>{let d=document.getElementById('pmDock');if(!d){d=document.createElement('div');d.id='pmDock';d.className='pmdock';document.body.appendChild(d)}return d};
+ const PILLS=new Map();
+ const cd=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
+ setInterval(()=>{const show=REMS.length&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');
+  const list=show?REMS.map(r=>({r,left:nextAt(r)-Date.now()})).filter(x=>x.left>=0).sort((a,b)=>a.left-b.left):[];
+  const vis=list.length&&list[0].left<=15*60000?list:[];const keep=new Set(vis.map(x=>x.r.id));
+  for(const[id,el]of PILLS)if(!keep.has(id)){el.remove();PILLS.delete(id)}
+  vis.forEach(({r,left},i)=>{let el=PILLS.get(r.id);if(!el){el=document.createElement('div');el.className='rqpill';el.setAttribute('role','timer');PILLS.set(r.id,el)}
+   const d=dock();if(el.parentNode!==d||el.style.order!==String(10+i)){el.style.order=String(10+i);if(el.parentNode!==d)d.appendChild(el)}
+   const h=`⏰ Fast påminnelse <small>(${evTxt(r.every)})</small><br>${r.n} spørsmål om <b>${cd(left)}</b>`;if(el.innerHTML!==h)el.innerHTML=h;el.classList.toggle('soon',left<60000)})},1000);
  setTimeout(()=>{loadRem().then(()=>{try{tick()}catch(e){}})},4000);
  window.__RQ={pickWeak,tick,loadRem,get REM(){return REMS[0]||null},get REMS(){return REMS}};
 })();
@@ -1384,9 +1388,9 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  /* ================= SPILLER ================= */
  let OV=null,myAns={},myMs={},shownAt={},inviteFor=null;
  const me=()=>PART[P.uid];
- function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k!=='wait'){const old=document.getElementById('lqInv');if(old){old.remove();if(!me())F.toast('Felles quiz har startet. Det er for sent å bli med nå.')}return}const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
+ function invite(){if(!Q||isAdm()||!P.uid)return;const ph=phase(Q);if(ph.k!=='wait'){const old=document.getElementById('lqInv');if(old){old.remove();if(!me())F.toast('Felles quiz har startet. Trykk «Bli med» nede til venstre hvis du vil være med.')}return}const s=P.S||{};s.lqSeen=s.lqSeen||{};if(s.lqSeen[Q.id]||me()||inviteFor===Q.id)return;inviteFor=Q.id;
   const d=document.createElement('div');d.className='lqinv';d.id='lqInv';
-  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>Admin har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert${hasCalc(Q)&&Q.sec<CALCS?` (${CALCS} sekunder på regneoppgaver)`:''}. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">Du kan ombestemme deg helt til quizen starter. Etter start er det for sent å bli med.</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
+  d.innerHTML=`<div class="box"><div class="lqi-ic" aria-hidden="true">🎯</div><h3>Admin har invitert deg til en felles quiz!</h3><p><b>${Q.n} spørsmål</b>, ${Q.sec} sekunder på hvert${hasCalc(Q)&&Q.sec<CALCS?` (${CALCS} sekunder på regneoppgaver)`:''}. Alle får de samme spørsmålene samtidig.</p><p class="lqi-p">🏆 Premien er: <b>${esc(prizeTxt(Q.prize))}</b></p><p class="lqi-t">Starter kl. ${hm(Q.start)} · om <b data-lqi>${mmss(ph.left)}</b></p><p class="muted" style="margin:4px 0 0;font-size:14px">Du kan ombestemme deg når som helst, også etter at quizen har startet.</p><p style="margin:10px 0 6px;font-weight:700">Vil du bli med?</p><div class="row"><button class="btn em" type="button" data-lqi-y>Ja!</button><button class="btn ghost" type="button" data-lqi-n>Nei, jeg er antisosial</button></div></div>`;
   document.body.appendChild(d);
   const ans=ok=>{d.remove();setJoin(ok)};
   d.querySelector('[data-lqi-y]').onclick=()=>ans(true);d.querySelector('[data-lqi-n]').onclick=()=>ans(false)}
@@ -1402,18 +1406,20 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   if(ph.k==='end'){const sc=Q.res||scores(Q.n-1);const w=Q.win||(sc[0]&&sc[0].n>0?sc[0]:null);const mine=sc.find(r=>r.id===P.uid);
    return`<div class="lqo-top"><b>🎯 Felles quiz er ferdig</b></div><div class="lqo-wait"><div class="lqo-big">${w?'🏆':'🤷'}</div><p style="font-size:18px"><b>${w?(w.id===P.uid?'Du vant!':esc(nm(w.id,w.name))+' vant!'):'Ingen vinner denne gangen'}</b></p>${w?`<p class="lqcongr">🎉 Gratulerer ${w.id===P.uid?'':esc(String(w.name||'').replace(/ \(admin\)$/,''))+', '}du er ordentlig nøøøøøørd!!</p>`:''}${w?`<p>Premie: ${esc(prizeTxt(Q.prize))}${w.id===P.uid&&Q.prize&&Q.prize.kind!=='txt'?' (kommer straks)':''}</p>`:''}${mine?`<p class="muted">Du fikk ${mine.n} av ${Q.n} riktige.</p>`:''}<ol class="lqsc">${sc.slice(0,5).map(r=>`<li${r.id===P.uid?' class="me"':''}><b>${esc(nm(r.id,r.name))}</b> ${r.n} riktige</li>`).join('')}</ol></div>`}
   return''}
- /* bli med / meld av: bare mulig før quizen starter */
-  async function setJoin(ok){if(!Q||!P.uid)return;if(phase(Q).k!=='wait'){F.toast('Felles quiz har startet. Det er for sent å '+(ok?'bli med':'melde seg av')+' nå.');return}
-   const s=P.S||{};s.lqSeen=s.lqSeen||{};s.lqSeen[Q.id]=ok?'ja':'nei';F.saveS();PART[P.uid]={ok:ok?1:0,name:s.name};draw();
+ /* bli med / meld av: når som helst til quizen er ferdig. Blir du med underveis, svarer du fra spørsmålet som er åpent nå */
+  async function setJoin(ok){if(!Q||!P.uid)return;const k0=phase(Q).k;if(k0==='end'||k0==='off'){F.toast('Felles quiz er ferdig.');return}
+   const s=P.S||{};s.lqSeen=s.lqSeen||{};s.lqSeen[Q.id]=ok?'ja':'nei';if(ok&&s.lqClosed===Q.id)delete s.lqClosed;F.saveS();PART[P.uid]={ok:ok?1:0,name:s.name};draw();
    try{await P.db.doc('lq/'+Q.id+'/p/'+P.uid).set({name:String(s.name||'Trener').slice(0,16),ok:ok?1:0,at:Date.now()})}catch(e){F.toast('Fikk ikke lagret svaret. Prøv igjen.');return}
-   F.toast(ok?'Du er med! Quizen dukker opp når den starter.':'Du er meldt av. Du kan bli med igjen før quizen starter.')}
-  /* liten nedtelling nede i venstre hjørne de siste 15 minuttene før start */
+   F.toast(ok?(k0==='wait'?'Du er med! Quizen dukker opp når den starter.':'Du er med! Svar på spørsmålet som er åpent nå.'):'Du er meldt av. Du kan bli med igjen når som helst.')}
+  /* liten nedtelling nede i venstre hjørne hele ventetiden, øverst over faste påminnelser: den som sa nei kan fortsatt bli med */
   let PILL=null;
-  function pill(ph,m){const show=Q&&!isAdm()&&P.uid&&ph.k==='wait'&&ph.left<=15*60000&&!document.getElementById('lqInv');
-   if(!show){if(PILL){PILL.remove();PILL=null}return}const inn=!!(m&&m.ok);
-   if(!PILL){PILL=document.createElement('div');PILL.className='lqmini';PILL.setAttribute('role','timer');PILL.addEventListener('click',e=>{const b=e.target.closest('[data-lqm]');if(b)setJoin(b.dataset.lqm==='y')});document.body.appendChild(PILL)}
-   const k=inn?'y':'n';if(PILL.dataset.k!==k){PILL.dataset.k=k;PILL.classList.toggle('in',inn);PILL.innerHTML=`<span class="lqm-t">🎯 Felles quiz om <b data-lqm-t></b></span><small>${inn?'✅ Du er med':'Du er ikke med'}</small><button type="button" class="lqm-b${inn?' off':''}" data-lqm="${inn?'n':'y'}">${inn?'Meld av':'Bli med'}</button>`}
-   PILL.querySelector('[data-lqm-t]').textContent=mmss(ph.left);PILL.classList.toggle('soon',ph.left<60000)}
+  function pill(ph,m){const run=ph.k==='q'||ph.k==='rev',closed=(P.S||{}).lqClosed===(Q&&Q.id),inn=!!(m&&m.ok)&&!(run&&closed);
+   /* før start: hele ventetiden. Underveis: for dem som ikke er med (eller lukket quizen), så de kan bli med */
+   const show=Q&&!isAdm()&&P.uid&&!document.getElementById('lqInv')&&(ph.k==='wait'||(run&&!inn));
+   if(!show){if(PILL){PILL.remove();PILL=null}return}
+   if(!PILL){PILL=document.createElement('div');PILL.className='lqmini';PILL.setAttribute('role','timer');PILL.addEventListener('click',e=>{const b=e.target.closest('[data-lqm]');if(b)setJoin(b.dataset.lqm==='y')});PILL.style.order='0';let d=document.getElementById('pmDock');if(!d){d=document.createElement('div');d.id='pmDock';d.className='pmdock';document.body.appendChild(d)}d.appendChild(PILL)}
+   const k=(inn?'y':'n')+(run?'r':'w');if(PILL.dataset.k!==k){PILL.dataset.k=k;PILL.classList.toggle('in',inn);PILL.innerHTML=`<span class="lqm-t">${run?'🎯 Felles quiz pågår · <b data-lqm-t></b>':'🎯 Felles quiz om <b data-lqm-t></b>'}</span><small>${inn?'✅ Du er med':'Du er ikke med'}</small><button type="button" class="lqm-b${inn?' off':''}" data-lqm="${inn?'n':'y'}">${inn?'Meld av':'Bli med'}</button>`}
+   PILL.querySelector('[data-lqm-t]').textContent=run?'spørsmål '+(ph.r+1)+' av '+Q.n:mmss(ph.left);PILL.classList.toggle('soon',!run&&ph.left<60000)}
   function draw(force){if(!Q||isAdm()){if(OV){OV.remove();OV=null}pill({k:'off'});return}const m=me();const ph=phase(Q);pill(ph,m);
   const closed=(P.S||{}).lqClosed===Q.id;
   if(!m||!m.ok||ph.k==='off'||closed||(ph.k==='end'&&Date.now()-endAt(Q)>3*60000)){if(OV){OV.remove();OV=null}return}
