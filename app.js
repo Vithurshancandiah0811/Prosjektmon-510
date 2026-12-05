@@ -117,13 +117,13 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const s=S();s.unpenSent=s.unpenSent||{};s.unpenSent[unKey(drill,pid)]=Date.now();F.saveS();return true}
  ACT.apUnpen=async b=>{b.disabled=true;const ok=await unpen(b.dataset.pid,b.dataset.drill);F.toast(ok?'Straffen fjernes for '+(b.closest('tr').querySelector('b')||{}).textContent+'.':'Kunne ikke sende. Prøv igjen.');drawUn()};
  ACT.apUnpenAll=async b=>{b.disabled=true;let n=0;for(const r of unRows().filter(r=>r.st==='on'))if(await unpen(r.pid,r.drill))n++;F.toast('Straffen fjernes for '+n+' trener'+(n===1?'':'e')+'.');drawUn()};
- wrapR('admin',()=>{if(isAdm()){drawUn();if(!UNRES.length)loadUn()}});
- setInterval(()=>{if(P.cur==='admin'&&isAdm()&&document.visibilityState==='visible'&&!document.activeElement?.closest?.('#apUnpen'))loadUn()},20000);
+ /* «Ombestemt deg? Fjern straff» er flyttet inn i lista «Hvem har fått straffeøving» (game3.js) */
+ wrapR('admin',()=>{const x=$('#apUnpen');if(x)x.remove()});
 
  /* spiller: ta imot «fjern straff» */
  async function unpenPoll(){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;let docs;try{docs=(await db.collection('unpen/'+uid+'/u').get()).docs}catch(e){return}if(!docs.length)return;
   const s=S();s.unpenDone=s.unpenDone||{};let changed=false,msg=[];
-  for(const doc of docs){if(s.unpenDone[doc.id])continue;const q=doc.data()||{},drill=String(q.drill||''),from=String(q.from||'');s.unpenDone[doc.id]=1;changed=true;if(!drill||!from)continue;
+  for(const doc of docs){if(s.unpenDone[doc.id])continue;const q=doc.data()||{},drill=String(q.drill||''),from=String(q.from||'');s.unpenDone[doc.id]=1;changed=true;if(!drill||!from)continue;{const g=(window.PM&&window.PM._)||{};if(!(g.admUid&&g.admUid(from)&&g.admUid(q.by||from)))continue}
    const D=s.drill;
    if(D&&String(D.id)===drill&&D.st!=='done'){if(D.pen){D.pen=null;msg.push('Øvingen du har fått, er nå uten straff.')}if($('#popDlg')&&ACT.drOpen)try{ACT.drOpen()}catch(e){}continue}
    let r=null;try{const x=await db.doc('drillres/'+from+'/r/'+drill+'_'+uid).get();r=x.exists?x.data():null}catch(e){}
@@ -132,6 +132,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
    else if(k==='xp'&&amt){s.xp=(s.xp||0)+amt;msg.push(`Du fikk tilbake ${amt} XP.`)}
    else if(k==='shame'&&s.pen&&s.pen.shame){s.pen.shame=0;msg.push('Klovnestempelet er fjernet.')}
    else if(k==='lock'&&s.pen&&s.pen.lock&&String(s.pen.lock.orig)===drill){delete s.pen.lock;if(D&&D.retake&&String(D.orig)===drill&&D.st!=='done')D.st='done';msg.push('Butikken er åpen igjen.')}
+   if(r.ff&&s.pen&&s.pen.cheat){s.pen.cheat=0;msg.push('Juksestempelet er fjernet.')}
    if(s.penTodo&&String(s.penTodo.drill)===drill){s.penTodo=null;msg.push('Du slipper den egne straffen.')}
    try{await db.doc('drillres/'+from+'/r/'+drill+'_'+uid).update({undone:1,uAt:Date.now()})}catch(e){}}
   for(const doc of docs)try{await doc.ref.delete()}catch(e){try{await db.doc('unpen/'+uid+'/u/'+doc.id).delete()}catch(_){}}

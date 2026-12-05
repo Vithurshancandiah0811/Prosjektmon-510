@@ -538,3 +538,9 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .admsay{margin-top:10px;background:#fff;border:2px solid #1d1b2e;border-left:6px solid #d8361b;border-radius:10px;padding:8px 10px}
 .admsay-h{font-size:.8em;font-weight:800;color:#d8361b;text-transform:uppercase;letter-spacing:.03em;margin-bottom:3px}
 .admsay-t{font-weight:700;font-size:1.05em;white-space:pre-wrap;word-break:break-word}
+.drpill{display:inline-block;padding:2px 9px;border-radius:999px;font-weight:700;font-size:.85em;border:2px solid #1d1b2e;white-space:nowrap}
+.drpill.ok{background:#c9f2c4}.drpill.bad{background:#ffc9bd}.drpill.bl{background:#cfe0ff}.drpill.ye{background:#fff1b0}.drpill.gr{background:#e6e4ee;color:#4a4760}
+.drsum{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.drbar{height:6px;background:#e6e4ee;border-radius:4px;margin:5px 0 2px;max-width:160px;overflow:hidden}.drbar i{display:block;height:100%;background:#2f6fd0}
+.drtab td{vertical-align:top}.drtab tr.cancel td{opacity:.6}
+.dract{white-space:nowrap;text-align:right}.drsm{padding:3px 8px!important;font-size:.8em!important;margin:0 0 4px 4px}
