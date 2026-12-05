@@ -1103,14 +1103,14 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(5,Math.min(200,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
   if(i)toast(`Fast påminnelse (${evTxt(r.every)}): ${i} spørsmål${r.txt?' · '+r.txt:''} (${r.rw} mynter per riktig)`)}
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},15000);
- /* nedtelling til faste påminnelser: når én er under 15 minutter unna, vises alle (én boble per påminnelse).
+ /* nedtelling til faste påminnelser: vises hele tiden, én boble per påminnelse.
     Boblene ligger i #pmDock nede til venstre, under felles quiz, så de aldri dekker hverandre. */
  const dock=()=>{let d=document.getElementById('pmDock');if(!d){d=document.createElement('div');d.id='pmDock';d.className='pmdock';document.body.appendChild(d)}return d};
  const PILLS=new Map();
  const cd=ms=>{const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=String(s%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+x:m+':'+x};
  setInterval(()=>{const show=REMS.length&&P.uid&&P.ready&&SOC.init&&!isAdm()&&!document.querySelector('#tabs [data-tab="admin"]');
   const list=show?REMS.map(r=>({r,left:nextAt(r)-Date.now()})).filter(x=>x.left>=0).sort((a,b)=>a.left-b.left):[];
-  const vis=list.length&&list[0].left<=15*60000?list:[];const keep=new Set(vis.map(x=>x.r.id));
+  const vis=list;const keep=new Set(vis.map(x=>x.r.id));
   for(const[id,el]of PILLS)if(!keep.has(id)){el.remove();PILLS.delete(id)}
   vis.forEach(({r,left},i)=>{let el=PILLS.get(r.id);if(!el){el=document.createElement('div');el.className='rqpill';el.setAttribute('role','timer');PILLS.set(r.id,el)}
    const d=dock();if(el.parentNode!==d||el.style.order!==String(10+i)){el.style.order=String(10+i);if(el.parentNode!==d)d.appendChild(el)}
