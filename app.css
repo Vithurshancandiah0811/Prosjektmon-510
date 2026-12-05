@@ -578,3 +578,15 @@ body:has(#v-admin.on) .admnav{display:flex}
 .tablock{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:rgb(11 15 38/.82);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .tablock .box{max-width:420px;width:100%;background:var(--card,#fff);border:3px solid var(--ink,#0b0f26);text-align:center}
 .tablock .btn{margin-top:6px}
+/* tidsgrense på spørsmål med belønning */
+.qtpill{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:9000;pointer-events:none;background:#0b0f26;color:#fff;border:2px solid #ffc92e;border-radius:999px;padding:5px 14px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 4px 12px rgb(0 0 0/.3)}
+.qtpill.soon{background:#c92a2a;border-color:#fff;animation:qtp 1s ease-in-out infinite}
+.qtpill.out{background:#495057;border-color:#adb5bd;font-size:13px}
+@keyframes qtp{50%{transform:translateX(-50%) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.qtpill.soon{animation:none}}
+@media(max-width:760px){.qtpill{top:calc(64px + env(safe-area-inset-top,0px))}}
+/* adminkontroll: glidebrytere i rutenett */
+.kcols{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.kbox .kgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 18px}
+.kbox .khelp{margin:0 0 10px;font-size:.92em}
+.kbox .kgrid+.khelp{margin:8px 0 0}
