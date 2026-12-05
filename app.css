@@ -594,3 +594,4 @@ body:has(#v-admin.on) .admnav{display:flex}
 /* lange meldinger fra admin: banneret ruller i stedet for å dekke hele skjermen */
 #admBanner .abtx p:last-child{max-height:45vh;overflow:auto;white-space:pre-line;overscroll-behavior:contain}
 .lbshame{opacity:.55}.lbshame:hover,.lbshame:focus{opacity:1}
+.lbcheat{display:inline-block;background:#d8361b;color:#fff;font-weight:800;font-size:.72em;padding:1px 6px;border-radius:6px;letter-spacing:.03em;vertical-align:middle;white-space:nowrap}
