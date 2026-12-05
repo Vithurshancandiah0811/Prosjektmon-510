@@ -680,7 +680,7 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  else if(A.tab==='xp')body=xpBody(A,scope,mode);else if(A.tab==='admin')body=admBody(A,scope,mode);else body=`<p class="muted" style="margin-top:0">Skriv påminnelsen i meldingsfeltet under.</p>`;
  const plan=abPlan(A);
  return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox(to&&to!=='online'?to:'')}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
- <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><input type="text" class="abMsg" data-sc="${scope}" maxlength="200" value="${esc(A.msg)}" placeholder="F.eks. Bra jobba! / Fokuser nå!"></label>
+ <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><textarea class="abMsg" data-sc="${scope}" maxlength="200" rows="3" placeholder="F.eks. Bra jobba! / Fokuser nå!">${esc(A.msg)}</textarea></label>
  <div class="absum"><b>Oppsummering:</b> ${plan.txt}</div><button class="btn em" data-act="abGo" data-sc="${scope}"${plan.ok?'':' disabled'}>Utfør alt</button></div>`}
 function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
  if(A.tab==='coins'){const n=Math.max(0,Math.min(100000,Math.floor(+A.n||0)));if(A.coinMode==='give'&&n)acts.push([{kind:'coins',n},'gi '+n+' mynter']);if(A.coinMode==='take'&&n)acts.push([{kind:'coins',n:-n},'ta '+n+' mynter']);if(A.coinMode==='set')acts.push([{kind:'coinsSet',n},'sett myntene til '+n+(n?'':' (ta alle)')])}
@@ -3155,6 +3155,8 @@ async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collecti
  if(cur==='admin')drawCheat()}
 const chTxt=c=>c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
 function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBox');if(!b){const h=v.querySelector('h2');const x='<div class="box gbw" id="chBox" style="margin:12px 0 16px"></div>';if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x);b=$('#chBox')}
+ /* Admin-handling rett under jukseloggen, så meldingen kan skrives uten å scrolle */
+ {const ab=v.querySelector('.actbox[data-sc="adm"]');if(ab&&b.nextElementSibling!==ab&&!ab.contains(document.activeElement)){ab.style.margin='0 0 16px';b.insertAdjacentElement('afterend',ab)}}
  if(b.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
  const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
  const who=c=>pname(c.by)||c.name||'?',hva=c=>c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'');
