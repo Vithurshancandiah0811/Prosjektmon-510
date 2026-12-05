@@ -908,7 +908,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  A.cartDel=b=>{CART.splice(+b.dataset.i,1);drawCart()};A.cartClear=()=>{CART.length=0;drawCart()};
  A.cartRun=async b=>{if(!CART.length)return;b.disabled=true;const list=CART.splice(0);await runItems(list)};
  async function runItems(LIST,extra){const db=P.db,uid=P.uid;if(!db||!LIST.length)return;const note=(document.querySelector('.actbox .abMsg')||{}).value||'';let i=0,done=0;const gone={};
-  for(const it of LIST){try{await db.collection('gifts/'+it.pid+'/g').add({...it.g,note:(it.g.note||note).slice(0,200),from:uid,at:Date.now()+i++});done++;if(it.g.kind==='monTakeId'&&it.g.k==='mt')(gone[it.pid]=gone[it.pid]||[]).push(it.g.mid)}catch(e){}}
+  for(const it of LIST){try{await db.collection('gifts/'+it.pid+'/g').add({...it.g,note:(it.g.note||note).slice(0,2000),from:uid,at:Date.now()+i++});done++;if(it.g.kind==='monTakeId'&&it.g.k==='mt')(gone[it.pid]=gone[it.pid]||[]).push(it.g.mid)}catch(e){}}
   for(const[pid,ids]of Object.entries(gone)){try{const d=await db.doc('mtgone/'+pid).get();const old=d.exists&&Array.isArray((d.data()||{}).ids)?d.data().ids:[];await db.doc('mtgone/'+pid).set({ids:[...new Set([...old,...ids])].slice(-50),at:Date.now()})}catch(e){}}
   const ppl=new Set(LIST.map(x=>x.pid)).size;setTimeout(()=>F.toast(`Utført: ${done} handling${done===1?'':'er'} for ${ppl} spiller${ppl===1?'':'e'}.${extra||''}`),30);drawCart();setTimeout(()=>loadInv(true),4000)};
  function cartHtml(){if(!CART.length)return`<div class="cartbox empty"><b>🧺 Kurv</b><span class="muted">Velg noe i en fane og trykk «Legg i kurven». Bytt fane og legg til mer. Til slutt trykker du «Utfør alt».</span></div>`;
@@ -1024,7 +1024,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const P=window.PMB;if(!P||!window.PM||!window.PM._||!window.PM._.SOC)return;const F=P.fn,ACT=P.ACT,X=window.PM._,SOC=X.SOC;
  const esc=F.esc,toast=F.toast;
  const RQ={t:'alle',n:5,rw:25,ev:60,txt:'',busy:false};
- const RW=[5,10,25,50,100,200];
+
  const EV=[[5,'Hvert 5. minutt'],[10,'Hvert 10. minutt'],[15,'Hvert kvarter'],[30,'Hver halvtime'],[60,'Hver time'],[120,'Hver 2. time'],[180,'Hver 3. time'],[240,'Hver 4. time'],[360,'Hver 6. time'],[720,'2 ganger om dagen'],[1440,'1 gang om dagen']];
  let REMS=[],remAt=0;/* flere faste spørsmålspåminnelser kan være på samtidig */
  /* Angre sletting av påminnelser: det som ble slettet huskes i ett døgn på denne enheten */
@@ -1036,6 +1036,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  const evTxt=m=>{const e=EV.find(x=>x[0]===m);return e?e[1].toLowerCase():m%1440===0?'hver '+m/1440+'. dag':m%60===0?'hver '+m/60+'. time':'hvert '+m+'. minutt'};
  const hm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
  const clampN=v=>Math.max(1,Math.min(50,Math.round(+v)||1));
+ const clampRw=v=>Math.max(1,Math.min(10000,Math.round(+v)||25));
  /* helt tilfeldige spørsmål (før: svakeste først, som ga de samme spørsmålene om og om igjen) */
  function pickWeak(qs,tp,n,topic){const pool=P.MCQ.filter(q=>q&&q.id&&(topic==='alle'||q.t===topic));
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}return pool.slice(0,n)}
@@ -1058,7 +1059,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   return`<h3>Til alle som er pålogget (${on.length})</h3>
   <label class="sl2"><span>Spørsmål fra tema</span><select id="rqT"><option value="alle">Alle temaer</option>${Object.keys(TOP).map(k=>`<option value="${k}"${RQ.t===k?' selected':''}>${esc(TOP[k].n)}</option>`).join('')}</select></label>
   <div class="rqrow"><label class="sl2"><span>Antall spørsmål</span><input type="number" id="rqN" min="1" max="50" step="1" inputmode="numeric" value="${RQ.n}"></label>
-  <label class="sl2"><span>Mynter per riktig svar</span><select id="rqRw">${RW.map(v=>`<option value="${v}"${RQ.rw===v?' selected':''}>${v} mynter</option>`).join('')}</select></label></div>
+  <label class="sl2"><span>Mynter per riktig svar</span><input type="number" id="rqRw" min="1" max="10000" step="1" inputmode="numeric" value="${RQ.rw}"></label></div>
   <button class="btn em" data-act="rqSend"${on.length&&!RQ.busy?'':' disabled'}>${RQ.busy?'Sender …':`Send ${RQ.n} spørsmål til alle pålogget`}</button>
   <p class="muted" style="margin:8px 0 0">Bare de som er pålogget nå får spørsmålene. Hver spiller får sine egne, helt tilfeldige spørsmål. Riktig svar gir <b>${RQ.rw} mynter</b>.</p>
   <h3 style="margin-top:18px">Fast påminnelse</h3>
@@ -1066,7 +1067,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   ${(X.rems?X.rems():[]).map(r=>`<div class="rqon"><b>Tekstpåminnelse på:</b> «${esc(r.text)}» ${evTxt(+r.every)}<div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqTxtOff" data-id="${esc(r.id)}">Slå av denne</button></div></div>`).join('')}
   ${REMS.length?REMS.map((r,i)=>`<div class="rqon"><b>${REMS.length>1?(i+1)+'. ':''}På:</b> ${remDesc(r)}<br><small>Satt kl. ${hm(r.set)} · neste kl. ${hm(nextAt(r))}${r.txt?' · «'+esc(r.txt)+'»':''}</small><div class="row" style="margin-top:8px"><button class="btn ghost" data-act="rqRemDel" data-id="${esc(r.id)}">Fjern denne</button></div></div>`).join(''):'<p class="muted" style="margin:0 0 6px">Ingen fast påminnelse er på.</p>'}
   <label class="sl2"><span>Hvor ofte</span><select id="rqEv">${EV.map(([v,n])=>`<option value="${v}"${RQ.ev===v?' selected':''}>${n}</option>`).join('')}</select></label>
-  <label class="sl2"><span>Melding (valgfri)</span><textarea id="rqTxt" class="msgTa" maxlength="160" rows="3" placeholder="F.eks. Tid for en runde!">${esc(RQ.txt)}</textarea></label>
+  <label class="sl2"><span>Melding (valgfri)</span><textarea id="rqTxt" class="msgTa" maxlength="1000" rows="3" placeholder="F.eks. Tid for en runde!">${esc(RQ.txt)}</textarea></label>
   <button class="btn" data-act="rqRemSave"${REMS.length>=10?' disabled':''}>${REMS.length?'➕ Legg til ny påminnelse':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}</button>
   <p class="muted" style="margin:8px 0 0">Bruker tema, antall og mynter fra over. Tiden regnes fra når du starter den. Du kan ha flere påminnelser på samtidig (opptil 10). Bare spillere som er pålogget når tiden er inne, får spørsmålene.</p>`}
  function inject(){if(!isAdm())return;const b=document.querySelector('#v-admin [data-act="admQuizAll"]');const box=b&&b.closest('.box');if(!box||box.contains(document.activeElement)&&box.dataset.rq)return;
@@ -1074,14 +1075,14 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  {const o=P.R.admin;if(o)P.R.admin=(...a)=>{const r=o(...a);try{if(!box())inject();else refresh()}catch(e){console.error(e)}return r}}
  const box=()=>document.querySelector('#v-admin .rqbox');
  function refresh(){const bx=box(),ae=document.activeElement;if(bx&&!(bx.contains(ae)&&/^(INPUT|SELECT|TEXTAREA)$/.test(ae.tagName)))bx.innerHTML=boxHtml(online())}
- document.addEventListener('input',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);const b=document.querySelector('[data-act="rqSend"]');if(b&&!RQ.busy)b.textContent=`Send ${RQ.n} spørsmål til alle pålogget`;const c=document.querySelector('[data-act="rqRemSave"]');if(c)c.textContent=`${REMS.length?'➕ Legg til ny påminnelse':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}`}else if(t.id==='rqTxt')RQ.txt=t.value},true);
- document.addEventListener('change',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);t.value=RQ.n}else if(t.id==='rqT')RQ.t=t.value;else if(t.id==='rqRw')RQ.rw=+t.value||25;else if(t.id==='rqEv')RQ.ev=+t.value||60;else return;setTimeout(refresh,0)},true);
+ document.addEventListener('input',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);const b=document.querySelector('[data-act="rqSend"]');if(b&&!RQ.busy)b.textContent=`Send ${RQ.n} spørsmål til alle pålogget`;const c=document.querySelector('[data-act="rqRemSave"]');if(c)c.textContent=`${REMS.length?'➕ Legg til ny påminnelse':'Start påminnelse'}: ${RQ.n} spørsmål ${evTxt(RQ.ev)}`}else if(t.id==='rqTxt')RQ.txt=t.value;else if(t.id==='rqRw'){RQ.rw=clampRw(t.value);document.querySelectorAll('.rqbox p.muted b').forEach(b=>{if(/mynter$/.test(b.textContent))b.textContent=RQ.rw+' mynter'})}},true);
+ document.addEventListener('change',e=>{const t=e.target;if(t.id==='rqN'){RQ.n=clampN(t.value);t.value=RQ.n}else if(t.id==='rqT')RQ.t=t.value;else if(t.id==='rqRw'){RQ.rw=clampRw(t.value);t.value=RQ.rw}else if(t.id==='rqEv')RQ.ev=+t.value||60;else return;setTimeout(refresh,0)},true);
  ACT.rqSend=async()=>{if(RQ.busy)return;const n=clampN((document.getElementById('rqN')||{}).value||RQ.n);RQ.n=n;const on=online();if(!on.length){toast('Ingen andre er pålogget nå.');return}
   RQ.busy=true;refresh();let tot=0;try{for(const id of on)tot+=await sendTo(id,n,RQ.t,RQ.rw,P.uid)}finally{RQ.busy=false}refresh();toast(`${n} spørsmål sendt til ${on.length} pålogget (${RQ.rw} mynter per riktig)`);window.PMLOG&&window.PMLOG(`❓ ${n} spørsmål til alle pålogget (${RQ.rw} mynter per riktig)`,on,1)};
  /* «Send spørsmål» på en enkelt spiller bruker samme valg */
  ACT.admQuiz=async b=>{const id=b.dataset.id;const n=clampN(RQ.n);try{const k=await sendTo(id,n,RQ.t,RQ.rw,P.uid);toast(k+' spørsmål sendt til '+((SOC.pl[id]||{}).name||'spilleren'));window.PMLOG&&window.PMLOG('❓ '+k+' spørsmål',[id])}catch(e){toast('Kunne ikke sende.')}};
  ACT.admQuizAll=ACT.rqSend;
- ACT.rqRemSave=async()=>{await loadRem();if(REMS.length>=10){toast('Du kan ha opptil 10 påminnelser. Fjern en først.');return}const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,160),id:Date.now().toString(36)};
+ ACT.rqRemSave=async()=>{await loadRem();if(REMS.length>=10){toast('Du kan ha opptil 10 påminnelser. Fjern en først.');return}const r={on:true,by:P.uid,set:Date.now(),every:RQ.ev,n:clampN(RQ.n),t:RQ.t,rw:RQ.rw,txt:String(RQ.txt||'').trim().slice(0,1000),id:Date.now().toString(36)};
   try{await saveRems([...REMS,r]);refresh();toast(`Påminnelse lagt til: ${r.n} spørsmål ${evTxt(r.every)}, første kl. ${hm(nextAt(r))}`);window.PMLOG&&window.PMLOG(`❓ Fast spørsmål-påminnelse til alle: ${r.n} spørsmål ${evTxt(r.every)}`,[],1);window.PM_UNDO&&window.PM_UNDO('Påminnelse lagt til',async()=>{await loadRem();await saveRems(REMS.filter(x=>x.id!==r.id));refresh();toast('Påminnelsen er fjernet igjen.')})}catch(e){toast('Kunne ikke lagre påminnelsen.')}};
  ACT.rqTxtOff=async b=>{try{const id=b&&b.dataset&&b.dataset.id,r=(X.rems?X.rems():[]).find(x=>x.id===id);if(!r)return;undoPut('txt',{...r});await X.remDel(r.id);toast('Tekstpåminnelsen er slått av.');window.PM_UNDO&&window.PM_UNDO('Tekstpåminnelsen er slått av',()=>ACT.rqUndoTxt())}catch(e){toast('Kunne ikke slå den av.')}setTimeout(refresh,300)};
  ACT.rqRemDel=async b=>{try{await loadRem();const id=b&&b.dataset&&b.dataset.id,r=REMS.find(x=>x.id===id)||(!id&&REMS[0]);if(!r)return;undoPut('q',{...r});await saveRems(REMS.filter(x=>x!==r));refresh();toast('Påminnelsen er fjernet.');window.PM_UNDO&&window.PM_UNDO('Påminnelsen er fjernet',()=>ACT.rqUndoQ())}catch(e){toast('Kunne ikke fjerne påminnelsen.')}};
@@ -1100,7 +1101,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const late=Date.now()-(r.set+slot*per);S.remQs[r.id]=slot;F.saveS();
   if(late>180000||document.visibilityState!=='visible'&&late>60000)return;/* bare til de som er pålogget når tiden er inne */
   const list=pickWeak(S.q||{},S.tp||{},clampN(r.n),r.t||'alle');let i=0;
-  for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(5,Math.min(200,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
+  for(const q of list){try{await P.db.collection('quiz/'+P.uid+'/q').add({qid:q.id,from:r.by,rw:Math.max(1,Math.min(10000,+r.rw||25)),at:Date.now()+i});i++}catch(e){}}
   if(i)toast(`Fast påminnelse (${evTxt(r.every)}): ${i} spørsmål${r.txt?' · '+r.txt:''} (${r.rw} mynter per riktig)`)}
  let busy=false;setInterval(async()=>{if(busy)return;busy=true;try{await tick()}catch(e){}busy=false},15000);
  /* nedtelling til faste påminnelser: vises hele tiden, én boble per påminnelse.
@@ -1273,10 +1274,10 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const out=[];for(let k=0;k<jobs.length;k+=25){await Promise.all(jobs.slice(k,k+25).map(async([a,b])=>{try{const r=await P.db.collection('chats/'+pk(a,b)+'/m').orderBy('at','desc').limit(1).get();if(r.docs&&r.docs.length){const m=r.docs[0].data()||{};out.push({a,b,last:m,at:+m.at||0})}}catch(e){}}))}
   AC.pairs=out.sort((x,y)=>y.at-x.at);AC.at=Date.now();AC.busy=false;draw()}
  async function loadOpen(){const o=AC.open;if(!o||!P.db)return;try{const r=await P.db.collection('chats/'+pk(o.a,o.b)+'/m').orderBy('at','desc').limit(80).get();if(AC.open!==o)return;AC.msgs=r.docs.map(d=>d.data()||{}).sort((p,q)=>(+p.at||0)-(+q.at||0));draw()}catch(e){}}
- function logHtml(){const o=AC.open;return AC.msgs.length?AC.msgs.map(m=>{const adm=X.admUid(m.from);return`<div class="acm${adm?' adm':''}${m.from===o.a?' l':m.from===o.b?' r':''}"><small>${esc(adm&&m.from!==o.a&&m.from!==o.b?'👑 Admin '+nm(m.from):nm(m.from))} · ${hm(m.at)}</small><span>${esc(String(m.text||'').slice(0,300))}</span></div>`}).join(''):'<p class="muted" style="margin:0">Ingen meldinger.</p>'}
+ function logHtml(){const o=AC.open;return AC.msgs.length?AC.msgs.map(m=>{const adm=X.admUid(m.from);return`<div class="acm${adm?' adm':''}${m.from===o.a?' l':m.from===o.b?' r':''}"><small>${esc(adm&&m.from!==o.a&&m.from!==o.b?'👑 Admin '+nm(m.from):nm(m.from))} · ${hm(m.at)}</small><span>${esc(String(m.text||'').slice(0,2000))}</span></div>`}).join(''):'<p class="muted" style="margin:0">Ingen meldinger.</p>'}
  function html(){if(AC.open){const o=AC.open;return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">💬 ${esc(nm(o.a))} ↔ ${esc(nm(o.b))}</h3><button class="btn ghost" data-act="acBack">Tilbake</button></div>
    <div class="aclog" id="acLog">${logHtml()}</div>
-   <form class="acf" id="acForm" autocomplete="off"><input type="text" id="acIn" maxlength="300" placeholder="Skriv som admin …" value="${esc(AC.draft)}"><button class="btn em" type="submit"${AC.sending?' disabled':''}>Send</button></form>
+   <form class="acf" id="acForm" autocomplete="off"><input type="text" id="acIn" maxlength="2000" placeholder="Skriv som admin …" value="${esc(AC.draft)}"><button class="btn em" type="submit"${AC.sending?' disabled':''}>Send</button></form>
    <p class="muted" style="margin:6px 0 0">De ser meldingen din merket som admin. De får ikke vite at du har lest chatten.</p>`}
   return`<div class="row" style="justify-content:space-between"><h3 style="margin:0">💬 Alle chatter (${AC.pairs.length})</h3><button class="btn ghost" data-act="acScan"${AC.busy?' disabled':''}>${AC.busy?'Leter …':'Oppdater'}</button></div>
   <p class="muted" style="margin:6px 0 10px">Les chattene mellom spillerne og skriv i dem hvis du vil. Spillerne ser ikke at du har lest.</p>
@@ -1287,7 +1288,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   const h=html();if(box.dataset.h===h)return;const lg0=box.querySelector('#acLog'),st=lg0?lg0.scrollTop:null,end=lg0?lg0.scrollTop+lg0.clientHeight>=lg0.scrollHeight-20:true;
   box.innerHTML=h;box.dataset.h=h;const lg=box.querySelector('#acLog');if(lg)lg.scrollTop=end||st==null?lg.scrollHeight:st;
   const f=box.querySelector('#acForm');if(f){f.addEventListener('submit',e=>{e.preventDefault();send()});const i=box.querySelector('#acIn');i.addEventListener('input',()=>{AC.draft=i.value});i.addEventListener('keydown',e=>e.stopPropagation())}}
- async function send(){const o=AC.open,i=document.getElementById('acIn');const t=(i&&i.value||'').trim().slice(0,300);if(!o||!t||AC.sending)return;AC.sending=true;
+ async function send(){const o=AC.open,i=document.getElementById('acIn');const t=(i&&i.value||'').trim().slice(0,2000);if(!o||!t||AC.sending)return;AC.sending=true;
   try{const at=Date.now();await P.db.collection('chats/'+pk(o.a,o.b)+'/m').add({from:P.uid,text:t,at,adm:1});
    [o.a,o.b].forEach(id=>P.db.collection('inbox/'+id+'/n').add({from:P.uid,text:t.slice(0,140),at,adm:1}).catch(()=>{}));
    AC.draft='';if(i)i.value='';F.toast('Sendt i chatten til '+nm(o.a)+' og '+nm(o.b))}catch(e){F.toast('Kunne ikke sende.')}AC.sending=false;box0().dataset.h='';await loadOpen();const lg=document.getElementById('acLog');if(lg)lg.scrollTop=lg.scrollHeight}
@@ -1552,6 +1553,13 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   s.restoreDone[d.id]=Date.now();F.saveS();const after=summary(s);
   try{await db.doc('bk/'+uid+'/log/'+d.id).set({at:Date.now(),kind:d.kind,before,after,done})}catch(e){}
   try{F.render()}catch(e){}backup(true);
+  /* satt tilbake på grunn av juks: egen melding som forklarer hvorfor og hva som endret seg */
+  if(d.cheat&&d.kind==='state'){const c=d.cheat,tf=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'long',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}),df=(a,b,u)=>{const n=b-a;return`<tr><td>${u}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n" style="color:${n<0?'#c92a2a':'inherit'}">${n>0?'+':''}${n}</td></tr>`};
+   const w=document.createElement('div');w.className='dlg on';w.style.zIndex=75;w.setAttribute('role','alertdialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','cbH');
+   w.innerHTML=`<div class="box" style="max-width:460px;text-align:center"><div style="font-size:44px" aria-hidden="true">🚨</div><h3 id="cbH">Ikke juks, admin fanga deg! 🤡</h3><p style="font-size:1.15em;margin:0 0 8px"><b>goofy ahhh goofy ahh</b></p><p>Du ${esc(c.what||'jukset')}${c.where?' ('+esc(c.where)+')':''}${c.when?' '+esc(tf(c.when)):''}.</p><p>Admin har derfor satt fremgangen din tilbake til slik den var <b>${esc(tf(c.to||d.at))}</b>. Alt du fikk etter det, er borte.</p><div class="scroll"><table style="margin:8px auto"><thead><tr><th></th><th class="n">Før</th><th class="n">Nå</th><th class="n">Endring</th></tr></thead><tbody>${df(before.coins,after.coins,'Mynter')}${df(before.xp,after.xp,'XP')}${df(before.mons,after.mons,'Monstre')}</tbody></table></div><p class="muted" style="font-size:.92em">Spill ærlig, så skjer ikke dette igjen.</p><button class="btn em" type="button">Jeg skjønner</button></div>`;
+   w.querySelector('button').onclick=()=>w.remove();document.body.appendChild(w);try{F.hdr()}catch(e){}
+   /* gi admin beskjed om at meldingen er levert */
+   try{await db.collection('cheat').add({by:uid,name:String(s.name||'Trener').slice(0,16),at:Date.now(),kind:'seen',ref:d.id})}catch(e){}return}
   if(done.length){const w=document.createElement('div');w.className='dlg on';w.style.zIndex=75;w.innerHTML=`<div class="box" style="max-width:420px;text-align:center"><div style="font-size:40px">🛟</div><h3>Fremgangen din er reparert</h3><p>Noe av det du hadde forsvant på grunn av en feil i spillet. Admin har lagt det tilbake:</p><p><b>${done.map(esc).join(' · ')}</b></p><button class="btn em" type="button">Takk!</button></div>`;w.querySelector('button').onclick=()=>w.remove();document.body.appendChild(w)}}
  setInterval(()=>{try{checkRestore()}catch(e){}},30000);setTimeout(()=>{try{checkRestore()}catch(e){}},12000);
 })();
