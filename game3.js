@@ -3214,12 +3214,12 @@ document.addEventListener('keyup',e=>{const c=e.code||'',k=e.key||'';
 addEventListener('blur',()=>{const m=MS_;MS_=null;if(m&&!m.other&&Date.now()-m.at<4000)shot(PLAT+'+Shift (skjermverktøy)')});
 addEventListener('beforeprint',()=>shot('utskrift'));
 /* admin: varsel og liste */
-let CHEAT=[];
-async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(300).get();CHEAT=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}
+let CHEAT=[],CHEAT_ALL=[];
+async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collection('cheat').orderBy('at','desc').limit(300).get();CHEAT_ALL=r.docs.map(d=>({id:d.id,...(d.data()||{})}));CHEAT=CHEAT_ALL.filter(c=>c.kind!=='seen')}catch(e){return}
  let last=0;try{last=+localStorage.getItem('pm-cheat-seen')||0}catch(e){}if(!last)last=Date.now()-36e5;
- const fresh=CHEAT.filter(c=>+c.at>last&&c.by!==uid);
+ const fresh=CHEAT_ALL.filter(c=>+c.at>last&&c.by!==uid);
  if(fresh.length){try{localStorage.setItem('pm-cheat-seen',String(Math.max(...fresh.map(c=>+c.at))))}catch(e){}
-  fresh.slice(0,3).reverse().forEach(c=>miniNote(c.kind==='shot'?'📸 Skjermbilde':'🚨 Mulig juks',pname(c.by)||c.name,chTxt(c)+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
+  fresh.slice(0,3).reverse().forEach(c=>c.kind==='seen'?miniNote('✅ Juksmelding levert',pname(c.by)||c.name,'har fått melding om at hen ble tatt for juks og satt tilbake.'):miniNote(c.kind==='shot'?'📸 Skjermbilde':'🚨 Mulig juks',pname(c.by)||c.name,chTxt(c)+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
   if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se jukseloggen i Admin.')}
  if(cur==='admin')drawCheat()}
 const chTxt=c=>c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
@@ -3246,11 +3246,10 @@ ACT.chBack=async b=>{if(!isAdm()||!db)return;const c=CHEAT.find(x=>x.id===b.data
  try{const sn=await chSnap(c);if(!sn){toast('Fant ingen lagret fremgang fra før juksen for '+nm+'.');return}
   let v={};try{v=JSON.parse(sn.s)}catch(e){toast('Kopien er ødelagt.');return}const p=SOC.pl[c.by]||{};const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   if(!confirm(`Sette ${nm} tilbake til ${t(sn.at)} (${sn.src})?\n\nDa: ${+v.coins||0} mynter · ${+v.xp||0} XP · ${Array.isArray(v.mons)?v.mons.length:0} monstre\nNå: ${p.coins!=null?+p.coins+' mynter · ':''}${+p.xp||0} XP · ${+p.mons||0} monstre\n\nAlt hen har fått etter dette forsvinner. Det skjer neste gang hen er pålogget (innen 30 sekunder hvis hen er på nå).`))return;
-  const r={id:'j'+Date.now().toString(36),by:uid,kind:'state',s:sn.s,from:'før juks '+t(sn.at),at:Date.now()};let ok=false;
+  const r={id:'j'+Date.now().toString(36),by:uid,kind:'state',s:sn.s,from:'før juks '+t(sn.at),at:Date.now(),cheat:{when:+c.at,to:sn.at,what:c.kind==='shot'?'tok skjermbilde av et spørsmål':'gikk ut og inn av spillet mens et spørsmål var åpent',where:String(c.where||'').slice(0,40)}};let ok=false;
   for(const pa of ['restore/'+c.by,'config/restore-'+c.by]){try{await db.doc(pa).set(r);ok=true;break}catch(e){}}
   if(!ok){toast('Kunne ikke sende tilbakestillingen.');return}
-  try{await db.collection('gifts/'+c.by+'/g').add({kind:'remind',from:uid,note:'Fremgangen din er satt tilbake til '+t(sn.at)+' fordi du jukset.',at:Date.now()})}catch(e){}
-  glMsg('↩️ Satt tilbake til før juks ('+t(sn.at)+')',[c.by]);toast(nm+' settes tilbake til '+t(sn.at)+'.')}
+  glMsg('↩️ Satt tilbake til før juks ('+t(sn.at)+')',[c.by]);toast(nm+' settes tilbake til '+t(sn.at)+' og får en melding om hvorfor.')}
  catch(e){toast('Kunne ikke tilbakestille ('+(e&&e.message||'feil')+').')}finally{b.disabled=false}};
 ACT.chOnly=b=>{CHEAT_F=CHEAT_F===b.dataset.id?'alle':b.dataset.id;drawCheat()};
 ACT.chRef=()=>loadCheat();
@@ -3285,7 +3284,7 @@ document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.tar
 ACT.txRef=()=>loadTx();
 {const _a=R.admin;R.admin=()=>{_a();drawTx();if(!TX.length)loadTx()}}
 setInterval(()=>{if(isAdm()&&cur==='admin'&&document.visibilityState==='visible')loadTx()},20000);
-ACT.chClear=async b=>{if(!isAdm()||!db)return;if(!confirm('Tømme hele juksloggen? Det kan ikke angres.'))return;b.disabled=true;for(const c of CHEAT)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];drawCheat();toast('Listen er tømt.')};
+ACT.chClear=async b=>{if(!isAdm()||!db)return;if(!confirm('Tømme hele juksloggen? Det kan ikke angres.'))return;b.disabled=true;for(const c of CHEAT_ALL)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];CHEAT_ALL=[];drawCheat();toast('Listen er tømt.')};
 {const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat()}}
 setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
 const HOOK={wrap:(k,f)=>{if(k==='step')step=f(step);else if(k==='mapSvg')mapSvg=f(mapSvg);else if(k==='enterB')enterB=f(enterB)},travel:(r,x,y)=>travel(r,x,y),pos:()=>pos(),tile:(x,y)=>tile(x,y),moveTo:(x,y)=>moveTo(x,y),WALK:c=>WALK(c),GS,FLY,BLD,EXN,coin:n=>coin(n),isAdm:()=>imAdm(),pname:id=>pname(id),sfx:k=>sfx(k),posDirty:()=>posDirty(),outfit:()=>outfit()};
