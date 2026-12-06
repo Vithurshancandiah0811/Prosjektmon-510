@@ -3352,11 +3352,15 @@ let CHEAT_F='alle';
 /* ↩ Tilbakestill: spilleren får fremgangen fra rett før juksen (øyeblikksbildet i bk/<id>/cheat/, ellers siste timesbackup før juksen).
    Sendes som restore/<id> med by = admin; spillerens app godtar bare gjenoppretting fra en admin (se checkRestore i app.js). */
 async function chSnap(c){if(c.snap){try{const d=await db.doc('bk/'+c.by+'/cheat/'+c.snap).get();const v=d.exists?d.data():null;if(v&&v.s)return{s:v.s,at:+v.at||+c.at,src:'rett før juksen'}}catch(e){}}
- try{const h=await db.collection('bk/'+c.by+'/h').get();const b=h.docs.map(d=>d.data()).filter(x=>x&&x.s&&+x.at<+c.at).sort((a,b_)=>(+b_.at||0)-(+a.at||0))[0];if(b)return{s:b.s,at:+b.at,src:'sikkerhetskopi fra før juksen'}}catch(e){}return null}
+ try{const h=await db.collection('bk/'+c.by+'/h').get();const b=h.docs.map(d=>d.data()).filter(x=>x&&x.s&&+x.at<+c.at).sort((a,b_)=>(+b_.at||0)-(+a.at||0))[0];if(b)return{s:b.s,at:+b.at,src:'sikkerhetskopi fra før juksen'}}catch(e){}
+ /* ingen kopi fra før juksen (f.eks. juks før øyeblikksbildene fantes): tilby den eldste kopien vi har, og si tydelig at den er fra etter juksen */
+ const L=[];try{(await db.collection('bk/'+c.by+'/h').get()).docs.forEach(d=>{const x=d.data()||{};if(x.s)L.push({s:x.s,at:+x.at||0,src:'eldste sikkerhetskopi'})})}catch(e){}
+ try{(await db.collection('bk/'+c.by+'/cheat').get()).docs.forEach(d=>{const x=d.data()||{};if(x.s)L.push({s:x.s,at:+x.at||0,src:'øyeblikksbilde ved en senere juks'})})}catch(e){}
+ L.sort((a,b_)=>a.at-b_.at);return L[0]?{...L[0],late:true}:null}
 ACT.chBack=async b=>{if(!isAdm()||!db)return;const c=CHEAT.find(x=>x.id===b.dataset.id);if(!c){toast('Fant ikke hendelsen.');return}const nm=pname(c.by)||c.name||'spilleren';b.disabled=true;
  try{const sn=await chSnap(c);if(!sn){toast('Fant ingen lagret fremgang fra før juksen for '+nm+'.');return}
   let v={};try{v=JSON.parse(sn.s)}catch(e){toast('Kopien er ødelagt.');return}const p=SOC.pl[c.by]||{};const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  if(!confirm(`Sette ${nm} tilbake til ${t(sn.at)} (${sn.src})?\n\nDa: ${+v.coins||0} mynter · ${+v.xp||0} XP · ${Array.isArray(v.mons)?v.mons.length:0} monstre\nNå: ${p.coins!=null?+p.coins+' mynter · ':''}${+p.xp||0} XP · ${+p.mons||0} monstre\n\nAlt hen har fått etter dette forsvinner. Det skjer neste gang hen er pålogget (innen 30 sekunder hvis hen er på nå).`))return;
+  if(!confirm(`${sn.late?`⚠️ Det finnes ingen lagret fremgang fra før juksen (${t(c.at)}). Det nærmeste er fra ${t(sn.at)}, ${Math.max(1,Math.round((sn.at-(+c.at))/6e4))} min ETTER juksen, så noe av det hen jukset seg til kan være med.\n\n`:''}Sette ${nm} tilbake til ${t(sn.at)} (${sn.src})?\n\nDa: ${+v.coins||0} mynter · ${+v.xp||0} XP · ${Array.isArray(v.mons)?v.mons.length:0} monstre\nNå: ${p.coins!=null?+p.coins+' mynter · ':''}${+p.xp||0} XP · ${+p.mons||0} monstre\n\nAlt hen har fått etter dette forsvinner. Det skjer neste gang hen er pålogget (innen 30 sekunder hvis hen er på nå).`))return;
   const r={id:'j'+Date.now().toString(36),by:uid,kind:'state',s:sn.s,from:'før juks '+t(sn.at),at:Date.now(),cheat:{when:+c.at,to:sn.at,what:c.kind==='shot'?'tok skjermbilde av et spørsmål':'gikk ut og inn av spillet mens et spørsmål var åpent',where:String(c.where||'').slice(0,40)}};let ok=false;
   for(const pa of ['restore/'+c.by,'config/restore-'+c.by]){try{await db.doc(pa).set(r);ok=true;break}catch(e){}}
   if(!ok){toast('Kunne ikke sende tilbakestillingen.');return}
