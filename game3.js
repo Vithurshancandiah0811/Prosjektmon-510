@@ -756,7 +756,7 @@ let pgI=0;setInterval(async()=>{if(!SOC.init||!isAdm()||document.visibilityState
 const AB={};
 function abS(scope,to){if(!AB[scope])AB[scope]={to:new Set(to&&to!=='online'?[to]:[]),tab:'coins',coinMode:'give',n:10,lv:10,sel:new Set(),clMode:'give',itMode:'give',it:{},msg:'',xpMode:'take',xpN:500,ptsMode:'take',ptsN:100,admMode:'add',monMode:'give'};if(!AB[scope].monMode)AB[scope].monMode='give';if(!AB[scope].ptsMode){AB[scope].ptsMode='take';AB[scope].ptsN=100}if(AB[scope].tab==='take'){AB[scope].tab='mon';AB[scope].monMode='take'}return AB[scope]}
 const AB_TABS=[['coins','Mynter'],['xp','XP'],['pts','Poeng'],['mon','Monstre'],['cl','Klær og biler'],['item','Gjenstander'],['admin','Admin-rolle'],['remind','Påminnelse']];
-function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to),others=[...(SOC.pl[uid]?[uid]:[]),...Object.keys(SOC.pl).filter(x=>x!==uid).sort((a,b)=>(isOnline(b)-isOnline(a))||pname(a).localeCompare(pname(b)))];
+function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to),others=Object.keys(SOC.pl).sort((a,b)=>/* sist pålogget først */((+(SOC.pl[b]||{}).last||0)-(+(SOC.pl[a]||{}).last||0))||pname(a).localeCompare(pname(b)));
  const coinsOf=id=>coinsNow(id);
  /* på en enkelt spillers side gjelder admin-handlingen bare den spilleren */
  const one=scope!=='adm';if(one)A.to=new Set([to]);
