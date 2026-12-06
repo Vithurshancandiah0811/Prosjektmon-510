@@ -145,7 +145,10 @@ begin
     if public.pm_num(d->'mons') > jsonb_array_length(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end) then
       d := jsonb_set(d, '{mons}', to_jsonb(jsonb_array_length(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end))); new.data := d;
     end if;
-    if public.pm_num(d->'lv') > 50 then d := jsonb_set(d, '{lv}', '50'::jsonb); new.data := d; end if;
+    -- partnerens nivå kan ikke være høyere enn det sterkeste monsteret i fremgangen (og aldri over 50)
+    if public.pm_num(d->'lv') > least(50, greatest(1, coalesce((select max(public.pm_num(m->'lv')) from jsonb_array_elements(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end) m), 1))) then
+      d := jsonb_set(d, '{lv}', to_jsonb(least(50, greatest(1, coalesce((select max(public.pm_num(m->'lv')) from jsonb_array_elements(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end) m), 1))))); new.data := d;
+    end if;
     if public.pm_num(d->'coins') > public.pm_num(ok->'coins') then d := jsonb_set(d, '{coins}', coalesce(ok->'coins', '0'::jsonb)); new.data := d; end if;
     if public.pm_num(d->'xp') > public.pm_num(ok->'xp') then d := jsonb_set(d, '{xp}', coalesce(ok->'xp', '0'::jsonb)); new.data := d; end if;
     ok := null;
