@@ -40,6 +40,9 @@ create table if not exists public.pm_wallet(
   free_until timestamptz
 );
 alter table public.pm_wallet add column if not exists hw_at timestamptz;
+alter table public.pm_wallet add column if not exists out numeric not null default 0;   -- betalinger sendt, ikke trukket ennå (se betalingsvakt.sql)
+alter table public.pm_wallet add column if not exists paid numeric not null default 0;  -- mynter trukket, ikke sendt ennå
+alter table public.pm_wallet add column if not exists paid_at timestamptz;
 alter table public.pm_wallet enable row level security;
 -- Ingen policies: appen kan verken lese eller endre pm_wallet eller pm_audit.
 
@@ -70,7 +73,7 @@ declare
   d jsonb; od jsonb;
   g record;
   gd jsonb; ogd jsonb;
-  admclaim boolean := false; ptsclaim boolean := false; hwcap numeric;
+  admclaim boolean := false; ptsclaim boolean := false; hwcap numeric; dec numeric; t numeric;
   why text := '';
   ccap constant numeric := 2500;  crate constant numeric := 0.5;   -- mynter per sekund
   xcap constant numeric := 2500;  xrate constant numeric := 0.5;   -- XP per sekund
@@ -120,7 +123,7 @@ begin
             where not (case when jsonb_typeof(od->'restoreDone') = 'object' then od->'restoreDone' else '{}'::jsonb end ? k)
               and exists(select 1 from public.docs x where x.path in ('restore/' || me, 'config/restore-' || me)
                          and x.data->>'id' = k and public.pm_mv_admin(x.data->>'by'))) then
-    update public.pm_wallet set c = least(w.c, 500), x = least(w.x, 500), hw = nc, hw_at = now(), at = now(),
+    update public.pm_wallet set c = least(w.c, 500), x = least(w.x, 500), hw = nc, hw_at = now(), at = now(), out = 0, paid = 0,
       free_until = now() + interval '3 minutes' where uid = me;
     return new;
   end if;
@@ -149,10 +152,11 @@ begin
   -- mynter admin tok, kan ikke vinnes tilbake gratis
   if hwcap is not null then w.hw := least(w.hw, hwcap); w.hw_at := now(); end if;
 
-  gain := nc - w.hw;
+  -- betalinger som er sendt men ikke trukket (gjeld) senker hvor mange mynter man kan ha
+  gain := nc - (w.hw - w.out);
   if gain > 0 then
     if gain > w.c then
-      ok := w.hw + floor(w.c);
+      ok := greatest(0, w.hw - w.out) + floor(w.c);
       why := why || 'mynter ' || oc || ' -> ' || nc || ' (satt til ' || ok || '); ';
       d := jsonb_set(d, '{coins}', to_jsonb(ok));
       nc := ok; w.c := 0;
@@ -161,6 +165,16 @@ begin
     end if;
   end if;
   if nc > w.hw then w.hw := nc; w.hw_at := now(); end if;
+
+  -- mynter som er trukket: betaler først gjeld, resten kan brukes til en betaling de neste 2 minuttene
+  dec := greatest(0, oc - nc);
+  if dec > 0 then
+    t := least(w.out, dec); w.out := w.out - t; dec := dec - t;
+    if dec > 0 then
+      w.paid := (case when w.paid_at is not null and w.paid_at > now() - interval '2 minutes' then w.paid else 0 end) + dec;
+      w.paid_at := now();
+    end if;
+  end if;
 
   gain := nx - ox;
   if gain > 0 then
@@ -174,7 +188,7 @@ begin
     end if;
   end if;
 
-  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(),
+  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(), out = w.out, paid = w.paid, paid_at = w.paid_at,
     free_until = case when ptsclaim then now() + interval '3 minutes' else free_until end
     where uid = me;
   if why <> '' then

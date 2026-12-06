@@ -76,6 +76,12 @@ begin
       d := case when od ? 'tp' then jsonb_set(d, '{tp}', od->'tp') else d - 'tp' end;
       why := why || 'svar i statistikken; ';
     end if;
+    -- mynter og XP i statistikken kan ikke være høyere enn i den lagrede fremgangen
+    select x.data into od from public.docs x where x.path = 'data/users/' || me || '/state';
+    if od is not null then
+      if public.pm_num(d->'coins') > public.pm_num(od->'coins') then d := jsonb_set(d, '{coins}', coalesce(od->'coins', '0'::jsonb)); new.data := d; end if;
+      if public.pm_num(d->'xp') > public.pm_num(od->'xp') then d := jsonb_set(d, '{xp}', coalesce(od->'xp', '0'::jsonb)); new.data := d; end if;
+    end if;
     if why <> '' then
       insert into public.pm_audit(op, path, why) values ('UPDATE', new.path, 'verdivakt: ' || why);
       new.data := d;
