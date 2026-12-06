@@ -144,6 +144,8 @@ begin
       else null;
     end case;
   end loop;
+  -- første seier i Sems Mesterliga gir 3 000 mynter (bare én gang)
+  if od->'semWon' is null and d->'semWon' is not null then w.c := w.c + 3000; end if;
   -- mynter admin tok, kan ikke vinnes tilbake gratis
   if hwcap is not null then w.hw := least(w.hw, hwcap); w.hw_at := now(); end if;
 
