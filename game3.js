@@ -498,7 +498,7 @@ async function socInit(){if(SOC.init||!db||!uid||!ready)return;SOC.init=true;
  await loadXA();if(isAdm()&&!TABS.some(t=>t[0]==='admin')){TABS.push(['admin','Admin']);buildNav()}
  heartbeat();socPoll();pushProg();render()}
 setInterval(()=>{if(!SOC.init)socInit()},1500);
-async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead();try{await db.doc('profiles/'+uid).set({name:(S.name||'Trener').slice(0,16),k:l?l.k:'k9',ev:l?l.ev:0,lv:l?l.lv:1,o:safeO(outfit()),xp:S.xp||0,coins:S.coins||0,mons:mons().length,...accTot(),tab:String(P.cur||'').slice(0,20),last:Date.now(),sAt:Date.now(),ver:VER,...presence()})}catch(e){}}
+async function heartbeat(){if(!db||!uid||!ready||GS.wiping)return;const l=lead();try{await db.doc('profiles/'+uid).set({name:(S.name||'Trener').slice(0,16),k:l?l.k:'k9',ev:l?l.ev:0,lv:l?l.lv:1,o:safeO(outfit()),xp:S.xp||0,coins:S.coins||0,mons:mons().length,...accTot(),pa:Math.round(+S.ptsAdj||0),tab:String(P.cur||'').slice(0,20),last:Date.now(),sAt:Date.now(),ver:VER,...presence()})}catch(e){}}
 setInterval(()=>{if(SOC.init&&document.visibilityState==='visible')heartbeat()},20000);
 /* går du ut av appen, vises du som borte med en gang; kommer du tilbake, som pålogget med en gang */
 document.addEventListener('visibilitychange',()=>{if(!SOC.init||!db||!uid||GS.wiping)return;if(document.visibilityState==='hidden'){db.doc('profiles/'+uid).update({last:Date.now()-61000}).catch(()=>{})}else heartbeat()});
@@ -569,6 +569,8 @@ function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Ma
  else if(g.kind==='itemTake'&&SHOP_IT.some(x=>x.id===g.id)){S.items=S.items||{};const had=S.items[g.id]||0,n=Math.min(had,Math.max(1,n0||1));if(!n)return;S.items[g.id]=had-n;bad=true;what=n+' × '+SHOP_IT.find(x=>x.id===g.id).n}
  else if(g.kind==='monTake'){const c=mons().filter(m=>!m.s).sort((a,b)=>b.lv-a.lv)[0];if(!c)return;{const a_=mons(),i_=a_.indexOf(c);if(i_>=0)a_.splice(i_,1);S.mons=a_}party();if(S.stake===c.id)S.stake=null;bad=true;what=mName(c)+' (nv. '+c.lv+')'}
  else if(g.kind==='xp'&&n0){const n=Math.max(-1e6,Math.min(1e6,n0));const before=S.xp||0;S.xp=Math.max(0,before+n);if(n<0){bad=true;what=(before-S.xp)+' XP'}else what=n+' XP';try{hdr()}catch(e){}}
+ else if(g.kind==='pts'&&n0){const n=Math.max(-1e6,Math.min(1e6,n0)),b0=ptsBase(),before=b0+(+S.ptsAdj||0);S.ptsAdj=Math.max(-b0,(+S.ptsAdj||0)+n);const af=b0+S.ptsAdj;if(n<0){bad=true;what=(before-af)+' poeng på topplisten'}else what=n+' poeng på topplisten';heartbeat()}
+ else if(g.kind==='ptsSet'){const n=Math.max(0,Math.min(1e7,n0)),b0=ptsBase(),before=b0+(+S.ptsAdj||0);bad=n<before;S.ptsAdj=n-b0;what=bad?(before-n)+' poeng på topplisten (du har nå '+n+')':'poengene dine på topplisten satt til '+n;heartbeat()}
  else if(g.kind==='xpSet'){const n=Math.max(0,Math.min(1e6,n0));bad=n<(S.xp||0);what=bad?((S.xp||0)-n)+' XP (du har nå '+n+')':'XP-en din satt til '+n;S.xp=n;try{hdr()}catch(e){}}
  else if(g.kind==='car'&&carOf(g.id)){if(!myCars().includes(g.id))myCars().push(g.id);what=carOf(g.id).n+' (kjør den på kartet)'}
  else if(g.kind==='carTake'&&carOf(g.id)){S.cars=myCars().filter(x=>x!==g.id);if(S.carOn===g.id)S.carOn='';bad=true;what=carOf(g.id).n}
@@ -620,8 +622,8 @@ const glSet=l=>{try{localStorage.setItem(GLK,JSON.stringify(l.slice(-30)))}catch
 function glMsg(lab,ids,all){if(!isAdm())return'';const op='m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),l=glGet();l.push({op,at:Date.now(),ids:(ids||[]).slice(0,60),lab:[String(lab).slice(0,160)],msg:1,all:all?1:0});glSet(l);try{typeof pgSoon==='function'&&pgSoon()}catch(e){}return op}
 function glMark(op,txt){const l=glGet(),x=l.find(y=>y.op===op);if(!x)return;x.lab[0]+=txt;glSet(l)}
 window.PMLOG=glMsg;
-const GKN={shame:'klovnestempel 🤡 (24 t)',coins:'mynter',coinsSet:'sett mynter',xp:'XP',xpSet:'sett XP',item:'gjenstand',itemTake:'ta gjenstand',itemsTake:'ta alle gjenstander',cl:'klær',clTake:'ta klær',clTakeAll:'ta alle klær',mon:'monster',monTake:'ta beste monster',monTakeId:'ta monster',car:'bil',carTake:'ta bil'};
-const gLabel=g=>{const n=Math.floor(+g.n||0);switch(g.kind){case'coins':return(n<0?'ta ':'gi ')+Math.abs(n)+' mynter';case'xp':return(n<0?'ta ':'gi ')+Math.abs(n)+' XP';case'coinsSet':return'sett mynter til '+n;case'xpSet':return'sett XP til '+n;
+const GKN={shame:'klovnestempel 🤡 (24 t)',coins:'mynter',coinsSet:'sett mynter',xp:'XP',xpSet:'sett XP',pts:'poeng',ptsSet:'sett poeng',item:'gjenstand',itemTake:'ta gjenstand',itemsTake:'ta alle gjenstander',cl:'klær',clTake:'ta klær',clTakeAll:'ta alle klær',mon:'monster',monTake:'ta beste monster',monTakeId:'ta monster',car:'bil',carTake:'ta bil'};
+const gLabel=g=>{const n=Math.floor(+g.n||0);switch(g.kind){case'coins':return(n<0?'ta ':'gi ')+Math.abs(n)+' mynter';case'xp':return(n<0?'ta ':'gi ')+Math.abs(n)+' XP';case'coinsSet':return'sett mynter til '+n;case'xpSet':return'sett XP til '+n;case'pts':return(n<0?'ta ':'gi ')+Math.abs(n)+' poeng';case'ptsSet':return'sett poeng til '+n;
  case'mon':return'gi '+(((SP[g.id]||{}).n||[g.id])[0])+' nv. '+n;case'cl':case'clTake':return(g.kind==='cl'?'gi ':'ta ')+((clo(g.id)||{}).n||g.id);case'car':case'carTake':return(g.kind==='car'?'gi ':'ta ')+((carOf(g.id)||{}).n||g.id);
  case'item':case'itemTake':return(g.kind==='item'?'gi ':'ta ')+(n||1)+' × '+((SHOP_IT.find(x=>x.id===g.id)||{}).n||g.id);case'monTakeId':return'ta '+(g.nm||'monster');default:return GKN[g.kind]||g.kind}};
 const OPN={cur:null,last:0,t:0};
@@ -668,7 +670,7 @@ function glBox(only){const l=glGet().filter(x=>!x.undone&&(x.msg?!only||(x.ids||
 /* ===== Admin ser endringer med en gang =====
    Det admin gir eller tar, ligger i gifts/<id>/g til spilleren åpner appen, også om hen er logget av.
    Admin-visningene regner det inn med en gang (mynter, XP) og viser hva som venter på spilleren. */
-const PG={};const PGK=['shame','coins','coinsSet','xp','xpSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','mon','monTake','monTakeId','car','carTake','remind'];
+const PG={};const PGK=['shame','coins','coinsSet','xp','xpSet','pts','ptsSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','mon','monTake','monTakeId','car','carTake','remind'];
 const pgKey=g=>[+g.at||0,g.kind,g.id||g.mid||'',g.n||'',g.op||''].join('|');
 function pgAdd(id,g){if(!PGK.includes(g.kind))return;const e=PG[id]=PG[id]||new Map();e.set(pgKey(g),{...g,at:+g.at||Date.now(),_p:1});pgSoon()}
 function pgSig(id){const e=PG[id];return e?[...e.values()].map(g=>pgKey(g)+(g._p?'p':'d')).join(','):''}
@@ -692,8 +694,8 @@ let pgI=0;setInterval(async()=>{if(!SOC.init||!isAdm()||document.visibilityState
  if(ch)pgRender()},4000);
 /* handlingsboks for admin: velg flere spillere og flere ting */
 const AB={};
-function abS(scope,to){if(!AB[scope])AB[scope]={to:new Set(to&&to!=='online'?[to]:[]),tab:'coins',coinMode:'give',n:10,lv:10,sel:new Set(),clMode:'give',itMode:'give',it:{},msg:'',xpMode:'take',xpN:500,admMode:'add',monMode:'give'};if(!AB[scope].monMode)AB[scope].monMode='give';if(AB[scope].tab==='take'){AB[scope].tab='mon';AB[scope].monMode='take'}return AB[scope]}
-const AB_TABS=[['coins','Mynter'],['xp','XP'],['mon','Monstre'],['cl','Klær og biler'],['item','Gjenstander'],['admin','Admin-rolle'],['remind','Påminnelse']];
+function abS(scope,to){if(!AB[scope])AB[scope]={to:new Set(to&&to!=='online'?[to]:[]),tab:'coins',coinMode:'give',n:10,lv:10,sel:new Set(),clMode:'give',itMode:'give',it:{},msg:'',xpMode:'take',xpN:500,ptsMode:'take',ptsN:100,admMode:'add',monMode:'give'};if(!AB[scope].monMode)AB[scope].monMode='give';if(!AB[scope].ptsMode){AB[scope].ptsMode='take';AB[scope].ptsN=100}if(AB[scope].tab==='take'){AB[scope].tab='mon';AB[scope].monMode='take'}return AB[scope]}
+const AB_TABS=[['coins','Mynter'],['xp','XP'],['pts','Poeng'],['mon','Monstre'],['cl','Klær og biler'],['item','Gjenstander'],['admin','Admin-rolle'],['remind','Påminnelse']];
 function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to),others=[...(SOC.pl[uid]?[uid]:[]),...Object.keys(SOC.pl).filter(x=>x!==uid).sort((a,b)=>(isOnline(b)-isOnline(a))||pname(a).localeCompare(pname(b)))];
  const coinsOf=id=>coinsNow(id);
  const who=`<div class="abwho">${others.map(id=>`<label class="abp${A.to.has(id)?' on':''}"><input type="checkbox" data-abto="${esc(id)}" data-sc="${scope}"${A.to.has(id)?' checked':''}><span class="spr">${trainer(1.6,(SOC.pl[id]||{}).o,isAdmId(id))}</span><span><b>${esc(pname(id))}${id===uid?' (deg)':''}</b><small class="${isOnline(id)?'okc':'muted'}">${isOnline(id)?'● pålogget':'○ '+ago((SOC.pl[id]||{}).last)}</small></span><span class="abc">${coinsOf(id)}</span></label>`).join('')||'<p class="muted">Ingen spillere ennå.</p>'}</div>
@@ -708,7 +710,7 @@ function actBox(to){const scope=to&&to!=='online'?'pv:'+to:'adm',A=abS(scope,to)
  else if(A.tab==='cl')body=`${mode('clMode',[['give','Gi klær'],['take','Ta klær']])}<div class="abgrid">${A.clMode==='take'?tile('take:clAll','','Alle klærne','alt de har'):''}${CL.filter(c=>c.p).map(c=>tile('cl:'+c.id,trainer(2.6,{...DEF_O,[c.t]:c.id}),c.n,TL[c.t]||'Tilbehør')).join('')+CARS.map(c=>tile('car:'+c.id,carSvg(c.id,DEF_O,1.4),c.n,'Bil')).join('')}</div>`;
  else if(A.tab==='item')body=`${mode('itMode',[['give','Gi'],['take','Ta']])}<div class="abitems">${SHOP_IT.filter(x=>x.id!=='egg').map(x=>`<div class="abit"><span class="spr">${itemArt(x.id)}</span><b>${esc(x.n)}</b><input type="number" class="abItN" data-id="${x.id}" data-sc="${scope}" min="0" max="50" value="${A.it[x.id]||0}" aria-label="Antall ${esc(x.n)}"></div>`).join('')}</div><p class="muted">Sett antall for hver gjenstand. 0 betyr at den ikke er med.</p>${A.itMode==='take'?`<div class="abgrid">${tile('take:itemsAll','','Alle gjenstandene','alt de har')}</div>`:''}`;
  else if(A.tab==='take')body=`<div class="abgrid">${[['take:coinsAll','Alle myntene'],['take:itemsAll','Alle gjenstandene'],['take:clAll','Alle klærne'],['take:bestMon','Beste monster (ikke startmonsteret)']].map(([k,n])=>tile(k,'',n,'')).join('')}</div>`;
- else if(A.tab==='xp')body=xpBody(A,scope,mode);else if(A.tab==='admin')body=admBody(A,scope,mode);else body=`<p class="muted" style="margin-top:0">Skriv påminnelsen i meldingsfeltet under.</p>`;
+ else if(A.tab==='xp')body=xpBody(A,scope,mode);else if(A.tab==='pts')body=ptsBody(A,scope,mode);else if(A.tab==='admin')body=admBody(A,scope,mode);else body=`<p class="muted" style="margin-top:0">Skriv påminnelsen i meldingsfeltet under.</p>`;
  const plan=abPlan(A);
  return`<div class="box gbw actbox" data-sc="${scope}"><h3>Admin-handling</h3>${glBox(to&&to!=='online'?to:'')}<p class="abh">1. Hvem</p>${who}<p class="abh">2. Hva</p>${tabs}<div class="abbody">${body}</div>
  <label class="sl2" style="margin-top:10px"><span>Melding som vises for spilleren (valgfri${A.tab==='remind'?', men påkrevd for påminnelse':''})</span><textarea class="abMsg" data-sc="${scope}" maxlength="2000" rows="3" placeholder="F.eks. Bra jobba! / Fokuser nå!">${esc(A.msg)}</textarea></label>
@@ -721,6 +723,7 @@ function abPlan(A){const ids=[...A.to].filter(id=>SOC.pl[id]),acts=[];
  else if(A.tab==='item'&&A.itMode==='take'&&A.sel.has('take:itemsAll'))acts.push([{kind:'itemsTake'},'ta alle gjenstandene']);
  if(A.tab==='item')Object.entries(A.it).forEach(([id,n])=>{n=Math.max(0,Math.min(50,Math.floor(+n||0)));const it=SHOP_IT.find(x=>x.id===id);if(n>0&&it)acts.push([{kind:A.itMode==='give'?'item':'itemTake',id,n},(A.itMode==='give'?'gi ':'ta ')+n+' × '+it.n])});
  else if(A.tab==='take')[...A.sel].filter(k=>k.startsWith('take:')).forEach(k=>{const m={'take:coinsAll':[{kind:'coinsSet',n:0},'ta alle myntene'],'take:itemsAll':[{kind:'itemsTake'},'ta alle gjenstandene'],'take:clAll':[{kind:'clTakeAll'},'ta alle klærne'],'take:bestMon':[{kind:'monTake'},'ta beste monster']}[k];if(m)acts.push(m)});
+ else if(A.tab==='pts'){const n=Math.max(0,Math.min(10000000,Math.floor(+A.ptsN||0)));if(A.ptsMode==='take'&&n)acts.push([{kind:'pts',n:-n},'ta '+n+' poeng']);if(A.ptsMode==='give'&&n)acts.push([{kind:'pts',n},'gi '+n+' poeng']);if(A.ptsMode==='set')acts.push([{kind:'ptsSet',n},'sett poeng til '+n])}
  else if(A.tab==='xp'){const n=Math.max(0,Math.min(1000000,Math.floor(+A.xpN||0)));if(A.xpMode==='take'&&n)acts.push([{kind:'xp',n:-n},'ta '+n+' XP']);if(A.xpMode==='give'&&n)acts.push([{kind:'xp',n},'gi '+n+' XP']);if(A.xpMode==='set')acts.push([{kind:'xpSet',n},'sett XP til '+n])}
  else if(A.tab==='admin')acts.push([{kind:'admRole'},A.admMode==='add'?'gjør til admin':'fjern admin-rollen'])
  else if(A.tab==='remind'&&A.msg.trim())acts.push([{kind:'remind'},'send påminnelsen']);
@@ -1171,7 +1174,8 @@ async function loadXA(){if(!db)return;try{const d=await db.doc('global/admins').
  if(A.admMode==='add')ids.forEach(id=>{if(!SOC.admins.includes(id)&&!list.includes(id))list.push(id)});else list=list.filter(id=>!ids.includes(id));
  const prevXA=[...SOC.extra];try{await db.doc('global/admins').set({uids:list.slice(0,30),by:uid,at:Date.now()});SOC.extra=list;glMsg(A.admMode==='add'?'👑 Gjort til admin':'👑 Fjernet admin-rollen',ids);undoSnack(A.admMode==='add'?'Admin-rolle gitt':'Admin-rolle fjernet',async()=>{await db.doc('global/admins').set({uids:prevXA.slice(0,30),by:uid,at:Date.now()});SOC.extra=prevXA;toast('Admin-rollen er satt tilbake.');render()});toast(A.admMode==='add'?'Admin-rolle gitt til '+ids.map(pname).join(', '):'Admin-rolle fjernet fra '+ids.map(pname).join(', '))}catch(e){toast('Kunne ikke lagre admin-rollen.')}
  if(A.msg.trim())for(const id of ids)await db.collection('gifts/'+id+'/g').add({kind:'remind',from:uid,note:A.msg.slice(0,2000),at:Date.now()}).catch(()=>{});if(A.msg.trim())glMsg('🔔 Påminnelse: «'+A.msg.slice(0,100)+'»',ids);render()}}
-document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.classList.contains('abX')){A.xpN=Math.max(0,Math.floor(+t.value||0));const s=document.querySelector('.actbox[data-sc="'+sc+'"] .absum');if(s)s.innerHTML='<b>Oppsummering:</b> '+abPlan(A).txt}});
+document.addEventListener('input',e=>{const t=e.target,sc=t.dataset&&t.dataset.sc,A=sc&&AB[sc];if(!A)return;if(t.classList.contains('abP')){A.ptsN=Math.max(0,Math.floor(+t.value||0));const s=document.querySelector('.actbox[data-sc="'+sc+'"] .absum');if(s)s.innerHTML='<b>Oppsummering:</b> '+abPlan(A).txt}if(t.classList.contains('abX')){A.xpN=Math.max(0,Math.floor(+t.value||0));const s=document.querySelector('.actbox[data-sc="'+sc+'"] .absum');if(s)s.innerHTML='<b>Oppsummering:</b> '+abPlan(A).txt}});
+ACT.abPn=b=>{const A=AB[abScope(b)];if(!A)return;A.ptsN=+b.dataset.n;render()};
 ACT.abXn=b=>{const A=AB[abScope(b)];if(!A)return;A.xpN=+b.dataset.n;render()};
 
 /* ---------- automatisk øving: N helt tilfeldige spørsmål til alle pålogget ---------- */
@@ -1269,6 +1273,10 @@ ACT.lockTog=async b=>{if(!isAdm())return;const id=b.dataset.id,c=b.dataset.c;b.d
  try{await db.doc('cllock/'+id).set({ids,by:uid,at:Date.now()});CLK[id]=ids;toast(on?`🔓 ${clo(c).n} er låst opp for ${pname(id)}.`:`🔒 ${clo(c).n} er låst på ${pname(id)}. Hen kan ikke ta den av.`)}catch(e){toast('Kunne ikke lagre låsen.')}render()};
 
 
+/* 🏆 Poeng på topplisten: regnes ut fra riktige svar (samme formel som topplisten), pluss en justering admin kan endre (S.ptsAdj, vises som pa i profilen) */
+function ptsBase(){const t=accTot();const a=(t.aok+5)/(t.an+10);return Math.round(10*t.aok*Math.pow(a,1.5))}
+const ptsOf=p=>{const ok=+p.aok||0,n=+p.an||0;return Math.max(0,Math.round(10*ok*Math.pow((ok+5)/(n+10),1.5))+(+p.pa||0))};
+function ptsBody(A,scope,mode){return`${mode('ptsMode',[['take','Ta poeng'],['give','Gi poeng'],['set','Sett poeng til']])}<div class="row"><input type="number" class="abP" data-sc="${scope}" min="0" max="10000000" value="${A.ptsN}" style="width:140px" aria-label="Antall poeng">${[100,500,1000,5000].map(n=>`<button class="btn ghost" data-act="abPn" data-n="${n}" data-sc="${scope}">${n}</button>`).join('')}${A.ptsMode==='set'?`<button class="btn ghost" data-act="abPn" data-n="0" data-sc="${scope}">0</button>`:''}</div><p class="muted">Poengene på topplisten. Spilleren tjener poeng videre som vanlig etterpå. ${[...A.to].filter(id=>SOC.pl[id]).map(id=>esc(pname(id))+': '+ptsOf(SOC.pl[id]||{})+' poeng').join(' · ')}</p>`}
 function xpBody(A,scope,mode){return`${mode('xpMode',[['take','Ta XP'],['give','Gi XP'],['set','Sett XP til']])}<div class="row"><input type="number" class="abX" data-sc="${scope}" min="0" max="1000000" value="${A.xpN}" style="width:140px" aria-label="Antall XP">${[100,500,1000,5000].map(n=>`<button class="btn ghost" data-act="abXn" data-n="${n}" data-sc="${scope}">${n}</button>`).join('')}${A.xpMode==='set'?`<button class="btn ghost" data-act="abXn" data-n="0" data-sc="${scope}">0</button>`:''}</div><p class="muted">Mester-nivå krever ${MASTER_XP} XP. ${[...A.to].filter(id=>SOC.pl[id]).map(id=>esc(pname(id))+': '+(+(SOC.pl[id]||{}).xp||0)+' XP').join(' · ')}</p>`}
 function admBody(A,scope,mode){const ex=SOC.extra.filter(id=>SOC.pl[id]);return`${mode('admMode',[['add','Gjør til admin'],['remove','Fjern admin']])}<p class="muted">Admin får Admin-fanen, Adminkontroll, engleklær og glorie. ${esc(SOC.admins.map(pname).join(', ')||'Sem')} er alltid admin. Utnevnt nå: ${ex.length?esc(ex.map(pname).join(', ')):'ingen'}.</p>`}
 
@@ -1839,7 +1847,7 @@ const SQ=[
 {id:'sx23',t:'k4',q:'Machine X costs 6 000 and lasts 2 years. Machine Y costs 8 000 and lasts 3 years. r = 10 %. Which is cheaper?',o:['Y, EAA ≈ 3 217','X, EAA ≈ 3 457','X, lower price','Y, 2 667 per year'],a:0,e:'Ekvivalent årlig kostnad: X = 6 000 / 1,736 ≈ 3 457. Y = 8 000 / 2,487 ≈ 3 217. Y er billigst per år. 2 667 er udiskontert.'},
 {id:'sx24',t:'k4',q:'Invest 900. Cash flows 300, 400 and 500 at the end of years 1–3. Payback period (not discounted)?',o:['2.4 years','2.25 years','3 years','2.6 years'],a:0,e:'Etter år 2: 700 tilbake, 200 igjen. 200 / 500 = 0,4 av år 3. Payback = 2,4 år.'}];
 SQ.forEach(q=>{if(!MCQ.some(x=>x.id===q.id))MCQ.push(q)});
-const SEM_N=50,SEM_NEED=40,SEM_CALC=40;
+const SEM_N=40,SEM_NEED=40,SEM_CALC=32;/* alle 40 må være riktige: ett feil svar og det er over */
 const SEM_THEORY=['h1','h2','h3','h4','h5','h13','h14','h17','h18','h21','h22','h23','h24','h32','h33'];
 const semCalc=()=>MCQ.filter(q=>(/^h\d+$/.test(q.id)&&!SEM_THEORY.includes(q.id))||/^sx\d+$/.test(q.id));
 const semTheory=()=>SEM_THEORY.map(byId).filter(Boolean);
@@ -1866,15 +1874,15 @@ semEnd=function(won){SEM.done=won?'win':'lose';S.sem=S.sem||{tries:1,best:0};S.s
 `;document.head.appendChild(st)}
 const meritSvg=s=>`<svg width="${s}" height="${s*1.25}" viewBox="0 0 80 100" aria-hidden="true"><path d="M22 0h14l8 30h-14z" fill="#c43b4b" stroke="#1d1b33" stroke-width="2"/><path d="M58 0h-14l-8 30h14z" fill="#2f5fd0" stroke="#1d1b33" stroke-width="2"/><circle cx="40" cy="62" r="34" fill="#b8860b" stroke="#1d1b33" stroke-width="3"/><circle cx="40" cy="62" r="28" fill="#ffc92e"/><circle cx="40" cy="62" r="28" fill="none" stroke="#fff3b0" stroke-width="2" stroke-dasharray="4 3"/><path d="M40 42l6 13l14 1.5l-10.5 9.5l3 14l-12.5-7.5l-12.5 7.5l3-14l-10.5-9.5l14-1.5z" fill="#fff3b0" stroke="#8a6200" stroke-width="2"/><ellipse cx="29" cy="48" rx="8" ry="4" fill="#fff" opacity=".6" transform="rotate(-35 29 48)"/></svg>`;
 function meritBox(){const w=S.semWon;return w?`<div class="merit"><span class="mspark" style="top:10px;right:18px">✦</span><span class="mspark" style="bottom:12px;right:60px;animation-delay:.7s">✦</span>${meritSvg(70)}<div><h3>Sems Mesterliga fullført</h3><p>Gullmeritt: du slo Sem i Mesterligaen.</p><p class="muted" style="color:#5a4100;margin-top:4px">Fullført ${esc(new Date(+w||Date.now()).toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'}))}</p></div></div>`
- :`<div class="merit locked">${meritSvg(56)}<div><h3>Sems Mesterliga fullført</h3><p>Låst. Slå Sem i Mesterligaen (minst ${SEM_NEED} av ${SEM_N} riktige) for å få gullmeritten.</p></div></div>`}
+ :`<div class="merit locked">${meritSvg(56)}<div><h3>Sems Mesterliga fullført</h3><p>Låst. Slå Sem i Mesterligaen (${SEM_NEED} av ${SEM_N} riktige) for å få gullmeritten.</p></div></div>`}
 {const _an=R.analyse;R.analyse=()=>{_an();const v=$('#v-analyse');if(v)v.insertAdjacentHTML('beforeend',meritBox())}}
 {const _sem=R.sem;R.sem=()=>{_sem();const v=$('#v-sem');if(!v)return;
  if(SEM.st==='fight'){const hb=v.querySelector('.semside.them .hpbar i');if(hb)hb.style.width=Math.round(100*Math.max(0,SEM.hp[Math.min(SEM.i,SEM_TEAM.length-1)])/semHpMax(Math.min(SEM.i,SEM_TEAM.length-1)))+'%';
   const hs=v.querySelector('.semside.me .hearts');if(hs)hs.innerHTML=[...Array(SEM_N-SEM_NEED+1)].map((_,i)=>`<i class="${i<SEM.lives?'':'gone'}">♥</i>`).join('');
-  const q=v.querySelector('.semq');if(q)q.insertAdjacentHTML('afterbegin',`<div class="semprog"><span>Spørsmål ${Math.min(SEM_N,SEM.n+(SEM.pick==null?1:0))} av ${SEM_N}</span><span>${SEM.ok} av ${SEM_NEED} treff · ${Math.max(0,SEM.lives-1)} feil til gode</span></div>`);
-  const ps=[...v.querySelectorAll('p.muted')].pop();if(ps)ps.textContent=`Du får ${SEM_N} spørsmål, mest utregning. Du trenger ${SEM_NEED} riktige for å slå alle ${SEM_TEAM.length} monstrene til Sem. På feil nummer ${SEM_N-SEM_NEED+1} er det over. Taster: 1–4 og Enter.`}
+  const q=v.querySelector('.semq');if(q)q.insertAdjacentHTML('afterbegin',`<div class="semprog"><span>Spørsmål ${Math.min(SEM_N,SEM.n+(SEM.pick==null?1:0))} av ${SEM_N}</span><span>${SEM.ok} av ${SEM_NEED} treff · ingen feil lov</span></div>`);
+  const ps=[...v.querySelectorAll('p.muted')].pop();if(ps)ps.textContent=`Du får ${SEM_N} spørsmål, mest utregning. Du må svare riktig på alle ${SEM_NEED} for å slå alle ${SEM_TEAM.length} monstrene til Sem. Ett feil svar, og det er over. Taster: 1–4 og Enter.`}
  else if(SEM.st==='end'&&SEM.done!=='win'){const p=v.querySelector('.semend p');if(p)p.textContent=`Du fikk ${SEM.ok} av ${SEM_NEED} treff før feilene tok slutt.`}
- else if(SEM.st!=='end'){const ul=v.querySelector('.box.gbw ul');if(ul)ul.innerHTML=`<li>${SEM_N} spørsmål på konte-nivå eller verre: ${SEM_CALC} utregninger (NPV, WACC, EVA, kontrakter, nettverk, PERT, crashing, risiko) og ${SEM_N-SEM_CALC} teorifeller.</li><li>Du trenger minst ${SEM_NEED} riktige (80 %). På feil nummer ${SEM_N-SEM_NEED+1} er det over.</li><li>Sem har ${SEM_TEAM.length} matcha-drager på nivå 100. Hvert riktige svar er ett treff.</li>${G.semTime?`<li>${G.semTime} sekunder per spørsmål.</li>`:''}<li>Første seier: 10 000 mynter, Mesterkappen og gullmeritten på Trenerkortet. Senere seire: 2000 mynter.</li>`}}}
+ else if(SEM.st!=='end'){const ul=v.querySelector('.box.gbw ul');if(ul)ul.innerHTML=`<li>${SEM_N} spørsmål på konte-nivå eller verre: ${SEM_CALC} utregninger (NPV, WACC, EVA, kontrakter, nettverk, PERT, crashing, risiko) og ${SEM_N-SEM_CALC} teorifeller.</li><li>Du må ha alle ${SEM_NEED} riktige. Ett feil svar, og det er over.</li><li>Sem har ${SEM_TEAM.length} matcha-drager på nivå 100. Hvert riktige svar er ett treff.</li>${G.semTime?`<li>${G.semTime} sekunder per spørsmål.</li>`:''}<li>Første seier: 10 000 mynter, Mesterkappen og gullmeritten på Trenerkortet. Senere seire: 2000 mynter.</li>`}}}
 
 /* ================= Admin-øving: øving til alle pålogget, med straff ================= */
 const DPEN={coins:'Mister mynter',xp:'Mister XP',shame:'Klovnestempel på topplista i 24 timer',lock:'Butikken låst til de består en omtest'};
@@ -3367,14 +3375,57 @@ ACT.chBack=async b=>{if(!isAdm()||!db)return;const c=CHEAT.find(x=>x.id===b.data
   glMsg('↩️ Satt tilbake til før juks ('+t(sn.at)+')',[c.by]);toast(nm+' settes tilbake til '+t(sn.at)+' og får en melding om hvorfor.')}
  catch(e){toast('Kunne ikke tilbakestille ('+(e&&e.message||'feil')+').')}finally{b.disabled=false}};
 ACT.chOnly=b=>{CHEAT_F=CHEAT_F===b.dataset.id?'alle':b.dataset.id;drawCheat()};
-ACT.chRef=()=>loadCheat();
+ACT.chRef=()=>{loadCheat();loadJv()};
+/* ===== 🛡️ Juksvakt: sammenligner det spilleren har lagret (svar, XP, mynter) med dagsloggen, som viser hva de faktisk har gjort.
+   Treff vises i adminpanelet under jukseloggen med «Rydd opp», og spilleren skjules fra topplisten for andre enn admin.
+   Admin kan godkjenne (jvok/<id>, from = admin); da varsles det ikke igjen før tallene vokser mye. */
+const jvNum=x=>+x||0;
+function jvWhy(p,st,okd,id){p=p||{};st=st||{};if(id&&admUid(id))return[];let tn=0,tk=0,bad=0;const hasTp=st.tp&&typeof st.tp==='object';
+ if(hasTp)Object.values(st.tp).forEach(v=>{const a=jvNum(v&&v.n),b=jvNum(v&&v.ok);tn+=a;tk+=b;if(b>a)bad=1});else{tn=jvNum(p.an);tk=jvNum(p.aok)}
+ let dn=0;(Array.isArray(st.days)?st.days:[]).forEach(d=>dn+=jvNum(d&&d.n));const xp=Math.max(jvNum(p.xp),jvNum(st.xp)),co=Math.max(jvNum(p.coins),jvNum(st.coins)),A=Math.max(tn,dn),r=[];
+ if(Array.isArray(st.days)&&tn>2*dn+300)r.push(tn+' svar lagret, men dagsloggen viser bare '+dn);
+ if(bad||tk>tn)r.push('flere riktige enn svar');
+ if(xp>80*A+3000)r.push(xp.toLocaleString('nb-NO')+' XP på bare '+A+' svar');
+ if(co>500000)r.push(co.toLocaleString('nb-NO')+' mynter');
+ if(r.length&&okd&&admUid(okd.from)&&xp<=jvNum(okd.xp)+50000&&co<=jvNum(okd.coins)+500000&&tn<=jvNum(okd.an)+5000)return[];
+ return r}
+let JV={rows:[],busy:false,at:0};
+async function loadJv(){if(!db||!isAdm()||JV.busy)return;JV.busy=true;try{const [st,ok]=await Promise.all([db.collection('stats').get(),db.collection('jvok').get().catch(()=>null)]);const OK={};if(ok)ok.docs.forEach(d=>OK[d.id]=d.data()||{});
+  const rows=[];st.docs.forEach(d=>{const s=d.data()||{},p=(SOC.pl||{})[d.id]||{};const w=jvWhy(p,s,OK[d.id],d.id);if(w.length)rows.push({id:d.id,name:p.name||s.name||'?',why:w,xp:Math.max(jvNum(p.xp),jvNum(s.xp)),coins:Math.max(jvNum(p.coins),jvNum(s.coins))})});JV.rows=rows;JV.at=Date.now()}catch(e){}JV.busy=false;drawJv()}
+function drawJv(){const v=$('#v-admin'),cb=$('#chBox');if(!v||!cb||!isAdm())return;let b=$('#jvBox');if(!b){cb.insertAdjacentHTML('afterend','<div class="box gbw" id="jvBox" style="margin:0 0 16px"></div>');b=$('#jvBox')}
+ b.innerHTML=`<div class="row" style="justify-content:space-between"><h3 style="margin:0">🛡️ Juksvakt</h3><button class="btn ghost" data-act="jvRef">Sjekk nå</button></div>
+ <p class="muted" style="margin:6px 0">Sammenligner det spillerne har lagret med dagsloggen (det de faktisk har svart). Treff skjules fra topplisten for alle andre enn admin. 🧹 Rydd opp setter svar, XP og mynter til det dagsloggen viser, og fjerner monstre kjøpt for juksemynter. ✓ Ikke juks godkjenner tallene slik de er nå.</p>
+ ${JV.rows.length?`<div class="scroll"><table><thead><tr><th>Trener</th><th>Hva stemmer ikke</th><th></th></tr></thead><tbody>${JV.rows.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.why.map(esc).join('<br>')}</td><td class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-act="jvFix" data-id="${esc(r.id)}">🧹 Rydd opp</button><button class="btn ghost" data-act="jvOk" data-id="${esc(r.id)}">✓ Ikke juks</button></td></tr>`).join('')}</tbody></table></div>`:`<p class="muted" style="margin:0">${JV.at?'Ingen mistenkelige tall. 🎉':'Sjekker …'}</p>`}`}
+/* Lager en rensket fremgang ut fra dagsloggene (data/users/<id>/day-*), som spilleren ikke kan endre uten å endre hver eneste dag */
+async function jvClean(id){const s=(await db.doc('data/users/'+id+'/state').get()).data();if(!s)throw new Error('fant ikke fremgangen');const v=JSON.parse(JSON.stringify(s));
+ const days=(await db.collection('data/users/'+id).get()).docs.filter(d=>d.id.startsWith('day-')).map(d=>d.data()||{});
+ let dn=0,dok=0,dxp=0;const byT={};days.forEach(d=>{dn+=jvNum(d.n);dok+=jvNum(d.ok);dxp+=jvNum(d.xp);Object.entries(d.byTopic||{}).forEach(([k,o])=>{const t=byT[k]=byT[k]||{n:0,ok:0};t.n+=jvNum(o&&o.n);t.ok+=jvNum(o&&o.ok)})});
+ const ch=[];let tn=0,tk=0,bad=0;Object.values(v.tp||{}).forEach(o=>{tn+=jvNum(o&&o.n);tk+=jvNum(o&&o.ok);if(jvNum(o&&o.ok)>jvNum(o&&o.n))bad=1});
+ if(tn>2*dn+300||bad||tk>tn){v.tp=byT;ch.push('svar '+tn+' → '+dn)}
+ const A=Math.max(dn,0),xp0=jvNum(v.xp),xpMax=Math.max(dxp,0)+0;if(xp0>80*Math.max(tn,dn)+3000||ch.length){const nx=Math.min(xp0,dxp||A*15);if(nx!==xp0){v.xp=nx;ch.push('XP '+xp0+' → '+nx)}}
+ const c0=jvNum(v.coins);if(c0>500000||(ch.length&&c0>100+50*dok+20000)){const nc=Math.min(c0,100+10*dok);v.coins=nc;ch.push('mynter '+c0+' → '+nc);
+  if(Array.isArray(v.mons)){const keep=v.mons.filter(m=>m&&m.from!=='kjøpt');const gone=v.mons.length-keep.length;if(gone){v.mons=keep.length?keep:v.mons.slice(0,1);ch.push(gone+' kjøpte monstre fjernet')}}}
+ return{v,ch}}
+ACT.jvRef=()=>loadJv();
+ACT.jvFix=async b=>{if(!isAdm()||!db)return;const id=b.dataset.id,nm=pname(id)||'spilleren';b.disabled=true;
+ try{const {v,ch}=await jvClean(id);if(!ch.length){toast('Fant ingenting å rydde for '+nm+'.');return}
+  if(!confirm('Rydde opp '+nm+'?\n\n'+ch.join('\n')+'\n\nSkjer neste gang hen er pålogget (innen 30 sekunder hvis hen er inne nå).'))return;
+  const r={id:'v'+Date.now().toString(36),by:uid,kind:'state',s:JSON.stringify(v),from:'juksvakt',at:Date.now(),cheat:{when:Date.now(),to:Date.now(),what:'hadde lagret svar, XP eller mynter som ikke stemmer med det hen faktisk har gjort',where:'juksvakt'}};let ok=false;
+  for(const pa of ['restore/'+id,'config/restore-'+id]){try{await db.doc(pa).set(r);ok=true;break}catch(e){}}
+  if(!ok){toast('Kunne ikke sende oppryddingen.');return}
+  try{await db.doc('jvok/'+id).set({from:uid,at:Date.now(),xp:jvNum(v.xp),coins:jvNum(v.coins),an:Object.values(v.tp||{}).reduce((a,o)=>a+jvNum(o&&o.n),0)})}catch(e){}
+  glMsg('🧹 Juksvakten ryddet opp i fremgangen din',[id]);toast(nm+' ryddes opp: '+ch.join(', '));JV.rows=JV.rows.filter(x=>x.id!==id);drawJv()}
+ catch(e){toast('Kunne ikke rydde opp ('+(e&&e.message||'feil')+').')}finally{b.disabled=false}};
+ACT.jvOk=async b=>{if(!isAdm()||!db)return;const r=JV.rows.find(x=>x.id===b.dataset.id);if(!r)return;if(!confirm('Godkjenne tallene til '+r.name+' som ikke juks?'))return;
+ try{let an=0;const st=(await db.doc('stats/'+r.id).get()).data()||{};Object.values(st.tp||{}).forEach(o=>an+=jvNum(o&&o.n));await db.doc('jvok/'+r.id).set({from:uid,at:Date.now(),xp:r.xp,coins:r.coins,an});JV.rows=JV.rows.filter(x=>x.id!==r.id);drawJv();toast(r.name+' er godkjent.')}catch(e){toast('Kunne ikke lagre.')}};
+
 /* ===== Overføringslogg: mynter mellom spillere, og alt admin gir eller tar (fra txlog/, skrevet i index.html) ===== */
 let TX=[],TX_F={who:'alle',src:'alle'};
 async function loadTx(){if(!db||!isAdm())return;try{const r=await db.collection('txlog').orderBy('at','desc').limit(400).get();TX=r.docs.map(d=>({id:d.id,...(d.data()||{})}))}catch(e){return}if(cur==='admin')drawTx()}
 const txName=(k,id)=>{const f=(a,x)=>(a.find(y=>y.id===x)||{}).n;return k==='item'?f(SHOP_IT,id):k==='cl'?f(CL,id):k==='car'?f(CARS,id):k==='mon'?((SP[id]||{}).n||[])[0]:null};
 function txWhat(x){const n=+x.n||0,id=x.id;switch(x.kind){
  case'send':return'💰 '+n+' mynter';case'back':return'↩️ '+n+' mynter i retur ('+(x.note==='avslo'?'takket nei':'ikke venner lenger')+')';
- case'coins':return(n<0?'➖ ':'💰 +')+n+' mynter';case'coinsSet':return'💰 mynter satt til '+n;case'xp':return'⭐ +'+n+' XP';case'xpSet':return'⭐ XP satt til '+n;
+ case'coins':return(n<0?'➖ ':'💰 +')+n+' mynter';case'coinsSet':return'💰 mynter satt til '+n;case'xp':return'⭐ +'+n+' XP';case'xpSet':return'⭐ XP satt til '+n;case'pts':return(n<0?'➖ ':'🏆 +')+n+' poeng';case'ptsSet':return'🏆 poeng satt til '+n;
  case'item':return'🎁 '+(n||1)+' × '+(txName('item',id)||id||'gjenstand');case'itemTake':return'➖ tok '+(n||'')+' × '+(txName('item',id)||id||'gjenstand');case'itemsTake':return'➖ tok alle gjenstander';
  case'cl':return'👕 '+(txName('cl',id)||id||'klesplagg');case'clTake':return'➖ tok '+(txName('cl',id)||id||'klesplagg');case'clTakeAll':return'➖ tok alle klær';
  case'car':return'🚗 '+(txName('car',id)||id||'bil');case'carTake':return'➖ tok '+(txName('car',id)||id||'bil');
@@ -3400,10 +3451,10 @@ ACT.txRef=()=>loadTx();
 {const _a=R.admin;R.admin=()=>{_a();drawTx();if(!TX.length)loadTx()}}
 setInterval(()=>{if(isAdm()&&cur==='admin'&&document.visibilityState==='visible')loadTx()},20000);
 ACT.chClear=async b=>{if(!isAdm()||!db)return;if(!confirm('Tømme hele juksloggen? Det kan ikke angres.'))return;b.disabled=true;for(const c of CHEAT_ALL)try{await db.doc('cheat/'+c.id).delete()}catch(e){}CHEAT=[];CHEAT_ALL=[];drawCheat();toast('Listen er tømt.')};
-{const _a=R.admin;R.admin=()=>{_a();drawCheat();if(!CHEAT.length)loadCheat();else drHandLoad().then(()=>{try{drCheatRefresh()}catch(e){}})}}
+{const _a=R.admin;R.admin=()=>{_a();drawCheat();drawJv();if(!JV.at||Date.now()-JV.at>6e4)loadJv();if(!CHEAT.length)loadCheat();else drHandLoad().then(()=>{try{drCheatRefresh()}catch(e){}})}}
 setInterval(()=>{if(isAdm()&&document.visibilityState==='visible')loadCheat()},10000);setTimeout(loadCheat,8000);
 const HOOK={wrap:(k,f)=>{if(k==='step')step=f(step);else if(k==='mapSvg')mapSvg=f(mapSvg);else if(k==='enterB')enterB=f(enterB)},travel:(r,x,y)=>travel(r,x,y),pos:()=>pos(),tile:(x,y)=>tile(x,y),moveTo:(x,y)=>moveTo(x,y),WALK:c=>WALK(c),GS,FLY,BLD,EXN,coin:n=>coin(n),isAdm:()=>imAdm(),pname:id=>pname(id),sfx:k=>sfx(k),posDirty:()=>posDirty(),outfit:()=>outfit()};
 HOOK.ask=(t,q,d,x)=>pqAsk(t,q,d,x);HOOK.rq=()=>rq();/* spørsmålsvinduet brukes også i villaen (kasinoet) */
-window.PM={hdr:gameHdr,on:gameOn,VER,_:{G:()=>G,hook:HOOK,atag:id=>atag(id),gun:GUN,sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,rems:()=>G.rems||[],remDel:id=>saveG({...G,rems:(G.rems||[]).filter(x=>x.id!==id)}),remAdd:r=>saveG({...G,rems:[...(G.rems||[]).filter(x=>x.id!==r.id),{id:String(r.id||Date.now().toString(36)),text:String(r.text||'').slice(0,1000),every:+r.every||0}]})}};
+window.PM={hdr:gameHdr,on:gameOn,VER,_:{G:()=>G,hook:HOOK,jvWhy,atag:id=>atag(id),gun:GUN,sprite,trainer,mapSvg,SP,REG,pushProg,angel,SOC,admUid,isOnline,CL,SHOP_IT,rems:()=>G.rems||[],remDel:id=>saveG({...G,rems:(G.rems||[]).filter(x=>x.id!==id)}),remAdd:r=>saveG({...G,rems:[...(G.rems||[]).filter(x=>x.id!==r.id),{id:String(r.id||Date.now().toString(36)),text:String(r.text||'').slice(0,1000),every:+r.every||0}]})}};
 go(location.hash.slice(1)||'kart');
 })();

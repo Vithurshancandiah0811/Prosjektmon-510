@@ -506,7 +506,7 @@ setInterval(()=>{if(document.visibilityState==='visible'&&Date.now()-lastAct<900
 /* Slettede spillere (window.PM_GONE, satt av admin) skal ikke vises i noen spillerliste */
 /* Overføringslogg: alt som sendes som mynter, XP, gjenstander, klær, biler eller monstre (gifts/ og pay/) logges også i txlog/,
    fordi gifts/ og pay/ slettes når mottakeren har lest dem. Admin ser loggen i Admin-fanen. */
-const TXK=['send','back','coins','coinsSet','xp','xpSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','car','carTake','mon','monTake','monTakeId'];
+const TXK=['send','back','coins','coinsSet','xp','xpSet','pts','ptsSet','item','itemTake','itemsTake','cl','clTake','clTakeAll','car','carTake','mon','monTake','monTakeId'];
 /* andre kan pakke inn add (angre-merkingen i game3.js). Det lagres her, ellers kaller de to innpakningene hverandre i det uendelige */
 const txq=(d,q,src,to)=>{const over={};return new Proxy(q,{set(t,k,v){over[k]=v;return true},get(t,k){if(Object.prototype.hasOwnProperty.call(over,k))return over[k];if(k==='add')return async data=>{const r=await t.add(data);try{const x=data||{};if(TXK.includes(x.kind))d.collection('txlog').add({src,kind:x.kind,from:x.from||uid||'',fromName:String((typeof S==='object'&&S&&S.name)||x.name||'').slice(0,16),to,n:x.amt!=null?+x.amt:x.n!=null?+x.n:null,id:x.id||x.k||x.mid||null,note:String(x.note||'').slice(0,120),at:Date.now()}).catch(()=>{})}catch(e){}return r};const v=t[k];return typeof v==='function'?v.bind(t):v}})};
 const goneDb=d=>{if(!d)return d;const bind=(t,k)=>{const v=t[k];return typeof v==='function'?v.bind(t):v};
