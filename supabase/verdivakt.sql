@@ -12,8 +12,10 @@
 --  * Gjenstander, klær og biler: inntil 4 nye på en gang, så 1 i minuttet, pluss det man har
 --    betalt for med mynter (1 per 25 mynter brukt).
 --    Mynter som er brukt på noe, kan ikke "vinnes tilbake" gratis etterpå.
---  * Svar (tp): antall svar kan bare øke i menneskelig tempo (1 per 2. sekund + 40, høyst 1 500).
---  * Dagens statistikk (stats/<spiller>, brukes av NR 1-statuen): samme tempo.
+--  * Svar (tp) og dagsoppføringen (day-...): antall svar kan bare øke i menneskelig tempo
+--    (inntil 150 på en gang, så 1 per 2. sekund). Ok kan ikke øke mer enn antall svar.
+--  * Statistikken (stats/<spiller>, brukes av NR 1-statuen) kan ikke vise flere svar enn
+--    dagsoppføringene og fremgangen, og ikke flere mynter eller mer XP enn fremgangen.
 --  * Gaver fra admin og tilbakestillinger gir det de skal.
 -- Det som ikke er lov, settes tilbake til det som var lagret fra før. Alt logges i pm_audit.
 
@@ -21,6 +23,9 @@ alter table public.pm_wallet add column if not exists mb numeric not null defaul
 alter table public.pm_wallet add column if not exists lb numeric not null default 20;  -- nivåer
 alter table public.pm_wallet add column if not exists ib numeric not null default 4;   -- gjenstander/klær/biler
 alter table public.pm_wallet add column if not exists vat timestamptz;
+alter table public.pm_wallet add column if not exists ab numeric not null default 150;  -- svar (fremgangen)
+alter table public.pm_wallet add column if not exists dbk numeric not null default 150; -- svar (dagsoppføringen)
+alter table public.pm_wallet add column if not exists aat timestamptz;
 
 create or replace function public.pm_vsum(x jsonb) returns numeric
 language sql immutable as $$
@@ -54,38 +59,51 @@ declare
 begin
   if me is null or public.pm_mv_admin(me) then return new; end if;
 
-  -- dagens statistikk (NR 1-statuen): svar i menneskelig tempo
+  -- dagens statistikk (NR 1-statuen): kan ikke vise flere svar enn dagsoppføringene og fremgangen
   if new.path = 'stats/' || me then
-    if tg_op <> 'UPDATE' then return new; end if;
-    d := coalesce(new.data, '{}'::jsonb); od := coalesce(old.data, '{}'::jsonb);
-    if (select w2.free_until > now() from public.pm_wallet w2 where w2.uid = me) then return new; end if;
-    secs := greatest(0, extract(epoch from (now() - coalesce(old.updated_at, now()))));
-    lim := least(floor(secs / 2) + 40, 1500);
-    select coalesce(sum(greatest(0, public.pm_num(nd->'n') - coalesce(public.pm_num(odd->'n'), 0))), 0)
-      into inc
-      from jsonb_array_elements(case when jsonb_typeof(d->'days') = 'array' then d->'days' else '[]'::jsonb end) nd
-      left join lateral (select x from jsonb_array_elements(case when jsonb_typeof(od->'days') = 'array' then od->'days' else '[]'::jsonb end) x
-                         where x->>'d' = nd->>'d' limit 1) q(odd) on true;
-    if inc > lim or exists(select 1 from jsonb_array_elements(case when jsonb_typeof(d->'days') = 'array' then d->'days' else '[]'::jsonb end) nd
-                           where public.pm_num(nd->'ok') > public.pm_num(nd->'n')) then
-      d := case when od ? 'days' then jsonb_set(d, '{days}', od->'days') else d - 'days' end;
-      why := why || 'dagens svar +' || inc || ' (lov ' || lim || '); ';
+    d := coalesce(new.data, '{}'::jsonb);
+    if jsonb_typeof(d->'days') = 'array' then
+      select coalesce(jsonb_agg(case when x.data is null then nd
+               else nd || jsonb_build_object('n', least(public.pm_num(nd->'n'), public.pm_num(x.data->'n')),
+                                             'ok', least(public.pm_num(nd->'ok'), public.pm_num(x.data->'ok'), public.pm_num(x.data->'n'))) end), '[]'::jsonb)
+        into arr
+        from jsonb_array_elements(d->'days') nd
+        left join public.docs x on x.path = 'data/users/' || me || '/day-' || (nd->>'d');
+      if arr is distinct from d->'days' then d := jsonb_set(d, '{days}', arr); why := why || 'dagens svar; '; end if;
     end if;
-    if public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n') > lim
-       or public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') > greatest(0, public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) then
-      d := case when od ? 'tp' then jsonb_set(d, '{tp}', od->'tp') else d - 'tp' end;
-      why := why || 'svar i statistikken; ';
-    end if;
-    -- mynter og XP i statistikken kan ikke være høyere enn i den lagrede fremgangen
     select x.data into od from public.docs x where x.path = 'data/users/' || me || '/state';
     if od is not null then
-      if public.pm_num(d->'coins') > public.pm_num(od->'coins') then d := jsonb_set(d, '{coins}', coalesce(od->'coins', '0'::jsonb)); new.data := d; end if;
-      if public.pm_num(d->'xp') > public.pm_num(od->'xp') then d := jsonb_set(d, '{xp}', coalesce(od->'xp', '0'::jsonb)); new.data := d; end if;
+      if public.pm_tpsum(d->'tp', 'n') > public.pm_tpsum(od->'tp', 'n') or public.pm_tpsum(d->'tp', 'ok') > public.pm_tpsum(od->'tp', 'ok') then
+        d := jsonb_set(d, '{tp}', coalesce(od->'tp', '{}'::jsonb)); why := why || 'svar i statistikken; ';
+      end if;
+      -- mynter og XP i statistikken kan ikke være høyere enn i den lagrede fremgangen
+      if public.pm_num(d->'coins') > public.pm_num(od->'coins') then d := jsonb_set(d, '{coins}', coalesce(od->'coins', '0'::jsonb)); end if;
+      if public.pm_num(d->'xp') > public.pm_num(od->'xp') then d := jsonb_set(d, '{xp}', coalesce(od->'xp', '0'::jsonb)); end if;
     end if;
-    if why <> '' then
-      insert into public.pm_audit(op, path, why) values ('UPDATE', new.path, 'verdivakt: ' || why);
-      new.data := d;
+    if why <> '' then insert into public.pm_audit(op, path, why) values (tg_op, new.path, 'verdivakt: ' || why); end if;
+    if d is distinct from coalesce(new.data, '{}'::jsonb) then new.data := d; end if;
+    return new;
+  end if;
+
+  -- dagsoppføringen (data/users/<meg>/day-...): svar i menneskelig tempo
+  if new.path ~ ('^data/users/' || me || '/day-') then
+    d := coalesce(new.data, '{}'::jsonb);
+    if tg_op = 'INSERT' and exists(select 1 from public.docs x where x.path = new.path) then return new; end if;
+    od := case when tg_op = 'UPDATE' then coalesce(old.data, '{}'::jsonb) else '{}'::jsonb end;
+    inc := public.pm_num(d->'n') - public.pm_num(od->'n');
+    select * into w from public.pm_wallet where uid = me for update;
+    if not found then insert into public.pm_wallet(uid, at, aat) values (me, now(), now()) returning * into w; end if;
+    dt := greatest(0, extract(epoch from (now() - coalesce(w.aat, now()))));
+    w.dbk := greatest(w.dbk, least(150, w.dbk + 0.5 * dt));
+    if inc > w.dbk or public.pm_num(d->'ok') > public.pm_num(d->'n')
+       or public.pm_num(d->'ok') - public.pm_num(od->'ok') > greatest(0, inc) then
+      why := 'dagens svar +' || inc || ' (lov ' || floor(w.dbk) || ')';
+      if tg_op = 'UPDATE' then new.data := od; else new.data := '{}'::jsonb; end if;
+    elsif inc > 0 then
+      w.dbk := w.dbk - inc;
     end if;
+    update public.pm_wallet set dbk = w.dbk, aat = now() where uid = me;
+    if why <> '' then insert into public.pm_audit(op, path, why) values (tg_op, new.path, 'verdivakt: ' || why); end if;
     return new;
   end if;
 
@@ -215,17 +233,20 @@ begin
     end if;
   end loop;
 
-  -- svar (tp): menneskelig tempo
-  secs := greatest(0, extract(epoch from (now() - coalesce(old.updated_at, now()))));
-  lim := least(floor(secs / 2) + 40, 1500);
-  if public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n') > lim
-     or public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') > greatest(0, public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) then
+  -- svar (tp): menneskelig tempo (inntil 150 på en gang, så 1 per 2. sekund)
+  dt := greatest(0, extract(epoch from (now() - coalesce(w.aat, now()))));
+  w.ab := greatest(w.ab, least(150, w.ab + 0.5 * dt));
+  inc := public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n');
+  if inc > w.ab
+     or public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') > greatest(0, inc) then
     d := case when od ? 'tp' then jsonb_set(d, '{tp}', od->'tp') else d - 'tp' end;
-    why := why || 'svar +' || (public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) || '; ';
+    why := why || 'svar +' || inc || ' (lov ' || floor(w.ab) || '); ';
+  elsif inc > 0 then
+    w.ab := w.ab - inc;
   end if;
 
   -- kjøpt noe: myntene som er brukt kan ikke vinnes tilbake gratis
-  update public.pm_wallet set mb = w.mb, lb = w.lb, ib = w.ib, vat = now(),
+  update public.pm_wallet set mb = w.mb, lb = w.lb, ib = w.ib, vat = now(), ab = w.ab, aat = now(),
     hw = case when bought then least(coalesce(hw, nc), nc) else hw end,
     hw_at = case when bought then now() else hw_at end
     where uid = me;

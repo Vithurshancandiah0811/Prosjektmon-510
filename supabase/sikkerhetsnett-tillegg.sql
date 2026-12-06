@@ -133,6 +133,13 @@ begin
   -- mynter og XP i profilen skal være det samme som i den lagrede fremgangen (myntvakten passer på den)
   select x.data into ok from public.docs x where x.path = 'data/users/' || me || '/state';
   if ok is not null then
+    -- antall svar på topplisten kan ikke være flere enn i fremgangen (verdivakten passer på den)
+    if public.pm_num(d->'an') > public.pm_tpsum(ok->'tp', 'n') then d := jsonb_set(d, '{an}', to_jsonb(public.pm_tpsum(ok->'tp', 'n'))); new.data := d; end if;
+    if public.pm_num(d->'aok') > least(public.pm_num(d->'an'), public.pm_tpsum(ok->'tp', 'ok')) then d := jsonb_set(d, '{aok}', to_jsonb(least(public.pm_num(d->'an'), public.pm_tpsum(ok->'tp', 'ok')))); new.data := d; end if;
+    if public.pm_num(d->'mons') > jsonb_array_length(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end) then
+      d := jsonb_set(d, '{mons}', to_jsonb(jsonb_array_length(case when jsonb_typeof(ok->'mons') = 'array' then ok->'mons' else '[]'::jsonb end))); new.data := d;
+    end if;
+    if public.pm_num(d->'lv') > 50 then d := jsonb_set(d, '{lv}', '50'::jsonb); new.data := d; end if;
     if public.pm_num(d->'coins') > public.pm_num(ok->'coins') then d := jsonb_set(d, '{coins}', coalesce(ok->'coins', '0'::jsonb)); new.data := d; end if;
     if public.pm_num(d->'xp') > public.pm_num(ok->'xp') then d := jsonb_set(d, '{xp}', coalesce(ok->'xp', '0'::jsonb)); new.data := d; end if;
     ok := null;
