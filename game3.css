@@ -547,3 +547,7 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .abgrid.abmon{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));max-height:min(60vh,520px)}
 .abgrid.abmon .abtile{padding:6px 4px}
 .gblist{margin:6px 0 10px;padding-left:20px;max-height:40vh;overflow:auto;text-align:left}.gblist li{margin:2px 0}
+/* Venner/chat: meldinger fra admin-handlinger, påminnelser o.l. i chatten */
+.chatlog .msg.sys{border-style:dashed}
+.chatlog .msg.sys b{display:block}
+#admBanner .anrep{flex:none;align-self:center;padding:6px 10px;font-size:13px;margin-right:6px}
