@@ -7,14 +7,16 @@
 --
 -- Slik virker den (gjelder alle som ikke er admin):
 --  * Hver spiller har en "lommebok-kvote" for mynter og XP som fylles opp over tid:
---      mynter: inntil 8 000 på en gang, fylles med 12 600 i timen
---      XP:     inntil 5 000 på en gang, fylles med 7 200 i timen
+--      mynter: inntil 2 500 på en gang, fylles med 1 800 i timen
+--      XP:     inntil 2 500 på en gang, fylles med 1 800 i timen
+--    (en ærlig spiller tjener 5-20 mynter per riktig svar, så det holder godt)
 --  * Når fremgangen lagres og mynter/XP har økt mer enn kvoten, lagres resten som vanlig,
 --    men mynter/XP settes ned til det kvoten tillater. Forsøket logges i pm_audit.
---  * Å vinne tilbake mynter man har tapt (f.eks. i kasinoet) teller ikke: bare mynter over
---    det høyeste man har hatt teller mot kvoten.
---  * Gaver og tilbakestillinger fra admin gir fritt fram i 15 minutter for den spilleren,
---    både når admin sender dem og når spilleren tar imot dem.
+--  * Å vinne tilbake mynter man har tapt (f.eks. i kasinoet) de siste 20 minuttene teller ikke.
+--    Tar admin mynter fra en spiller, kan spilleren ikke "vinne dem tilbake" gratis.
+--  * Gaver fra admin og betalinger fra andre spillere legges til kvoten med nøyaktig beløpet,
+--    når spilleren tar imot dem. Ingen får lenger "fritt fram" i en periode.
+--  * En tilbakestilling fra admin godtas som den er.
 --  * En helt ny fremgang kan ikke starte med mer enn 2 000 mynter eller 2 000 XP.
 
 create table if not exists public.pm_audit(
@@ -37,6 +39,7 @@ create table if not exists public.pm_wallet(
   at timestamptz not null default now(),
   free_until timestamptz
 );
+alter table public.pm_wallet add column if not exists hw_at timestamptz;
 alter table public.pm_wallet enable row level security;
 -- Ingen policies: appen kan verken lese eller endre pm_wallet eller pm_audit.
 
@@ -60,31 +63,19 @@ create or replace function public.pm_mynt() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
   me text := auth.uid()::text;
-  pid text;
   w public.pm_wallet%rowtype;
   dt numeric;
   oc numeric; nc numeric; ox numeric; nx numeric;
   gain numeric; ok numeric;
-  d jsonb;
+  d jsonb; od jsonb;
+  g record;
+  gd jsonb; ogd jsonb;
+  admclaim boolean := false; ptsclaim boolean := false; hwcap numeric;
   why text := '';
-  ccap constant numeric := 8000;  crate constant numeric := 3.5;   -- mynter per sekund
-  xcap constant numeric := 5000;  xrate constant numeric := 2;     -- XP per sekund
+  ccap constant numeric := 2500;  crate constant numeric := 0.5;   -- mynter per sekund
+  xcap constant numeric := 2500;  xrate constant numeric := 0.5;   -- XP per sekund
 begin
-  if me is null then return new; end if;  -- SQL Editor / service role
-
-  -- admin sender gave eller tilbakestilling: fritt fram for den spilleren i 15 minutter
-  if public.pm_mv_admin(me) then
-    pid := case
-      when new.path ~ '^gifts/[^/]+/g/' then split_part(new.path, '/', 2)
-      when new.path ~ '^restore/[^/]+$' then split_part(new.path, '/', 2)
-      when new.path ~ '^config/restore-' then substr(new.path, length('config/restore-') + 1)
-      else null end;
-    if pid is not null and pid <> '' then
-      insert into public.pm_wallet(uid, free_until, hw) values (pid, now() + interval '15 minutes', null)
-      on conflict (uid) do update set free_until = now() + interval '15 minutes', hw = null, c = ccap, x = xcap, at = now();
-    end if;
-    return new;
-  end if;
+  if me is null or public.pm_mv_admin(me) then return new; end if;  -- SQL Editor / admin
 
   -- bare spillerens egen fremgang
   if new.path !~ '^data/users/[^/]+/state$' or split_part(new.path, '/', 3) <> me then
@@ -95,11 +86,9 @@ begin
   if tg_op = 'INSERT' then
     -- lagring over et dokument som finnes (upsert): sjekkes i UPDATE-delen
     if exists(select 1 from public.docs x where x.path = new.path) then return new; end if;
-    select * into w from public.pm_wallet where uid = me;
-    if found and w.free_until is not null and w.free_until > now() then return new; end if;
     if public.pm_mv_num(d->'coins') > 2000 or public.pm_mv_num(d->'xp') > 2000 then
       insert into public.pm_audit(op, path, why, new_data)
-        values ('INSERT', new.path, 'ny fremgang med for mye',
+        values ('INSERT', new.path, 'myntvakt: ny fremgang med for mye',
                 jsonb_build_object('coins', d->'coins', 'xp', d->'xp'));
       d := jsonb_set(d, '{coins}', to_jsonb(least(public.pm_mv_num(d->'coins'), 2000)));
       d := jsonb_set(d, '{xp}', to_jsonb(least(public.pm_mv_num(d->'xp'), 2000)));
@@ -109,34 +98,54 @@ begin
   end if;
 
   -- UPDATE
-  oc := public.pm_mv_num(old.data->'coins'); nc := public.pm_mv_num(d->'coins');
-  ox := public.pm_mv_num(old.data->'xp');    nx := public.pm_mv_num(d->'xp');
+  od := coalesce(old.data, '{}'::jsonb);
+  oc := public.pm_mv_num(od->'coins'); nc := public.pm_mv_num(d->'coins');
+  ox := public.pm_mv_num(od->'xp');    nx := public.pm_mv_num(d->'xp');
 
   select * into w from public.pm_wallet where uid = me for update;
   if not found then
-    insert into public.pm_wallet(uid, c, x, hw, at) values (me, ccap, xcap, oc, now()) returning * into w;
+    insert into public.pm_wallet(uid, c, x, hw, at, hw_at) values (me, ccap, xcap, oc, now(), now()) returning * into w;
   end if;
-  -- spilleren tar imot en gave eller tilbakestilling fra admin nå (også om den ble sendt for lenge siden):
-  -- fritt fram i 15 minutter
-  if exists(select 1 from jsonb_array_elements_text(case when jsonb_typeof(d->'gDone') = 'array' then d->'gDone' else '[]'::jsonb end) e
-            where not (coalesce(old.data->'gDone', '[]'::jsonb) ? e)
-              and exists(select 1 from public.docs x where x.path = 'gifts/' || me || '/g/' || e and public.pm_mv_admin(x.data->>'from')))
-     or exists(select 1 from jsonb_object_keys(case when jsonb_typeof(d->'restoreDone') = 'object' then d->'restoreDone' else '{}'::jsonb end) k
-            where not (case when jsonb_typeof(old.data->'restoreDone') = 'object' then old.data->'restoreDone' else '{}'::jsonb end ? k)
+
+  -- kvoten fylles opp over tid (kan være over taket etter gaver/betalinger, men fylles ikke over taket)
+  dt := greatest(0, extract(epoch from (now() - w.at)));
+  w.c := greatest(w.c, least(ccap, w.c + crate * dt));
+  w.x := greatest(w.x, least(xcap, w.x + xrate * dt));
+  -- "vinne tilbake" gjelder bare tap de siste 20 minuttene
+  if w.hw is null or w.hw_at is null or w.hw_at < now() - interval '20 minutes' then w.hw := oc; w.hw_at := now(); end if;
+  w.hw := greatest(w.hw, oc);
+
+  -- tilbakestilling fra admin tas imot nå: godtas som den er
+  if exists(select 1 from jsonb_object_keys(case when jsonb_typeof(d->'restoreDone') = 'object' then d->'restoreDone' else '{}'::jsonb end) k
+            where not (case when jsonb_typeof(od->'restoreDone') = 'object' then od->'restoreDone' else '{}'::jsonb end ? k)
               and exists(select 1 from public.docs x where x.path in ('restore/' || me, 'config/restore-' || me)
                          and x.data->>'id' = k and public.pm_mv_admin(x.data->>'by'))) then
-    update public.pm_wallet set free_until = now() + interval '15 minutes', hw = null, c = ccap, x = xcap, at = now()
-      where uid = me returning * into w;
-  end if;
-  if w.free_until is not null and w.free_until > now() then
-    update public.pm_wallet set hw = greatest(coalesce(hw, 0), nc), at = now() where uid = me;
+    update public.pm_wallet set c = ccap, x = xcap, hw = nc, hw_at = now(), at = now(),
+      free_until = now() + interval '3 minutes' where uid = me;
     return new;
   end if;
 
-  dt := greatest(0, extract(epoch from (now() - w.at)));
-  w.c := least(ccap, w.c + crate * dt);
-  w.x := least(xcap, w.x + xrate * dt);
-  w.hw := greatest(coalesce(w.hw, oc), oc);
+  -- gaver fra admin som tas imot nå: legg nøyaktig beløpet til kvoten
+  gd := case when jsonb_typeof(d->'gDone') = 'array' then d->'gDone' else '[]'::jsonb end;
+  ogd := case when jsonb_typeof(od->'gDone') = 'array' then od->'gDone' else '[]'::jsonb end;
+  for g in select x.data as v from jsonb_array_elements_text(gd) e
+           join public.docs x on x.path = 'gifts/' || me || '/g/' || e
+           where not (ogd ? e) and public.pm_mv_admin(x.data->>'from') loop
+    admclaim := true;
+    case g.v->>'kind'
+      when 'coins' then w.c := w.c + greatest(0, least(100000, public.pm_mv_num(g.v->'n')));
+        if public.pm_mv_num(g.v->'n') < 0 then hwcap := least(coalesce(hwcap, oc), greatest(0, oc + public.pm_mv_num(g.v->'n'))); end if;
+      when 'coinsSet' then w.c := w.c + greatest(0, least(1000000, public.pm_mv_num(g.v->'n')) - oc);
+        hwcap := least(coalesce(hwcap, oc), greatest(0, public.pm_mv_num(g.v->'n')));
+      when 'xp' then w.x := w.x + greatest(0, least(100000, public.pm_mv_num(g.v->'n')));
+      when 'xpSet' then w.x := w.x + greatest(0, least(1000000, public.pm_mv_num(g.v->'n')) - ox);
+      when 'pts' then ptsclaim := true;
+      when 'ptsSet' then ptsclaim := true;
+      else null;
+    end case;
+  end loop;
+  -- mynter admin tok, kan ikke vinnes tilbake gratis
+  if hwcap is not null then w.hw := least(w.hw, hwcap); w.hw_at := now(); end if;
 
   gain := nc - w.hw;
   if gain > 0 then
@@ -149,7 +158,7 @@ begin
       w.c := w.c - gain;
     end if;
   end if;
-  w.hw := greatest(w.hw, nc);
+  if nc > w.hw then w.hw := nc; w.hw_at := now(); end if;
 
   gain := nx - ox;
   if gain > 0 then
@@ -163,17 +172,46 @@ begin
     end if;
   end if;
 
-  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, at = now() where uid = me;
+  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(),
+    free_until = case when ptsclaim then now() + interval '3 minutes' else free_until end
+    where uid = me;
   if why <> '' then
     insert into public.pm_audit(op, path, why, old_data, new_data)
       values ('UPDATE', new.path, 'myntvakt: ' || why,
-              jsonb_build_object('coins', old.data->'coins', 'xp', old.data->'xp'),
+              jsonb_build_object('coins', od->'coins', 'xp', od->'xp'),
               jsonb_build_object('coins', new.data->'coins', 'xp', new.data->'xp'));
     new.data := d;
   end if;
   return new;
 end
 $$;
+
+-- betaling fra en annen spiller: når mottakeren henter den (og sletter den), legges beløpet til kvoten
+create or replace function public.pm_mynt_pay() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  me text := auth.uid()::text;
+  a numeric;
+begin
+  if me is null then return old; end if;
+  if old.path ~ ('^pay/' || me || '/p/') and coalesce(old.data->>'from', '') not in ('', me)
+     and coalesce(old.data->>'kind', '') in ('send', 'back') then
+    a := greatest(0, least(10000, floor(public.pm_mv_num(old.data->'amt'))));
+    if a > 0 then
+      insert into public.pm_wallet(uid, c, x, at) values (me, 2500 + a, 2500, now())
+      on conflict (uid) do update set c = public.pm_wallet.c + a;
+    end if;
+  end if;
+  return old;
+end
+$$;
+
+drop trigger if exists pm_mynt_pay_trg on public.docs;
+create trigger pm_mynt_pay_trg
+  after delete on public.docs
+  for each row execute function public.pm_mynt_pay();
+revoke execute on function public.pm_mynt_pay() from public, anon, authenticated;
+revoke execute on function public.pm_mynt() from public, anon, authenticated;
 
 drop trigger if exists pm_mynt_trg on public.docs;
 create trigger pm_mynt_trg

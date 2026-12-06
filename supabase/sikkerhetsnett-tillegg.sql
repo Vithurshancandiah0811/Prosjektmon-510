@@ -130,6 +130,14 @@ begin
     nnm := btrim(coalesce(d->>'name', ''));
   end if;
 
+  -- mynter og XP i profilen skal være det samme som i den lagrede fremgangen (myntvakten passer på den)
+  select x.data into ok from public.docs x where x.path = 'data/users/' || me || '/state';
+  if ok is not null then
+    if public.pm_num(d->'coins') > public.pm_num(ok->'coins') then d := jsonb_set(d, '{coins}', coalesce(ok->'coins', '0'::jsonb)); new.data := d; end if;
+    if public.pm_num(d->'xp') > public.pm_num(ok->'xp') then d := jsonb_set(d, '{xp}', coalesce(ok->'xp', '0'::jsonb)); new.data := d; end if;
+    ok := null;
+  end if;
+
   if tg_op = 'INSERT' then
     -- lagring over en profil som finnes: sjekkes når UPDATE-delen kjører
     if not exists(select 1 from public.docs x where x.path = new.path) then
