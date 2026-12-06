@@ -100,7 +100,7 @@ begin
 
   -- bare admin
   if c in ('global','bc','tp','unshame','uncheat','jvok','cllock','mtgone','remind',
-           'drill','unpen','quiz','restore','trash')
+           'drill','unpen','quiz','restore','trash','nameok')
      or (c = 'lq' and coalesce(s[3], '') not in ('a','p')) then
     return 'bare admin kan skrive i ' || c;
   end if;
@@ -133,6 +133,12 @@ begin
   end if;
 
   -- venneforespørsel: freq/<mottaker>/r/<avsender>
+  -- forespørsel om navnebytte: bare i eget navn
+  if c = 'namereq' then
+    if s[2] = me then return null; end if;
+    return 'navnebytte i en annens navn';
+  end if;
+
   if c = 'freq' then
     if s[4] = me or (op = 'DELETE' and s[2] = me) then return null; end if;
     return 'venneforespørsel i en annens navn';

@@ -1554,7 +1554,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
   if(!d||!d.id)return;PMT();s.restoreDone=s.restoreDone||{};if(s.restoreDone[d.id])return;
   const before=summary(s);const done=[];
   try{
-   if(d.kind==='state'&&d.s){const v=typeof d.s==='string'?JSON.parse(d.s):d.s;const keep={restoreDone:s.restoreDone,_w:s._w,ark:s.ark};/* navnet beholdes: tilbakestilling skal ikke gi spilleren et gammelt navn */if(s.name)keep.name=s.name;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,v,keep);done.push('hele fremgangen fra '+(d.from||'sikkerhetskopi'))}
+   if(d.kind==='state'&&d.s){const v=typeof d.s==='string'?JSON.parse(d.s):d.s;const keep={restoreDone:s.restoreDone,_w:s._w,ark:s.ark};/* navnet beholdes: tilbakestilling skal ikke gi spilleren et gammelt navn */if(s.name)keep.name=s.name;if(s.nameLeft!=null)keep.nameLeft=s.nameLeft;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,v,keep);done.push('hele fremgangen fra '+(d.from||'sikkerhetskopi'))}
    if(d.kind==='fromDays'){/* bygg opp igjen ut fra dagsloggen, som ikke ble rørt */
     const byT={};let dn=0,dok=0,dxp=0;Object.values(P.DAYS||{}).forEach(day=>{dn+=+day.n||0;dok+=+day.ok||0;dxp+=+day.xp||0;Object.entries(day.byTopic||{}).forEach(([k,o])=>{const t=byT[k]=byT[k]||{n:0,ok:0};t.n+=+o.n||0;t.ok+=+o.ok||0})});
     const t0=tpSum(s.tp),lost=Math.max(0,dn-t0.n),lostOk=Math.max(0,dok-t0.ok);s.tp=s.tp||{};
