@@ -18,7 +18,8 @@
 --     straffeøvinger (drill, unpen), quiz sendt til spillere, felles quiz (lq/cur),
 --     gjenoppretting (restore, trash) og global/.
 --     Unntak: en spiller kan legge spørsmål fra admins faste påminnelse i sin egen quiz-kø.
---  5. Ingen kan lagre urimelige tall: mer enn 2 000 000 mynter eller 1 000 000 XP.
+--  5. Ingen kan lagre urimelige tall: mer enn 2 000 000 mynter eller 1 000 000 XP
+--     (heller ikke som tekst, f.eks. "99999999").
 --  6. Ingen kan slette eller endre sikkerhetskopier (bk/...) eller jukseloggen (cheat/...).
 --  7. Alle avviste forsøk og alle store hopp i mynter/XP logges i tabellen pm_audit,
 --     som spillerne verken kan lese eller endre (bare synlig her i Supabase).
@@ -252,6 +253,13 @@ begin
   end if;
 
   if p ~ '^data/users/[^/]+/state$' or p ~ '^(profiles|stats|prog)/[^/]+$' then
+    -- mynter/XP lagret som tekst ("99999999") ville sluppet forbi grensen under
+    if coalesce(jsonb_typeof(d->'coins'), 'null') not in ('number','null')
+       or coalesce(jsonb_typeof(d->'xp'), 'null') not in ('number','null') then
+      insert into public.pm_audit(op, path, why, new_data)
+        values (op, p, 'mynter/XP lagret som tekst', jsonb_build_object('coins', d->'coins', 'xp', d->'xp'));
+      return null;
+    end if;
     if public.pm_num(d->'coins') > 2000000 or public.pm_num(d->'xp') > 1000000 then
       insert into public.pm_audit(op, path, why, new_data)
         values (tg_op, p, 'urimelige tall: ' || public.pm_num(d->'coins') || ' mynter, ' || public.pm_num(d->'xp') || ' XP',
