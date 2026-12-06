@@ -136,7 +136,7 @@ body.pmtest .pmacc{display:none}';
   async function refresh(){
     try {
       var u = await me();
-      if (u && !u.is_anonymous && u.email) { btn.classList.add('ok'); btn.textContent = '👤'; btn.title = 'Konto: ' + u.email; btn.setAttribute('aria-label', 'Konto: ' + u.email); }
+      if (u && !u.is_anonymous && u.email) { devRemember(u); btn.classList.add('ok'); btn.textContent = '👤'; btn.title = 'Konto: ' + u.email; btn.setAttribute('aria-label', 'Konto: ' + u.email); }
       else { btn.classList.remove('ok'); btn.innerHTML = '🔐<span class="pmacct"> Lag konto</span>'; btn.title = 'Lag konto så du ikke mister fremgangen'; btn.removeAttribute('aria-label'); }
     } catch (e) {}
   }
@@ -212,6 +212,7 @@ body.pmtest .pmacc{display:none}';
   /* ---------- lag konto (brukes både fra fanen og etter flyttekode) ---------- */
   async function createAccount(email, pass, mail, msg){
     await window.PM_BACKEND.init();
+    if ((await devLock(await me())).length) throw new Error('Denne enheten har allerede en bruker. Alle kan bare ha én bruker, så logg inn med den.');
     var r = await sb().auth.updateUser({ email: email, password: pass });
     if (r.error) throw r.error;
     var u2 = await me();
@@ -219,6 +220,7 @@ body.pmtest .pmacc{display:none}';
       say(msg, 'okm', 'Nesten ferdig! Vi har sendt en e-post til ' + email + '. Trykk på lenken i den for å bekrefte kontoen.');
       return null;
     }
+    devRemember(u2);
     var sent = false;
     if (mail) { try { await sendLink(email); sent = true; } catch (e) {} }
     refresh();
@@ -229,6 +231,31 @@ body.pmtest .pmacc{display:none}';
   }
 
   /* ---------- ikke innlogget: Lag konto / Logg inn / Hent fra Claude ---------- */
+  /* ---------- én bruker per person: enheten (mobil eller PC) husker brukeren sin ----------
+     Lagres både i localStorage og i en informasjonskapsel, så det overlever at den ene tømmes.
+     Har enheten hatt en bruker (som ikke er admin), kan man ikke lage en ny der, bare logge inn. */
+  function ck(k, v){ try { if (v === undefined) { var m = document.cookie.match(new RegExp('(?:^|; )' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; }
+    document.cookie = k + '=' + encodeURIComponent(v) + ';max-age=315360000;path=/;SameSite=Lax'; } catch (e) { return null; } }
+  function devId(){ var id = ls('pm-dev') || ck('pmdev'); if (!id || !/^[a-z0-9]{12,40}$/.test(id)) { id = ''; for (var i = 0; i < 24; i++) id += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; } ls('pm-dev', id); ck('pmdev', id); return id; }
+  function devAccts(){ var a = []; try { a = JSON.parse(ls('pm-dev-acct') || 'null') || []; } catch (e) {} try { var c = JSON.parse(atob(ck('pmacc') || '') || 'null'); if (Array.isArray(c)) c.forEach(function(x){ if (x && x.u && !a.some(function(y){ return y.u === x.u; })) a.push(x); }); } catch (e) {}
+    return Array.isArray(a) ? a.filter(function(x){ return x && typeof x.u === 'string' && typeof x.e === 'string'; }).slice(0, 5) : []; }
+  function devSave(a){ a = a.slice(0, 5); ls('pm-dev-acct', JSON.stringify(a)); try { ck('pmacc', btoa(JSON.stringify(a))); } catch (e) {} }
+  async function devRemember(u){
+    if (!u || u.is_anonymous || !u.email || isTest(u)) return;
+    var a = devAccts(), id = devId();
+    if (!a.some(function(x){ return x.u === u.id; })) { a.push({ u: u.id, e: u.email, t: Date.now() }); devSave(a); } else devSave(a);
+    /* enheten føres også opp på brukeren, så admin kan se om noen har flere brukere */
+    try { var db = await window.claude.use('db'), r = db.doc('dev/' + u.id), o = await r.get(), ids = (o.exists && Array.isArray((o.data() || {}).ids)) ? o.data().ids.filter(function(x){ return typeof x === 'string'; }) : [];
+      if (ids.indexOf(id) < 0) { ids.push(id); await r.set({ ids: ids.slice(-5), at: Date.now() }); } } catch (e) {}
+  }
+  /* brukerne denne enheten har hatt, utenom admin og den som er innlogget nå */
+  async function devLock(u){
+    var a = devAccts().filter(function(x){ return !u || x.u !== u.id; }); if (!a.length) return [];
+    var adm = [];
+    try { var db = await window.claude.use('db'), c = await db.doc('config/admins').get(); if (c.exists) { var d = c.data() || {}; adm = (Array.isArray(d.uids) ? d.uids : []).concat(d.owner ? [d.owner] : []); } } catch (e) {}
+    return a.filter(function(x){ return adm.indexOf(x.u) < 0; });
+  }
+  function maskMail(e){ var p = String(e).split('@'); return (p[0].length <= 2 ? p[0][0] + '*' : p[0].slice(0, 2) + '***') + '@' + (p[1] || ''); }
   function guestView(pre){
     var mode = 'new', gate = GATED, had = !!(pre && pre.had);
     var d = dialog((gate ? '<div class="pmgatelogo" aria-hidden="true">🎮</div><h3 style="text-align:center">Logg inn for å spille Prosjektmon</h3>' : '<h3>Konto</h3>') + '\
@@ -256,6 +283,14 @@ body.pmtest .pmacc{display:none}';
       d.querySelector('.pmaccforgot').style.display = m === 'in' ? '' : 'none';
       say(msg, '', '');
     }
+    var lock = (pre && pre.lock) || [];
+    if (lock.length) {
+      d.querySelectorAll('[data-m=new],[data-m=mv]').forEach(function(b){ b.style.display = 'none'; });
+      var lk = document.createElement('div'); lk.className = 'pmaccmsg err pmacclock';
+      lk.textContent = 'Denne enheten har allerede en bruker: ' + lock.map(function(x){ return maskMail(x.e); }).join(', ') + '. Alle kan bare ha én bruker, så logg inn med den. Deler du PC eller mobil med noen, kan de lage brukeren sin på sin egen enhet og logge inn her etterpå.';
+      d.querySelector('.pmacctabs').after(lk);
+      pre = Object.assign({}, pre, { mode: 'in', email: (pre && pre.email) || (lock.length === 1 ? lock[0].e : '') });
+    }
     setMode(pre && pre.mode || 'new');
     if (pre && pre.email) em.value = pre.email;
     d.querySelectorAll('[data-m]').forEach(function(b){ b.onclick = function(){ setMode(b.dataset.m); }; });
@@ -272,6 +307,7 @@ body.pmtest .pmacc{display:none}';
     };
     go.onclick = async function(){
       say(msg, '', '');
+      if (lock.length && mode !== 'in') { setMode('in'); say(msg, 'err', 'Denne enheten har allerede en bruker. Logg inn med den.'); return; }
       if (mode === 'mv') {
         go.disabled = true; say(msg, '', 'Henter …');
         try { var n = await importCode(d.querySelector('#pmAccC').value); afterImport(n); }
@@ -338,7 +374,7 @@ body.pmtest .pmacc{display:none}';
     var u = null; try { u = await me(); } catch (e) {}
     if (u && !u.is_anonymous && u.email) accountView(u, null, pre);
     else if (isTest(u)) testView();
-    else guestView(Object.assign({ had: await hadPlayer(u) }, pre || {}));
+    else guestView(Object.assign({ had: await hadPlayer(u), lock: await devLock(u) }, pre || {}));
   }
   /* har denne enheten allerede en spiller uten konto? da er «Lag konto» riktig valg, så alt blir med */
   async function hadPlayer(u){ try { if (!u) return false; var db = await window.claude.use('db'); return !!(await db.doc('data/users/' + u.id + '/state').get()).exists; } catch (e) { return false; } }
@@ -350,7 +386,7 @@ body.pmtest .pmacc{display:none}';
     if (isTest(u)) { testBar(); return; }
     GATED = true; document.body.classList.add('pmgated');
     var had = await hadPlayer(u);
-    guestView({ mode: had ? 'new' : 'in', had: had });
+    guestView({ mode: had ? 'new' : 'in', had: had, lock: await devLock(u) });
   }
   function testView(){
     var d = dialog('<h3>🧪 Testbruker</h3><p>Du spiller nå som testbrukeren på denne enheten. Den er en vanlig spiller uten admin, så du ser alt slik spillerne ser det.</p><div class="pmaccmsg" aria-live="polite"></div><div class="pmaccrow"><button type="button" data-a="x">Lukk</button><button type="button" class="go" data-a="back">Tilbake til admin</button></div>');

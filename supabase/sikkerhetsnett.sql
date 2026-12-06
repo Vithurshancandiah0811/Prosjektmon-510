@@ -58,7 +58,7 @@ create or replace function public.pm_owner_of(p text) returns text
 language sql immutable as $$
   select case
     when p ~ '^data/users/[^/]+' then split_part(p, '/', 3)
-    when p ~ '^(profiles|stats|prog|inv|fx|lbhide|villareq|villaown|repair|caslost)/[^/]+$' then split_part(p, '/', 2)
+    when p ~ '^(profiles|stats|prog|inv|fx|lbhide|villareq|villaown|repair|caslost|dev)/[^/]+$' then split_part(p, '/', 2)
     when p ~ '^bk/[^/]+/' then split_part(p, '/', 2)
     when p ~ '^lq/[^/]+/(a|p)/[^/]+$' then split_part(p, '/', 4)
     else null end
