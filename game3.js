@@ -1,5 +1,5 @@
 /* Prosjektmon v3: kart med regioner, lag på 6 + lager, sykehus, flere monstre og robust online */
-(function(){const P=window.PMB;if(!P||window.PM)return;
+(function(){const P=window.PMB;if(!P||window.PM)return;const PMT=window.__pmTrust||(()=>{});/* privat tillit for admin-gaver (se vakt i index.html) */
 const VER='7.2';const MAXP=10;
 ['S','db','uid','ready','cur','COMBO','EX','DAY'].forEach(k=>{try{Object.defineProperty(window,k,{get(){return P[k]},configurable:true})}catch(e){}});
 const {R,ACT,TABS,MCQ,TOP,SHORT,TF,VAR,FV,LY,VS}=P;const {$,esc,mk,mastery,toast,burst,saveS,render,go,hdr,fvNext,lvl,pct,byId,log,fl}=P.fn;
@@ -555,7 +555,7 @@ function gbShow(){let L=GP;GP=[];if(!L.length)return;if($('#popDlg .gbpop'))L=[.
  const h=lost.length&&!got.length?`${esc(who)} tok ${lost.length} ting fra deg`:got.length&&!lost.length&&!und?`Du fikk ${got.length} ting!`:`${L.length} endringer fra admin`;
  const open=$('#popDlg .gbpop');if(open)ACT.popClose&&$('#popDlg').remove();popBox(`<span class="gbpop"></span><p class="admtag">Fra admin ${esc(who)}</p><h3>${h}</h3>${got.length?`${lost.length?'<p><b>Du fikk:</b></p>':''}${li(got)}`:''}${lost.length?`${got.length?'<p><b>Tatt fra deg:</b></p>':''}${li(lost)}`:''}${und?`<p>Admin angret ${und} handling${und===1?'':'er'}: det du fikk eller mistet, er satt tilbake.</p>`:''}${notes.map(n=>`<p class="lore">«${esc(n)}»</p>`).join('')}${lost.length&&!got.length&&!notes.length?'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>':''}<div class="row"><button class="btn em" data-act="popClose">${lost.length&&!got.length?'OK …':'OK'}</button>${svarBtn((L.find(x=>x.from)||{}).from)}</div>`,false,true);
  if(lost.length&&!got.length)sfx('no');else{sfx('catch');burst()}render()}
-function applyGift0(g){window.PM_TRUST=Date.now();const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
+function applyGift0(g){PMT();const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
  if(g.kind==='wipe'){if(SOC.goneOk&&Date.now()-SOC.goneOk<60000&&!(SOC.gone||{})[uid])return;/* admin har angret slettingen */if(GS.wiping)return;GS.wiping=1;wipeUser(uid).then(async()=>{try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(c)await c.auth.signOut()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Brukeren din er slettet</h3><p>Du kan starte på nytt som ny spiller.</p><button class="btn em" data-act="wipeReload">OK</button>`,true,true)});return}
  if(g.kind==='coins'&&n0){const n=Math.max(-1e5,Math.min(1e5,n0));const before=S.coins||0;coin(n);if(n<0){bad=true;what=(before-(S.coins||0))+' mynter'}else what=n+' mynter'}
  else if(g.kind==='coinsSet'){const n=Math.max(0,Math.min(1e6,n0));bad=n<(S.coins||0);what=bad?((S.coins||0)-n)+' mynter (du har nå '+n+')':'myntene dine satt til '+n;S.coins=n}
@@ -1238,7 +1238,7 @@ function semAnswer(oi){if(SEM.st!=='fight'||SEM.pick!=null)return;const q=SEM.q,
  if(ok){SEM.ok++;SEM.hp[SEM.i]--;SEM.hit='them';sfx('ok');if(SEM.hp[SEM.i]<=0){SEM.i++;SEM.ko=true}}else{SEM.lives--;SEM.hit='me';SEM.miss.push(q.id);sfx('no')}
  if(SEM.i>=SEM_TEAM.length)semEnd(true);else if(SEM.lives<=0)semEnd(false);render()}
 function semEnd(won){SEM.done=won?'win':'lose';S.sem=S.sem||{tries:1,best:0};S.sem.best=Math.max(S.sem.best||0,SEM.ok);
- if(won){const first=!S.semWon;S.semWon=S.semWon||Date.now();const c=first?3000:500;coin(c);SEM.reward=c;if(first){if(!Array.isArray(S.wardrobe))S.wardrobe=[];if(!S.wardrobe.includes('kappe-champ'))S.wardrobe.push('kappe-champ');outfit().acc='kappe-champ'}SEM.first=first;setTimeout(()=>{burst();burst();sfx('catch')},200)}
+ if(won){const first=!S.semWon;S.semWon=S.semWon||Date.now();const c=first?3000:500;PMT();coin(c);SEM.reward=c;if(first){if(!Array.isArray(S.wardrobe))S.wardrobe=[];if(!S.wardrobe.includes('kappe-champ'))S.wardrobe.push('kappe-champ');outfit().acc='kappe-champ'}SEM.first=first;setTimeout(()=>{burst();burst();sfx('catch')},200)}
  saveS();heartbeat()}
 ACT.semPick=b=>semAnswer(+b.dataset.o);
 ACT.semNext=()=>{if(SEM.done){SEM.st='end';render();return}SEM.ko=false;SEM.hit=null;semNext();render()};
@@ -1878,7 +1878,7 @@ semNext=function(){const q=SEM.list[SEM.n]||semCalc()[0];SEM.q=q;SEM.ord=[...q.o
 ACT.semStart=()=>{if(!semOk())return;const c=shuf(semCalc()).slice(0,SEM_CALC),t=shuf(semTheory()).slice(0,SEM_N-SEM_CALC);
  Object.assign(SEM,{st:'fight',i:0,hp:SEM_TEAM.map(x=>x[2]),lives:SEM_N-SEM_NEED+1,ok:0,n:0,used:[],miss:[],done:null,list:shuf([...c,...t])});S.sem=S.sem||{tries:0,best:0};S.sem.tries++;saveS();semNext();sfx('lvl');render();window.scrollTo(0,0)};
 semEnd=function(won){SEM.done=won?'win':'lose';S.sem=S.sem||{tries:1,best:0};S.sem.best=Math.max(S.sem.best||0,SEM.ok);
- if(won){const first=!S.semWon;S.semWon=S.semWon||Date.now();const c=first?10000:2000;coin(c);SEM.reward=c;if(first){if(!Array.isArray(S.wardrobe))S.wardrobe=[];if(!S.wardrobe.includes('kappe-champ'))S.wardrobe.push('kappe-champ');outfit().acc='kappe-champ'}SEM.first=first;setTimeout(()=>{burst();burst();sfx('catch')},200)}
+ if(won){const first=!S.semWon;S.semWon=S.semWon||Date.now();const c=first?10000:2000;PMT();coin(c);SEM.reward=c;if(first){if(!Array.isArray(S.wardrobe))S.wardrobe=[];if(!S.wardrobe.includes('kappe-champ'))S.wardrobe.push('kappe-champ');outfit().acc='kappe-champ'}SEM.first=first;setTimeout(()=>{burst();burst();sfx('catch')},200)}
  saveS();heartbeat()};
 {const st=document.createElement('style');st.textContent=`
 #v-sem .hearts{font-size:15px;letter-spacing:1px}

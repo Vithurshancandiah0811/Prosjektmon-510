@@ -1536,7 +1536,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
 
 /* ===== Sikkerhetskopi av fremgang + gjenoppretting fra admin ===== */
 (function(){
- const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,X=window.PM._;
+ const PMT=window.__pmTrust||(()=>{});const P=window.PMB;if(!P||!window.PM||!window.PM._)return;const F=P.fn,X=window.PM._;
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const pad=n=>String(n).padStart(2,'0');
  const slot=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'-'+pad(d.getHours());
@@ -1551,7 +1551,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  setInterval(()=>{if(document.visibilityState==='visible')backup(false)},60000);
  /* 2) gjenoppretting: admin legger et dokument i config (bare eieren kan skrive der) */
  async function checkRestore(){const db=P.db,uid=P.uid,s=P.S;if(!db||!uid||!P.ready||!s)return;let d=null;for(const p of ['restore/'+uid,'config/restore-'+uid]){try{const r=await db.doc(p).get();const v=r.exists?r.data():null;if(v&&v.id&&X.admUid(v.by)&&!((s.restoreDone||{})[v.id])){d=v;break}}catch(e){}}
-  if(!d||!d.id)return;window.PM_TRUST=Date.now();s.restoreDone=s.restoreDone||{};if(s.restoreDone[d.id])return;
+  if(!d||!d.id)return;PMT();s.restoreDone=s.restoreDone||{};if(s.restoreDone[d.id])return;
   const before=summary(s);const done=[];
   try{
    if(d.kind==='state'&&d.s){const v=typeof d.s==='string'?JSON.parse(d.s):d.s;const keep={restoreDone:s.restoreDone,_w:s._w,ark:s.ark};/* navnet beholdes: tilbakestilling skal ikke gi spilleren et gammelt navn */if(s.name)keep.name=s.name;Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,v,keep);done.push('hele fremgangen fra '+(d.from||'sikkerhetskopi'))}
