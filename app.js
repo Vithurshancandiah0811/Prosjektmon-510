@@ -836,7 +836,7 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
  /* send egen posisjon når du flytter deg (gå eller ri) */
  function push(force){const db=P.db,uid=P.uid;if(!db||!uid||!P.ready)return;const s=S(),p=s.pos||{};const ride=s.ride&&(s.mons||[]).some(m=>m&&m.k==='mt')?1:0;const key=[s.reg||'start',p.x,p.y,ride].join('|');if(key===last&&!force)return;
   const now=Date.now();if(now-sentAt<220){clearTimeout(pend);pend=setTimeout(()=>push(),230);return}sentAt=now;last=key;
-  try{db.doc('profiles/'+uid).update({reg:s.reg||'start',px:+p.x,py:+p.y,ride,mv:now,last:now})}catch(e){}}
+  try{db.doc('profiles/'+uid).update({reg:s.reg||'start',px:+p.x,py:+p.y,ride,mv:now,last:now}).catch(()=>{/* ny spiller uten profil ennå: lag den */try{if(typeof heartbeat==='function')heartbeat()}catch(e){}})}catch(e){}}
  setInterval(()=>{if(P.cur==='kart'&&document.visibilityState==='visible')push()},150);
  /* lytt på alle profiler i sanntid */
  let sub=null,PL={};
