@@ -3,6 +3,7 @@
    Bare eierne går rett inn. Andre må spørre om lov ved porten i Boligfeltet.
    Hver eier har sitt eget dokument villaown/<bruker>, signert med den hemmelige eierkoden (ECDSA P-256).
    Bare dokumenter med gyldig signatur for nettopp den brukeren teller. Ordkoden (nøkkel ADMK) teller bare for admins. */
+try{delete window.__pmTrust}catch(e){window.__pmTrust=undefined}/* tillitsfunksjonen skal ikke kunne kalles fra konsollen */
 (function(){
 'use strict';
 const P=window.PMB,G=window.PM&&window.PM._;if(!P||!G||!G.hook||!G.REG)return;

@@ -493,14 +493,25 @@ DAY=blankDay(today());DAYS[DAY.date]=DAY;
 const st=t=>{$('#status').textContent=t};
 const timers={},chains={};
 /* 🛡️ Sikkerhetsnett: stopper urimelige hopp i mynter, XP og svar før de lagres (f.eks. endret i nettleserkonsollen).
-   Admin-gaver og tilbakestillinger setter window.PM_TRUST, og da godtas hoppet. Selve databasen har også en vakt (supabase/sikkerhetsnett.sql). */
-const VAKT={s:null,tp:null};const vSum=s=>{let n=0,ok=0,bad=0;Object.values(s.tp||{}).forEach(v=>{const a=+(v&&v.n)||0,b=+(v&&v.ok)||0;n+=a;ok+=b;if(b>a)bad=1});return{c:+s.coins||0,x:+s.xp||0,n,ok,bad}};
-const vakt=()=>{const a=vSum(S),keep=()=>{VAKT.s=a;try{VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}};let adm=false;try{adm=!!(window.PM&&window.PM._&&window.PM._.admUid(uid))}catch(e){}
- if(adm||!VAKT.s||(window.PM_TRUST&&Date.now()-window.PM_TRUST<20000))return keep();const b=VAKT.s,why=[];
+   Admin-gaver og tilbakestillinger gir et tillitsvindu via en privat funksjon (window.__pmTrust), som game3.js og app.js henter
+   ved oppstart og villa.js sletter, så den ikke kan kalles fra konsollen. I tillegg er det et tak på hvor mye man kan tjene
+   per kvarter og per to timer, så små plusser om gangen også stoppes. Selve databasen har også en vakt (supabase/myntvakt.sql). */
+const VAKT={s:null,tp:null,trust:0,hist:[]};try{VAKT.hist=JSON.parse(localStorage.getItem('pm-vh')||'[]').filter(h=>h&&Date.now()-h.t<72e5)}catch(e){}
+window.__pmTrust=()=>{VAKT.trust=Date.now()};
+const VLIM=[[9e5,8000,5000],[72e5,25000,15000]];/* [vindu i ms, maks mynter, maks XP] tjent utenom admin-gaver */const vSum=s=>{let n=0,ok=0,bad=0;Object.values(s.tp||{}).forEach(v=>{const a=+(v&&v.n)||0,b=+(v&&v.ok)||0;n+=a;ok+=b;if(b>a)bad=1});return{c:+s.coins||0,x:+s.xp||0,n,ok,bad}};
+const vakt=()=>{const a=vSum(S),keep=t=>{VAKT.s=a;if(t)VAKT.hw=a.c;try{VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}};let adm=false;try{adm=!!(window.PM&&window.PM._&&window.PM._.admUid(uid))}catch(e){}
+ if(adm||!VAKT.s||(VAKT.trust&&Date.now()-VAKT.trust<20000))return keep(1);const b=VAKT.s,why=[];
  if(a.c>b.c*4+50000||(a.c>2e6&&a.c>b.c)){why.push('mynter '+b.c+' → '+a.c);S.coins=b.c}
  if(a.x>b.x+20000||(a.x>1e6&&a.x>b.x)){why.push('XP '+b.x+' → '+a.x);S.xp=b.x}
  if(a.n>b.n+2000||a.ok>b.ok+2000||(a.bad&&!b.bad)){why.push('svar '+b.n+' → '+a.n);try{S.tp=JSON.parse(VAKT.tp||'{}')}catch(e){}}
- if(!why.length)return keep();VAKT.s=vSum(S);
+ /* tak per tidsvindu: summen av det man har tjent (utenom admin) */
+ if(!why.length){const now=Date.now();VAKT.hist=VAKT.hist.filter(h=>now-h.t<72e5);/* bare mynter over det høyeste man har hatt teller (å vinne tilbake det man tapte i kasinoet er gratis) */const hw=Math.max(b.c,+VAKT.hw||0),dc=Math.max(0,(+S.coins||0)-hw),dx=Math.max(0,(+S.xp||0)-b.x);
+  for(const [w,mc,mx] of VLIM){const H=VAKT.hist.filter(h=>now-h.t<w),sc=H.reduce((a,h)=>a+h.c,0),sx=H.reduce((a,h)=>a+h.x,0);
+   if(dc&&sc+dc>mc){const ok=Math.max(0,mc-sc);why.push('mynter +'+dc+' (tak '+mc+' per '+(w/6e4)+' min)');S.coins=hw+ok}
+   if(dx&&sx+dx>mx){const ok=Math.max(0,mx-sx);why.push('XP +'+dx+' (tak '+mx+' per '+(w/6e4)+' min)');S.xp=b.x+ok}
+   if(why.length)break}
+  const gc=Math.max(0,(+S.coins||0)-hw),gx=Math.max(0,(+S.xp||0)-b.x);VAKT.hw=Math.max(hw,+S.coins||0);if(gc||gx){VAKT.hist.push({t:now,c:gc,x:gx});try{localStorage.setItem('pm-vh',JSON.stringify(VAKT.hist))}catch(e){}}}
+ if(!why.length)return keep();VAKT.s=vSum(S);try{VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}
  try{db.collection('cheat').add({by:uid,name:String(S.name||'').slice(0,16),kind:'hack',where:why.join(', ').slice(0,120),at:Date.now()}).catch(()=>{})}catch(e){}
  try{render()}catch(e){}};window.PM_VAKT=vakt;/* bare for testing; å overskrive denne endrer ikke vakten */
 const PENDQ={};const writeNow=key=>{const get=PENDQ[key];if(!get||!col)return;if(key==='state')vakt();delete PENDQ[key];clearTimeout(timers[key]);chains[key]=(chains[key]||Promise.resolve()).then(()=>col.doc(key).set(JSON.parse(JSON.stringify(get())))).then(()=>st('Lagret '+hhmm()),e=>st('Kunne ikke lagre ('+esc(e&&e.code||'feil')+')'))};
@@ -532,7 +543,7 @@ const initStore=async()=>{if(!window.claude||!window.claude.use){st('Lagring er 
  const to=setTimeout(()=>st('Lagringen svarer ikke ennå …'),10000);
  try{const snap=await col.get();clearTimeout(to);
   snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data()||{}));if(d.id==='state')S={...S,...v,lyn:{best:0,runs:0,...(v.lyn||{})}};else if(d.id.startsWith('day-'))DAYS[v.date||d.id.slice(4)]={...blankDay(d.id.slice(4)),...v};else if(d.id.startsWith('exam-'))EXAMS.push(v)});
-  DAY=DAYS[today()]||blankDay(today());DAYS[DAY.date]=DAY;EXAMS.sort((a,b)=>a.started-b.started);ready=true;try{VAKT.s=vSum(S);VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}checkBadges(true);st('Fremgang lagret · '+Object.keys(DAYS).filter(k=>DAYS[k].n).length+' øvingsdager');render()}
+  DAY=DAYS[today()]||blankDay(today());DAYS[DAY.date]=DAY;EXAMS.sort((a,b)=>a.started-b.started);ready=true;try{VAKT.s=vSum(S);VAKT.hw=VAKT.s.c;VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}checkBadges(true);st('Fremgang lagret · '+Object.keys(DAYS).filter(k=>DAYS[k].n).length+' øvingsdager');render()}
  catch(e){clearTimeout(to);st('Kunne ikke hente fremgang ('+esc(e&&e.code||'feil')+')')}};
 
 /* ---------- hjelpere ---------- */
