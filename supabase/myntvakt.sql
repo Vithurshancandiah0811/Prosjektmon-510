@@ -13,7 +13,8 @@
 --    men mynter/XP settes ned til det kvoten tillater. Forsøket logges i pm_audit.
 --  * Å vinne tilbake mynter man har tapt (f.eks. i kasinoet) teller ikke: bare mynter over
 --    det høyeste man har hatt teller mot kvoten.
---  * Gaver og tilbakestillinger fra admin gir fritt fram i 15 minutter for den spilleren.
+--  * Gaver og tilbakestillinger fra admin gir fritt fram i 15 minutter for den spilleren,
+--    både når admin sender dem og når spilleren tar imot dem.
 --  * En helt ny fremgang kan ikke starte med mer enn 2 000 mynter eller 2 000 XP.
 
 create table if not exists public.pm_audit(
@@ -114,6 +115,18 @@ begin
   select * into w from public.pm_wallet where uid = me for update;
   if not found then
     insert into public.pm_wallet(uid, c, x, hw, at) values (me, ccap, xcap, oc, now()) returning * into w;
+  end if;
+  -- spilleren tar imot en gave eller tilbakestilling fra admin nå (også om den ble sendt for lenge siden):
+  -- fritt fram i 15 minutter
+  if exists(select 1 from jsonb_array_elements_text(case when jsonb_typeof(d->'gDone') = 'array' then d->'gDone' else '[]'::jsonb end) e
+            where not (coalesce(old.data->'gDone', '[]'::jsonb) ? e)
+              and exists(select 1 from public.docs x where x.path = 'gifts/' || me || '/g/' || e and public.pm_mv_admin(x.data->>'from')))
+     or exists(select 1 from jsonb_object_keys(case when jsonb_typeof(d->'restoreDone') = 'object' then d->'restoreDone' else '{}'::jsonb end) k
+            where not (case when jsonb_typeof(old.data->'restoreDone') = 'object' then old.data->'restoreDone' else '{}'::jsonb end ? k)
+              and exists(select 1 from public.docs x where x.path in ('restore/' || me, 'config/restore-' || me)
+                         and x.data->>'id' = k and public.pm_mv_admin(x.data->>'by'))) then
+    update public.pm_wallet set free_until = now() + interval '15 minutes', hw = null, c = ccap, x = xcap, at = now()
+      where uid = me returning * into w;
   end if;
   if w.free_until is not null and w.free_until > now() then
     update public.pm_wallet set hw = greatest(coalesce(hw, 0), nc), at = now() where uid = me;
