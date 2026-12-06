@@ -10,6 +10,8 @@
 --  4. Overføringsloggen (txlog) kan ikke endres eller slettes, og bare skrives i eget navn.
 --  5. Ingen kan slippe seg selv inn i villaen (villaok/<seg selv>) eller skrive gjestelisten
 --     (vip) i en annens navn.
+--  7. Juksestempel og klovnestempel fra admin kan ikke fjernes av spilleren selv.
+--  8. I online-arenaen kan man bare skrive sine egne svar og sin egen plass.
 --  6. Appen får ikke lenger rettigheter den ikke trenger (TRUNCATE, interne funksjoner,
 --     interne tabeller).
 
@@ -41,6 +43,10 @@ begin
       return 'svarte på villadøra uten å være eier';
     end if;
     return null;
+  end if;
+  -- online-arena: svar og spillerdata bare i eget navn
+  if c = 'rooms' and coalesce(s[3], '') in ('a', 'p') and s[4] is not null and s[4] <> me then
+    return 'skrev i en annens plass i online-arenaen';
   end if;
   if c = 'vip' then
     if op = 'DELETE' then return 'slettet gjestelisten'; end if;
@@ -144,6 +150,31 @@ begin
     if public.pm_num(d->'xp') > public.pm_num(ok->'xp') then d := jsonb_set(d, '{xp}', coalesce(ok->'xp', '0'::jsonb)); new.data := d; end if;
     ok := null;
   end if;
+
+  -- juksestempel og klovnestempel fra admin kan ikke fjernes av spilleren selv
+  declare
+    stk text; fld text; untl numeric; gat numeric;
+  begin
+    foreach stk in array array['cheatStamp', 'shame'] loop
+      fld := case when stk = 'cheatStamp' then 'cheat' else 'shame' end;
+      select public.pm_num(x.data->'at'), public.pm_num(x.data->'at') + greatest(1, coalesce(nullif(public.pm_num(x.data->'n'), 0), 24)) * 3600000
+        into gat, untl
+        from public.docs x
+        where x.path like 'gifts/' || me || '/g/%' and x.data->>'kind' = stk and public.pm_is_admin(x.data->>'from')
+          -- ikke stempler admin har angret
+          and not exists(select 1 from public.docs ug where ug.path like 'gifts/' || me || '/g/%' and ug.data->>'kind' = 'undo'
+                         and ug.data->>'op' = x.data->>'op' and x.data ? 'op' and public.pm_is_admin(ug.data->>'from'))
+        order by public.pm_num(x.data->'at') desc limit 1;
+      if untl is not null and untl > extract(epoch from now()) * 1000
+         and not exists(select 1 from public.docs u where u.path = (case when fld = 'cheat' then 'uncheat/' else 'unshame/' end) || me
+                        and public.pm_num(u.data->'at') >= gat)
+         and public.pm_num(d->fld) < untl - 600000 then
+        d := jsonb_set(d, array[fld], to_jsonb(untl)); new.data := d;
+        why := why || 'fjernet ' || fld || '-stempel; ';
+      end if;
+      untl := null; gat := null;
+    end loop;
+  end;
 
   if tg_op = 'INSERT' then
     -- lagring over en profil som finnes: sjekkes når UPDATE-delen kjører
