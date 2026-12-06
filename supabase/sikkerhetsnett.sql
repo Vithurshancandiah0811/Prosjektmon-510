@@ -100,7 +100,7 @@ begin
 
   -- bare admin
   if c in ('global','bc','tp','unshame','uncheat','jvok','cllock','mtgone','remind',
-           'drill','unpen','quiz','restore','trash')
+           'drill','unpen','quiz','restore','trash','nameok')
      or (c = 'lq' and coalesce(s[3], '') not in ('a','p')) then
     return 'bare admin kan skrive i ' || c;
   end if;
@@ -111,6 +111,9 @@ begin
       if s[2] = me or od->>'from' = me then return null; end if;
       return 'slettet andres melding';
     end if;
+    -- mottakeren merker en melding/gave som mottatt: bare feltene got og res kan endres, resten må være likt
+    if op = 'UPDATE' and s[2] = me and od is not null
+       and (d - 'got' - 'res') = (od - 'got' - 'res') then return null; end if;
     if d->>'from' is distinct from me then return 'sendte i en annens navn'; end if;
     if op = 'UPDATE' and od->>'from' is distinct from me then return 'endret andres melding'; end if;
     return null;
@@ -133,6 +136,12 @@ begin
   end if;
 
   -- venneforespørsel: freq/<mottaker>/r/<avsender>
+  -- forespørsel om navnebytte: bare i eget navn
+  if c = 'namereq' then
+    if s[2] = me then return null; end if;
+    return 'navnebytte i en annens navn';
+  end if;
+
   if c = 'freq' then
     if s[4] = me or (op = 'DELETE' and s[2] = me) then return null; end if;
     return 'venneforespørsel i en annens navn';

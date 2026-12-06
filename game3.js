@@ -222,9 +222,23 @@ R.flervalg=()=>{if(FV.t==='d10'||FV.sum){_fvOrig();return}const v=$('#v-flervalg
  v.innerHTML=`<div class="row" style="justify-content:space-between"><h2>Villmark</h2><div class="row">${langSw()}${fvSel()}</div></div>${scene()}
  <div class="gbtext">${picked?`<p>${esc(BT.msg)}</p>${GS.fx?`<p class="fx">Poeng ×${String(GS.fx.f).replace('.',',')}: ${esc(GS.fx.why)}</p>`:''}`:`<p class="who">Hva vil ${esc(a?mName(a).toUpperCase():'du')} gjøre? <span class="chip">${esc(TOP[q.t].n)}</span>${P.COMBO>=2?` <span class="combo">Combo ×${P.COMBO}</span>`:''}</p><p class="qq">${esc(q.q)}</p>`}</div>
  <div class="moves">${moves}</div>
- ${picked?`${explBox(FV.q,FV.pick,FV.pick===q.a?'Riktig!':'Ikke helt.')}<div class="row" style="margin-top:12px"><button class="btn em" data-act="fvNext">Neste ▶</button>${FV.pick!==q.a&&SOC.owner?'<button class="btn ghost" data-act="fvAi">Spør Claude</button>':''}${allFainted()?'<button class="btn" data-act="goTab" data-tab2="sykehus">Til sykehuset</button>':''}</div>${FV.ai?'<div class="ai" id="fvAi3"></div>':''}`:`<p class="muted">Taster 1–4 velger, Enter går videre. ${LNG()==='en'?'Spørsmålene er på engelsk som på eksamen. Bytt til norsk øverst hvis du vil.':'Spørsmålene er oversatt til norsk. På eksamen kommer de på engelsk.'}</p>`}
+ ${picked?`${explBox(FV.q,FV.pick,FV.pick===q.a?'Riktig!':FV.pick===-1?'⏰ Tiden er ute! Det teller som feil.':'Ikke helt.')}<div class="row" style="margin-top:12px"><button class="btn em" data-act="fvNext">Neste ▶</button>${FV.pick!==q.a&&SOC.owner?'<button class="btn ghost" data-act="fvAi">Spør Claude</button>':''}${allFainted()?'<button class="btn" data-act="goTab" data-tab2="sykehus">Til sykehuset</button>':''}</div>${FV.ai?'<div class="ai" id="fvAi3"></div>':''}`:`<p class="muted">Taster 1–4 velger, Enter går videre. ${LNG()==='en'?'Spørsmålene er på engelsk som på eksamen. Bytt til norsk øverst hvis du vil.':'Spørsmålene er oversatt til norsk. På eksamen kommer de på engelsk.'}</p>`}
  <p class="lore"><b>Monsterdex · ${esc(spName(BT.k,BT.ev))}:</b> ${esc(SP[BT.k].lr)}</p>`;
  if(FV.ai){const e=$('#fvAi3');if(e)e.textContent=FV.ai}BT.fx=''};
+
+/* ⏱️ Tidsgrense i Villmark: regneoppgaver 2 minutter, andre oppgaver 30 sekunder. Går tiden ut, teller det som feil svar.
+   Tiden går videre selv om man bytter fane eller går ut av appen. */
+const isCalcQ=q=>{if(!q)return false;if(/^sx\d+$/.test(q.id)||(/^h\d+$/.test(q.id)&&!SEM_THEORY.includes(q.id)))return true;const tx=String(q.q||''),nd=(q.o||[]).filter(o=>/\d/.test(String(o))).length;return /\d{2,}|\d[ .,]\d{3}/.test(tx)||(/\d/.test(tx)&&nd>=2)};/* tall med flere sifre i oppgaven, eller tall i svarene */
+const fvLim=q=>isCalcQ(q)?120:30;
+function fvTimerMount(){if(P.cur!=='flervalg'||FV.sum||!FV.q||FV.pick!=null)return;if(FV.tk!==FV.q){FV.tk=FV.q;FV.tLim=fvLim(FV.q);FV.tEnd=Date.now()+FV.tLim*1000}
+ const v=$('#v-flervalg'),mv=v&&v.querySelector('.moves');if(!mv||v.querySelector('.fvtime'))return;
+ mv.insertAdjacentHTML('beforebegin',`<div class="fvtime${FV.tLim>30?' calc':''}"><span>⏱️ <b id="fvTmr"></b> <small>${FV.tLim>30?'regneoppgave · 2 min':'30 sek'}</small></span><div class="fvbar"><i id="fvTmrB"></i></div></div>`);fvTick()}
+function fvTick(){if(P.cur!=='flervalg'||FV.pick!=null||!FV.tEnd||FV.tk!==FV.q)return;const left=Math.max(0,FV.tEnd-Date.now()),t=$('#fvTmr'),b=$('#fvTmrB');
+ if(t){const sec=Math.ceil(left/1000);t.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+ if(b){b.style.width=(100*left/(FV.tLim*1000))+'%';b.parentNode.parentNode.classList.toggle('low',left<10000)}
+ if(left<=0){FV.tEnd=0;try{ACT.fvPick({dataset:{o:-1}})}catch(e){}}}
+setInterval(fvTick,250);
+{const _r=R.flervalg;R.flervalg=()=>{_r();try{fvTimerMount()}catch(e){}}}
 
 /* ---------- sykehus ---------- */
 function recapList(){const out=[];Object.entries(S.q||{}).forEach(([id,s])=>{const miss=(s.n||0)-(s.ok||0);if(miss>0){const q=byId(id);if(q)out.push({q,miss,last:s.l===0,n:s.n})}});return out.sort((a,b)=>(b.last-a.last)||(b.miss-a.miss)).slice(0,6)}
@@ -278,14 +292,57 @@ R.kart=()=>{const p=pos(),R_=reg(),fl_=GS.flash;GS.flash=null;
  <div class="mapwrap${fl_?' fadein':''}">${fl_?`<div class="locpop">${esc(fl_)}</div>`:''}<svg class="mp" viewBox="0 0 512 320" data-act="mapClick" role="img" aria-label="Kart over ${esc(R_.n)}">${mapSvg()}<g id="others">${othersSvg()}</g><g id="trn" style="transform:translate(${p.x*TS+3}px,${p.y*TS+1-(imAdm()?6:0)}px)"><ellipse cx="13" cy="${imAdm()?32:27}" rx="10" ry="3" fill="rgb(0 0 0/.22)"/><g id="trnf"${GS.face<0?` transform="translate(${driving()?33:26.6},0) scale(-1,1)"`:''}>${meSpr()}</g></g></svg></div>
  <div class="maprow"><div class="dpad"><span></span><button class="btn" data-act="mv" data-d="0,-1" aria-label="Opp">▲</button><span></span><button class="btn" data-act="mv" data-d="-1,0" aria-label="Venstre">◀</button><button class="btn" data-act="mv" data-d="0,1" aria-label="Ned">▼</button><button class="btn" data-act="mv" data-d="1,0" aria-label="Høyre">▶</button></div>
  <div class="box gbw" style="flex:1"><p style="margin-top:0">Gå med piltastene, WASD eller knappene. Monstrene gjemmer seg i det høye gresset. Gå inn i et hus, eller trykk på det, for å bytte modus. Pilene i kanten tar deg til andre regioner. Andre spillere som er pålogget, ser du på kartet. Trykk på dem for å se hva de har.</p>${driveRow()}<div class="row">${Object.entries(REG).map(([k,r])=>`<button class="btn${k===(S.reg||'start')?'':' ghost'}" data-act="fly" data-r="${k}">${esc(r.n)}</button>`).join('')}</div></div></div>
- <details class="box gbw rn"><summary>Trener: <b>${esc(S.name||'Trener')}</b> · bytt navn</summary><div class="row" style="margin-top:10px"><input type="text" id="tnName" maxlength="16" value="${esc(S.name||'')}" aria-label="Nytt trenernavn"><button class="btn em" data-act="rename">Lagre navn</button></div></details><h3>Monstre i ${esc(R_.n)}</h3><div class="legend">${[...new Set(R_.map.join('').split('').filter(c=>ZK[c]).map(c=>ZK[c]))].map(t=>`<button class="gym" data-act="goFv" data-t="${t}">${bySpTopic(t).map(k=>`<span class="spr bob">${sprite(k,stg(t),2.4)}</span>`).join('')}<span>${esc(SHORT[t])}</span><span class="muted">${mastery(t)} % mestring</span><span class="newq">${MCQ.filter(q=>q.t===t&&!(S.seen||{})[q.id]&&!((S.q||{})[q.id])).length} nye spørsmål (×1,5)</span></button>`).join('')||'<p class="muted">Ingen ville monstre i byen. Gå ut gjennom pilene!</p>'}</div>`};
+ <details class="box gbw rn"><summary>Trener: <b>${esc(S.name||'Trener')}</b> · bytt navn</summary><div class="row" style="margin-top:10px"><input type="text" id="tnName" maxlength="16" value="${esc(S.name||'')}" aria-label="Nytt trenernavn"><button class="btn em" data-act="rename">Lagre navn</button></div><p class="muted" style="margin:8px 0 0">${nameInfo()}</p></details><h3>Monstre i ${esc(R_.n)}</h3><div class="legend">${[...new Set(R_.map.join('').split('').filter(c=>ZK[c]).map(c=>ZK[c]))].map(t=>`<button class="gym" data-act="goFv" data-t="${t}">${bySpTopic(t).map(k=>`<span class="spr bob">${sprite(k,stg(t),2.4)}</span>`).join('')}<span>${esc(SHORT[t])}</span><span class="muted">${mastery(t)} % mestring</span><span class="newq">${MCQ.filter(q=>q.t===t&&!(S.seen||{})[q.id]&&!((S.q||{})[q.id])).length} nye spørsmål (×1,5)</span></button>`).join('')||'<p class="muted">Ingen ville monstre i byen. Gå ut gjennom pilene!</p>'}</div>`};
 const FLY={start:[8,5],skog:[13,5],kyst:[8,2],fjell:[8,7],dal:[2,5]};
 /* bytt navn rett fra toppen: trykk på navnet over karakteren */
-ACT.hdrName=()=>{if($('#hdrNameDlg'))return;const d=document.createElement('div');d.id='hdrNameDlg';d.className='nickdlg';d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="hdrNameH"><h3 id="hdrNameH">Bytt navn</h3><p class="muted" style="margin-top:0">Navnet vises for alle andre spillere.</p><input type="text" id="hdrNameIn" maxlength="16" value="${esc(S.name||'')}" aria-label="Nytt trenernavn" autocomplete="off"><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-act="hdrNameX">Avbryt</button><button class="btn em" data-act="hdrNameOk">Lagre navn</button></div></div>`;
+ACT.hdrName=()=>{if($('#hdrNameDlg'))return;const d=document.createElement('div');d.id='hdrNameDlg';d.className='nickdlg';d.innerHTML=`<div class="box" role="dialog" aria-modal="true" aria-labelledby="hdrNameH"><h3 id="hdrNameH">Bytt navn</h3><p class="muted" style="margin-top:0">Navnet vises for alle andre spillere. ${nameInfo()}</p><input type="text" id="hdrNameIn" maxlength="16" value="${esc(S.name||'')}" aria-label="Nytt trenernavn" autocomplete="off"><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn ghost" data-act="hdrNameX">Avbryt</button><button class="btn em" data-act="hdrNameOk">Lagre navn</button></div></div>`;
  d.addEventListener('click',e=>{if(e.target===d)ACT.hdrNameX()});d.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.hdrNameOk()}else if(e.key==='Escape')ACT.hdrNameX()});document.body.appendChild(d);const i=$('#hdrNameIn');i.focus();i.select()};
 ACT.hdrNameX=()=>{const d=$('#hdrNameDlg');if(d)d.remove()};
-ACT.hdrNameOk=()=>{const v=(($('#hdrNameIn')||{}).value||'').trim().slice(0,16);if(!v){toast('Skriv inn et navn først.');return}ACT.hdrNameX();if(v===S.name)return;S.name=v;saveS();onMe(true);toast('Nytt navn: '+v);render();gameHdr()};
-ACT.rename=()=>{const v=(($('#tnName')||$('#onName')||{}).value||'').trim().slice(0,16);if(!v){toast('Skriv inn et navn først.');return}S.name=v;saveS();onMe(true);toast('Nytt navn: '+v);render()};
+/* ===== Navnebytte: hver spiller kan bytte navn én gang (fra 6.12). Flere bytter må godkjennes av en admin,
+   med samme slags banner som når noen banker på porten til villaen. namereq/<spiller> = forespørsel, nameok/<spiller> = svar (by = admin). ===== */
+const nameLeft=()=>imAdm()?Infinity:(S.nameLeft==null?1:Math.max(0,+S.nameLeft||0));
+const NMS=180000;let NMW=null;
+function nameApply(v,viaAdm){S.name=v;if(!viaAdm&&!imAdm())S.nameLeft=Math.max(0,nameLeft()-1);saveS();onMe(true);toast('Nytt navn: '+v);render();try{gameHdr()}catch(e){}}
+function nameTry(v){v=String(v||'').trim().slice(0,16);if(!v){toast('Skriv inn et navn først.');return false}if(v===S.name)return true;
+ if(nameLeft()>0){nameApply(v);return true}
+ popBox(`<p class="admtag">Navnebytte</p><h3>Du har brukt navnebyttet ditt</h3><p>Vil du spørre en admin om å få bytte navn til <b>«${esc(v)}»</b>?</p><div class="row"><button class="btn em" data-act="nameAsk" data-v="${esc(v)}">🔔 Spør admin</button><button class="btn ghost" data-act="popClose">Avbryt</button></div>`,false,true);return true}
+ACT.nameAsk=async b=>{const v=String(b.dataset.v||'').slice(0,16);if(!v||!db||!uid)return;const at=Date.now();
+ try{await db.doc('namereq/'+uid).set({name:String(S.name||'').slice(0,16),want:v,at,st:'ask'})}catch(e){toast('Kunne ikke sende forespørselen.');return}
+ S.nameReq={at,want:v};saveS();sfx('msg');nameWait()};
+function nameWait(){const r=S.nameReq;if(!r)return;ACT.popClose&&$('#popDlg')&&ACT.popClose();popBox(`<p class="admtag">Navnebytte</p><div class="vlwait" style="text-align:center"><p style="font-size:30px;margin:0">🔔</p><p>Venter på svar fra admin om å bytte navn til <b>«${esc(r.want)}»</b> …</p><p class="muted" id="nmWaitT">3:00 igjen</p></div><div class="row"><button class="btn ghost" data-act="nameStop">Gi opp</button></div><span class="nmwait"></span>`,false,true)}
+ACT.nameStop=()=>{const r=S.nameReq;S.nameReq=null;saveS();ACT.popClose();if(r)try{db.doc('namereq/'+uid).set({name:String(S.name||'').slice(0,16),want:r.want,at:Date.now(),st:'gone'})}catch(e){}};
+async function namePoll(){const r=S.nameReq;if(!r||!db||!uid)return;const left=r.at+NMS-Date.now();const t=$('#nmWaitT');if(t)t.textContent=Math.max(0,Math.floor(left/60000))+':'+String(Math.max(0,Math.floor(left/1000)%60)).padStart(2,'0')+' igjen';
+ try{const a=await db.doc('nameok/'+uid).get();const v=a.exists?a.data()||{}:null;
+  if(v&&+v.req===+r.at&&admUid(v.by)){S.nameReq=null;if($('#popDlg .nmwait'))ACT.popClose();
+   if(v.ok){nameApply(r.want,true);sfx('lvl');popBox(`<p class="admtag">Navnebytte</p><h3>🎉 Du fikk lov!</h3><p><b>${esc(pname(v.by))}</b> godkjente. Du heter nå <b>${esc(r.want)}</b>.</p><button class="btn em" data-act="popClose">OK</button>`,false,true)}
+   else{saveS();sfx('no');popBox(`<p class="admtag">Navnebytte</p><h3>🚫 Nei</h3><p><b>${esc(pname(v.by))}</b> sa nei til å bytte navn til «${esc(r.want)}».</p><button class="btn em" data-act="popClose">OK</button>`,false,true)}
+   return}}catch(e){}
+ if(left<=0){if($('#popDlg .nmwait')){ACT.popClose();popBox(`<p class="admtag">Navnebytte</p><h3>Ingen svar ennå</h3><p>Ingen admin svarte innen 3 minutter. Får du ja senere, byttes navnet av seg selv.</p><button class="btn em" data-act="popClose">OK</button>`,false,true)}if(left<-864e5){S.nameReq=null;saveS()}}}
+setInterval(namePoll,2500);
+/* admin: banner når noen vil bytte navn */
+const NMH={},NMQ=[];
+async function nameReqs(){if(!db||!uid||!isAdm()||document.visibilityState!=='visible')return;
+ try{const sn=await db.collection('namereq').get();const now=Date.now();
+  for(const d of sn.docs){const id=d.id,v=d.data()||{},at=+v.at||0;if(id===uid||v.st!=='ask'||now-at>NMS||NMH[id]===at)continue;
+   try{const a=await db.doc('nameok/'+id).get();if(a.exists&&+(a.data()||{}).req===at){NMH[id]=at;continue}}catch(e){}
+   NMH[id]=at;nameKnock(id,String(v.name||pname(id)||'Noen').slice(0,16),String(v.want||'').slice(0,16),at)}}catch(e){}}
+setInterval(nameReqs,4000);
+function nameKnock(id,name,want,at){if($('#nmKnock')){if(!NMQ.some(k=>k[0]===id&&k[3]===at))NMQ.push([id,name,want,at]);return}
+ const left=at+NMS-Date.now();if(left<=0)return nameNext();sfx('msg');try{navigator.vibrate&&navigator.vibrate([80,40,80])}catch(e){}
+ const n=document.createElement('div');n.id='nmKnock';n.setAttribute('role','alert');
+ n.innerHTML=`<span class="vkic">🔤</span><div class="vktx"><p class="vktag">Navnebytte</p><p><b>${esc(name)}</b> vil bytte navn til <b>«${esc(want)}»</b>.</p></div><div class="vkbt"><button class="btn em" data-k="yes">✅ Godta</button><button class="btn ghost" data-k="no">🚫 Nei</button></div><div class="vkbar" aria-hidden="true"><i style="animation-duration:${NMS}ms;animation-delay:-${NMS-left}ms"></i></div>`;
+ document.body.appendChild(n);requestAnimationFrame(()=>requestAnimationFrame(()=>n.classList.add('on')));
+ const hide=()=>{if(n._gone)return;n._gone=1;clearTimeout(tm);clearInterval(chk);n.classList.remove('on');setTimeout(()=>{n.remove();nameNext()},350)};
+ const tm=setTimeout(hide,left);
+ const chk=setInterval(async()=>{if(n._mine||n._done)return;try{const a=await db.doc('nameok/'+id).get();const v=a.exists?a.data()||{}:null;if(!v||+v.req!==at||n._mine||n._done)return;
+  n._done=1;clearTimeout(tm);clearInterval(chk);n.querySelector('.vktx').innerHTML=`<p class="vktag">Navnebytte</p><p>${v.ok?'✅':'🚫'} <b>${esc(pname(v.by))}</b> ${v.ok?'godkjente':'sa nei til'} at <b>${esc(name)}</b> bytter navn til «${esc(want)}».</p>`;
+  const bt=n.querySelector('.vkbt');if(bt)bt.remove();const bar=n.querySelector('.vkbar');if(bar)bar.remove();setTimeout(hide,4000)}catch(e){}},2000);
+ const ans=async ok=>{if(n._done)return;n._mine=1;n.querySelectorAll('button').forEach(b=>b.disabled=true);try{await db.doc('nameok/'+id).set({ok:ok?1:0,by:uid,at:Date.now(),req:at,want});toast(ok?name+' får bytte navn til «'+want+'».':'Du sa nei til navnebyttet.')}catch(e){toast('Kunne ikke sende svaret.');n._mine=0;n.querySelectorAll('button').forEach(b=>b.disabled=false);return}hide()};
+ n.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b&&!b.disabled)ans(b.dataset.k==='yes')})}
+function nameNext(){while(NMQ.length){const k=NMQ.shift();if(Date.now()-k[3]<NMS){nameKnock(...k);return}}}
+const nameInfo=()=>{const l=nameLeft();return l===Infinity?'Som admin kan du bytte navn så ofte du vil.':l>0?'Du kan bytte navn <b>én gang</b>. Vil du bytte flere ganger, må en admin godkjenne det.':'Du har brukt navnebyttet ditt. Nye bytter må godkjennes av en admin.'};
+ACT.hdrNameOk=()=>{const v=(($('#hdrNameIn')||{}).value||'').trim().slice(0,16);if(!v){toast('Skriv inn et navn først.');return}ACT.hdrNameX();nameTry(v)};
+ACT.rename=()=>{nameTry((($('#tnName')||$('#onName')||{}).value||''))};
 ACT.fly=b=>{const k=b.dataset.r;if(FLY[k])travel(k,...FLY[k])};
 ACT.mv=b=>{if(GS.held||Date.now()-(GS.ptrAt||0)<400)return;const[a,c]=b.dataset.d.split(',').map(Number);step(a,c)};
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.dpad [data-act="mv"]');if(!b)return;const[a,c]=b.dataset.d.split(',').map(Number);GS.held=false;GS.ptrAt=Date.now();holdRun('ptr',[a,c],()=>P.cur==='kart')});
