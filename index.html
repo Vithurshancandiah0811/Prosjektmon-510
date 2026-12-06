@@ -492,7 +492,18 @@ const blankDay=d=>({date:d,n:0,ok:0,min:0,byMode:{},byTopic:{},events:[],wrong:[
 DAY=blankDay(today());DAYS[DAY.date]=DAY;
 const st=t=>{$('#status').textContent=t};
 const timers={},chains={};
-const PENDQ={};const writeNow=key=>{const get=PENDQ[key];if(!get||!col)return;delete PENDQ[key];clearTimeout(timers[key]);chains[key]=(chains[key]||Promise.resolve()).then(()=>col.doc(key).set(JSON.parse(JSON.stringify(get())))).then(()=>st('Lagret '+hhmm()),e=>st('Kunne ikke lagre ('+esc(e&&e.code||'feil')+')'))};
+/* 🛡️ Sikkerhetsnett: stopper urimelige hopp i mynter, XP og svar før de lagres (f.eks. endret i nettleserkonsollen).
+   Admin-gaver og tilbakestillinger setter window.PM_TRUST, og da godtas hoppet. Selve databasen har også en vakt (supabase/sikkerhetsnett.sql). */
+const VAKT={s:null,tp:null};const vSum=s=>{let n=0,ok=0,bad=0;Object.values(s.tp||{}).forEach(v=>{const a=+(v&&v.n)||0,b=+(v&&v.ok)||0;n+=a;ok+=b;if(b>a)bad=1});return{c:+s.coins||0,x:+s.xp||0,n,ok,bad}};
+const vakt=()=>{const a=vSum(S),keep=()=>{VAKT.s=a;try{VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}};let adm=false;try{adm=!!(window.PM&&window.PM._&&window.PM._.admUid(uid))}catch(e){}
+ if(adm||!VAKT.s||(window.PM_TRUST&&Date.now()-window.PM_TRUST<20000))return keep();const b=VAKT.s,why=[];
+ if(a.c>b.c*4+50000||(a.c>2e6&&a.c>b.c)){why.push('mynter '+b.c+' → '+a.c);S.coins=b.c}
+ if(a.x>b.x+20000||(a.x>1e6&&a.x>b.x)){why.push('XP '+b.x+' → '+a.x);S.xp=b.x}
+ if(a.n>b.n+2000||a.ok>b.ok+2000||(a.bad&&!b.bad)){why.push('svar '+b.n+' → '+a.n);try{S.tp=JSON.parse(VAKT.tp||'{}')}catch(e){}}
+ if(!why.length)return keep();VAKT.s=vSum(S);
+ try{db.collection('cheat').add({by:uid,name:String(S.name||'').slice(0,16),kind:'hack',where:why.join(', ').slice(0,120),at:Date.now()}).catch(()=>{})}catch(e){}
+ try{render()}catch(e){}};window.PM_VAKT=vakt;/* bare for testing; å overskrive denne endrer ikke vakten */
+const PENDQ={};const writeNow=key=>{const get=PENDQ[key];if(!get||!col)return;if(key==='state')vakt();delete PENDQ[key];clearTimeout(timers[key]);chains[key]=(chains[key]||Promise.resolve()).then(()=>col.doc(key).set(JSON.parse(JSON.stringify(get())))).then(()=>st('Lagret '+hhmm()),e=>st('Kunne ikke lagre ('+esc(e&&e.code||'feil')+')'))};
 const flushAll=()=>{if(col&&ready)Object.keys(PENDQ).forEach(writeNow)};
 const queue=(key,get)=>{if(!col||!ready||window.PM_LOCK)return;PENDQ[key]=get;clearTimeout(timers[key]);timers[key]=setTimeout(()=>writeNow(key),800)};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flushAll()});window.addEventListener('pagehide',flushAll);
@@ -521,7 +532,7 @@ const initStore=async()=>{if(!window.claude||!window.claude.use){st('Lagring er 
  const to=setTimeout(()=>st('Lagringen svarer ikke ennå …'),10000);
  try{const snap=await col.get();clearTimeout(to);
   snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data()||{}));if(d.id==='state')S={...S,...v,lyn:{best:0,runs:0,...(v.lyn||{})}};else if(d.id.startsWith('day-'))DAYS[v.date||d.id.slice(4)]={...blankDay(d.id.slice(4)),...v};else if(d.id.startsWith('exam-'))EXAMS.push(v)});
-  DAY=DAYS[today()]||blankDay(today());DAYS[DAY.date]=DAY;EXAMS.sort((a,b)=>a.started-b.started);ready=true;checkBadges(true);st('Fremgang lagret · '+Object.keys(DAYS).filter(k=>DAYS[k].n).length+' øvingsdager');render()}
+  DAY=DAYS[today()]||blankDay(today());DAYS[DAY.date]=DAY;EXAMS.sort((a,b)=>a.started-b.started);ready=true;try{VAKT.s=vSum(S);VAKT.tp=JSON.stringify(S.tp||{})}catch(e){}checkBadges(true);st('Fremgang lagret · '+Object.keys(DAYS).filter(k=>DAYS[k].n).length+' øvingsdager');render()}
  catch(e){clearTimeout(to);st('Kunne ikke hente fremgang ('+esc(e&&e.code||'feil')+')')}};
 
 /* ---------- hjelpere ---------- */
