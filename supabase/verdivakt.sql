@@ -1,0 +1,244 @@
+-- Prosjektmon: verdivakt i databasen (monstre, gjenstander, klær, biler og svar)
+-- Kjøres etter myntvakt.sql. Kan kjøres på nytt. Angres med supabase/verdivakt-angre.sql.
+--
+-- Hindrer juks fra nettleserkonsollen som gir noe med en gang (gjelder alle som ikke er admin):
+--  * Monstre: nye monstre må komme i et rimelig tempo (inntil 4 på en gang, så 1 per 40. sekund),
+--    og et nytt monster kan ikke være mer enn 15 nivåer over det sterkeste man har (og aldri over 45),
+--    utenom gaver fra admin.
+--    Nivå kan bare øke i et rimelig tempo (inntil 20 nivåer på en gang, så 1 per 10. sekund),
+--    pluss 2 nivåer per sjeldent godteri som brukes. Ingen monstre over nivå 50.
+--    Art (k) og hvor monsteret kom fra (from) kan ikke endres, og et monster kan ikke utvikle
+--    seg før nivå 12 og 24.
+--  * Gjenstander, klær og biler: inntil 4 nye på en gang, så 1 i minuttet, pluss det man har
+--    betalt for med mynter (1 per 25 mynter brukt).
+--    Mynter som er brukt på noe, kan ikke "vinnes tilbake" gratis etterpå.
+--  * Svar (tp): antall svar kan bare øke i menneskelig tempo (1 per 2. sekund + 40, høyst 1 500).
+--  * Dagens statistikk (stats/<spiller>, brukes av NR 1-statuen): samme tempo.
+--  * Gaver fra admin og tilbakestillinger gir det de skal.
+-- Det som ikke er lov, settes tilbake til det som var lagret fra før. Alt logges i pm_audit.
+
+alter table public.pm_wallet add column if not exists mb numeric not null default 4;   -- nye monstre
+alter table public.pm_wallet add column if not exists lb numeric not null default 20;  -- nivåer
+alter table public.pm_wallet add column if not exists ib numeric not null default 4;   -- gjenstander/klær/biler
+alter table public.pm_wallet add column if not exists vat timestamptz;
+
+create or replace function public.pm_vsum(x jsonb) returns numeric
+language sql immutable as $$
+  select coalesce(sum(case when jsonb_typeof(v) = 'number' then (v #>> '{}')::numeric else 0 end), 0)
+  from jsonb_each(case when jsonb_typeof(x) = 'object' then x else '{}'::jsonb end) e(k, v)
+$$;
+
+create or replace function public.pm_tpsum(x jsonb, f text) returns numeric
+language sql immutable as $$
+  select coalesce(sum(public.pm_num(v->f)), 0)
+  from jsonb_each(case when jsonb_typeof(x) = 'object' then x else '{}'::jsonb end) e(k, v)
+$$;
+
+create or replace function public.pm_verdi() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  me text := auth.uid()::text;
+  d jsonb; od jsonb;
+  w public.pm_wallet%rowtype;
+  dt numeric; secs numeric; lim numeric;
+  om jsonb := '{}'::jsonb; m jsonb; o jsonb; outm jsonb := '[]'::jsonb;
+  nl numeric; dl numeric; allow numeric; ev numeric; oev numeric;
+  oc numeric; nc numeric; spent numeric;
+  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0;
+  oi jsonb; ni jsonb; arr jsonb; oarr jsonb; e jsonb;
+  g record;
+  why text := '';
+  mcap constant numeric := 4;  mrate constant numeric := 1.0/40;
+  lcap constant numeric := 20; lrate constant numeric := 0.1;
+  icap constant numeric := 4;  irate constant numeric := 1.0/60;
+begin
+  if me is null or public.pm_mv_admin(me) then return new; end if;
+
+  -- dagens statistikk (NR 1-statuen): svar i menneskelig tempo
+  if new.path = 'stats/' || me then
+    if tg_op <> 'UPDATE' then return new; end if;
+    d := coalesce(new.data, '{}'::jsonb); od := coalesce(old.data, '{}'::jsonb);
+    if (select w2.free_until > now() from public.pm_wallet w2 where w2.uid = me) then return new; end if;
+    secs := greatest(0, extract(epoch from (now() - coalesce(old.updated_at, now()))));
+    lim := least(floor(secs / 2) + 40, 1500);
+    select coalesce(sum(greatest(0, public.pm_num(nd->'n') - coalesce(public.pm_num(odd->'n'), 0))), 0)
+      into inc
+      from jsonb_array_elements(case when jsonb_typeof(d->'days') = 'array' then d->'days' else '[]'::jsonb end) nd
+      left join lateral (select x from jsonb_array_elements(case when jsonb_typeof(od->'days') = 'array' then od->'days' else '[]'::jsonb end) x
+                         where x->>'d' = nd->>'d' limit 1) q(odd) on true;
+    if inc > lim or exists(select 1 from jsonb_array_elements(case when jsonb_typeof(d->'days') = 'array' then d->'days' else '[]'::jsonb end) nd
+                           where public.pm_num(nd->'ok') > public.pm_num(nd->'n')) then
+      d := case when od ? 'days' then jsonb_set(d, '{days}', od->'days') else d - 'days' end;
+      why := why || 'dagens svar +' || inc || ' (lov ' || lim || '); ';
+    end if;
+    if public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n') > lim
+       or public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') > greatest(0, public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) then
+      d := case when od ? 'tp' then jsonb_set(d, '{tp}', od->'tp') else d - 'tp' end;
+      why := why || 'svar i statistikken; ';
+    end if;
+    if why <> '' then
+      insert into public.pm_audit(op, path, why) values ('UPDATE', new.path, 'verdivakt: ' || why);
+      new.data := d;
+    end if;
+    return new;
+  end if;
+
+  if new.path <> 'data/users/' || me || '/state' then return new; end if;
+  d := coalesce(new.data, '{}'::jsonb);
+
+  if tg_op = 'INSERT' then
+    if exists(select 1 from public.docs x where x.path = new.path) then return new; end if;
+    -- helt ny fremgang: høyst 2 monstre, ingen over nivå 10, ingen gjenstander
+    if jsonb_typeof(d->'mons') = 'array' and (jsonb_array_length(d->'mons') > 2
+       or exists(select 1 from jsonb_array_elements(d->'mons') x where public.pm_num(x->'lv') > 10)) then
+      d := jsonb_set(d, '{mons}', '[]'::jsonb); why := why || 'ny fremgang med monstre; ';
+    end if;
+    if public.pm_vsum(d->'items') > 3 then d := jsonb_set(d, '{items}', '{}'::jsonb); why := why || 'ny fremgang med gjenstander; '; end if;
+    if public.pm_tpsum(d->'tp', 'n') > 200 then d := jsonb_set(d, '{tp}', '{}'::jsonb); why := why || 'ny fremgang med svar; '; end if;
+    if why <> '' then
+      insert into public.pm_audit(op, path, why) values ('INSERT', new.path, 'verdivakt: ' || why);
+      new.data := d;
+    end if;
+    return new;
+  end if;
+
+  od := coalesce(old.data, '{}'::jsonb);
+
+  -- tilbakestilling fra admin tas imot nå: godtas som den er
+  if exists(select 1 from jsonb_object_keys(case when jsonb_typeof(d->'restoreDone') = 'object' then d->'restoreDone' else '{}'::jsonb end) rk
+            where not (case when jsonb_typeof(od->'restoreDone') = 'object' then od->'restoreDone' else '{}'::jsonb end ? rk)
+              and exists(select 1 from public.docs x where x.path in ('restore/' || me, 'config/restore-' || me)
+                         and x.data->>'id' = rk and public.pm_mv_admin(x.data->>'by'))) then
+    return new;
+  end if;
+
+  select * into w from public.pm_wallet where uid = me for update;
+  if not found then
+    insert into public.pm_wallet(uid, at, vat) values (me, now(), now()) returning * into w;
+  end if;
+  dt := greatest(0, extract(epoch from (now() - coalesce(w.vat, now()))));
+  w.mb := greatest(w.mb, least(mcap, w.mb + mrate * dt));
+  w.lb := greatest(w.lb, least(lcap, w.lb + lrate * dt));
+  w.ib := greatest(w.ib, least(icap, w.ib + irate * dt));
+
+  -- gaver fra admin som tas imot nå
+  for g in select x.data as v from jsonb_array_elements_text(case when jsonb_typeof(d->'gDone') = 'array' then d->'gDone' else '[]'::jsonb end) ge
+           join public.docs x on x.path = 'gifts/' || me || '/g/' || ge
+           where not (coalesce(od->'gDone', '[]'::jsonb) ? ge) and public.pm_mv_admin(x.data->>'from') loop
+    if g.v->>'kind' like 'mon%' then admmon := true; w.mb := w.mb + greatest(1, least(50, public.pm_num(g.v->'n'))); w.lb := w.lb + 100; end if;
+    w.ib := w.ib + greatest(5, least(500, public.pm_num(g.v->'n')));
+  end loop;
+
+  -- mynter brukt i denne lagringen (kjøp)
+  oc := public.pm_num(od->'coins'); nc := public.pm_num(d->'coins');
+  spent := greatest(0, oc - nc);
+
+  -- godteri brukt: 2 nivåer per godteri
+  w.lb := w.lb + 2 * greatest(0, public.pm_num(od#>'{items,candy}') - public.pm_num(d#>'{items,candy}'));
+
+  -- monstre
+  if jsonb_typeof(d->'mons') = 'array' then
+    if jsonb_typeof(od->'mons') = 'array' then
+      select coalesce(jsonb_object_agg(x->>'id', x), '{}'::jsonb), coalesce(max(least(50, public.pm_num(x->'lv'))), 0)
+        into om, mx from jsonb_array_elements(od->'mons') x where x->>'id' is not null;
+    end if;
+    for m in select x from jsonb_array_elements(d->'mons') x loop
+      o := om -> (m->>'id');
+      if o is not null then
+        if m->'k' is distinct from o->'k' then m := jsonb_set(m, '{k}', o->'k'); why := why || 'endret art; '; end if;
+        if m->'from' is distinct from o->'from' and o ? 'from' then m := jsonb_set(m, '{from}', o->'from'); end if;
+        nl := least(50, public.pm_num(m->'lv')); dl := nl - public.pm_num(o->'lv');
+        if dl > 0 then
+          allow := least(dl, floor(w.lb)); w.lb := w.lb - allow;
+          if allow < dl then why := why || 'nivå +' || dl || ' (lov ' || allow || '); '; end if;
+          nl := public.pm_num(o->'lv') + allow;
+        end if;
+        if public.pm_num(m->'lv') <> nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); end if;
+        ev := public.pm_num(m->'ev'); oev := public.pm_num(o->'ev');
+        if ev > oev and ev > (case when nl >= 24 then 2 when nl >= 12 then 1 else 0 end) then
+          m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
+        end if;
+        outm := outm || jsonb_build_array(m);
+      else
+        if w.mb >= 1 or (spent >= 100 and m->>'from' = 'kjøpt') then
+          if m->>'from' = 'kjøpt' and spent >= 100 then spent := spent - 100; bought := true; else w.mb := w.mb - 1; end if;
+          -- nytt monster: høyst 15 nivåer over det sterkeste man har (og høyst 45), utenom gaver fra admin
+          nl := case when admmon then 50 else least(45, greatest(15, mx + 15)) end;
+          if public.pm_num(m->'lv') > nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); why := why || 'nytt monster over nivå ' || nl || '; '; end if;
+          if public.pm_num(m->'ev') > (case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end) then
+            m := jsonb_set(m, '{ev}', to_jsonb(case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end));
+          end if;
+          outm := outm || jsonb_build_array(m);
+        else
+          why := why || 'nytt monster ' || coalesce(m->>'k', '?') || ' for raskt; ';
+        end if;
+      end if;
+    end loop;
+    if outm is distinct from d->'mons' then d := jsonb_set(d, '{mons}', outm); end if;
+  end if;
+
+  -- gjenstander (items): økning koster av kvoten, eller av mynter brukt
+  w.ib := w.ib + floor(spent / 25);
+  oi := case when jsonb_typeof(od->'items') = 'object' then od->'items' else '{}'::jsonb end;
+  ni := case when jsonb_typeof(d->'items') = 'object' then d->'items' else '{}'::jsonb end;
+  for k, nv in select key, public.pm_num(value) from jsonb_each(ni) loop
+    ov := public.pm_num(oi->k); inc := nv - ov;
+    if inc > 0 then
+      if inc <= floor(w.ib) then w.ib := w.ib - inc; if spent > 0 then bought := true; end if;
+      else
+        allow := greatest(0, floor(w.ib)); w.ib := w.ib - allow;
+        ni := jsonb_set(ni, array[k], to_jsonb(ov + allow));
+        why := why || k || ' +' || inc || ' (lov ' || allow || '); ';
+      end if;
+    end if;
+  end loop;
+  if jsonb_typeof(d->'items') = 'object' and ni is distinct from d->'items' then d := jsonb_set(d, '{items}', ni); end if;
+
+  -- klær (wardrobe) og biler (cars): nye oppføringer koster av samme kvote
+  foreach k in array array['wardrobe', 'cars'] loop
+    if jsonb_typeof(d->k) = 'array' then
+      oarr := case when jsonb_typeof(od->k) = 'array' then od->k else '[]'::jsonb end;
+      arr := '[]'::jsonb;
+      for e in select x from jsonb_array_elements(d->k) x loop
+        if oarr @> jsonb_build_array(e) or arr @> jsonb_build_array(e) then arr := arr || jsonb_build_array(e);
+        elsif w.ib >= 1 then w.ib := w.ib - 1; arr := arr || jsonb_build_array(e); if spent > 0 then bought := true; end if;
+        else why := why || 'ny ' || k || ' ' || (e #>> '{}') || '; ';
+        end if;
+      end loop;
+      if arr is distinct from d->k then d := jsonb_set(d, array[k], arr); end if;
+    end if;
+  end loop;
+
+  -- svar (tp): menneskelig tempo
+  secs := greatest(0, extract(epoch from (now() - coalesce(old.updated_at, now()))));
+  lim := least(floor(secs / 2) + 40, 1500);
+  if public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n') > lim
+     or public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') > greatest(0, public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) then
+    d := case when od ? 'tp' then jsonb_set(d, '{tp}', od->'tp') else d - 'tp' end;
+    why := why || 'svar +' || (public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n')) || '; ';
+  end if;
+
+  -- kjøpt noe: myntene som er brukt kan ikke vinnes tilbake gratis
+  update public.pm_wallet set mb = w.mb, lb = w.lb, ib = w.ib, vat = now(),
+    hw = case when bought then least(coalesce(hw, nc), nc) else hw end,
+    hw_at = case when bought then now() else hw_at end
+    where uid = me;
+
+  if why <> '' then
+    insert into public.pm_audit(op, path, why) values ('UPDATE', new.path, 'verdivakt: ' || left(why, 900));
+    new.data := d;
+  elsif d is distinct from coalesce(new.data, '{}'::jsonb) then
+    new.data := d;
+  end if;
+  return new;
+end
+$$;
+
+drop trigger if exists pm_verdi_trg on public.docs;
+create trigger pm_verdi_trg
+  before insert or update on public.docs
+  for each row execute function public.pm_verdi();
+revoke execute on function public.pm_verdi() from public, anon, authenticated;
+
+-- Se hva verdivakten har stoppet:
+--   select at, uid, path, why from public.pm_audit where why like 'verdivakt%' order by at desc limit 50;
