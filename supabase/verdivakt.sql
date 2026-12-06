@@ -61,8 +61,8 @@ declare
 begin
   if me is null or public.pm_mv_admin(me) then return new; end if;
 
-  -- dagens statistikk (NR 1-statuen): kan ikke vise flere svar enn dagsoppføringene og fremgangen
-  if new.path = 'stats/' || me then
+  -- dagens statistikk (stats/ og prog/, NR 1-statuen): kan ikke vise flere svar enn dagsoppføringene og fremgangen
+  if new.path in ('stats/' || me, 'prog/' || me) then
     d := coalesce(new.data, '{}'::jsonb);
     if jsonb_typeof(d->'days') = 'array' then
       select coalesce(jsonb_agg(case when x.data is null then nd
