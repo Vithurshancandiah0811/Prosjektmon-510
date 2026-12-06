@@ -12,6 +12,7 @@
 --    å beholde myntene, regnes det som juks og myntvakten setter dem ned.
 --  * Å sende en betaling tilbake (avslå) går bare med en betaling man faktisk har fått fra den
 --    personen, og gir ikke mottakeren noe ekstra.
+--  * Kontoer som er under 24 timer gamle eller har under 30 svar, kan ikke sende mynter.
 --  * Mynter og XP i stats/<spiller> kan ikke være høyere enn i den lagrede fremgangen.
 
 alter table public.pm_wallet add column if not exists out numeric not null default 0;   -- skylder (betalt, ikke trukket ennå)
@@ -42,6 +43,12 @@ begin
   if me is null or public.pm_mv_admin(me) then return new; end if;
   if new.path !~ '^pay/[^/]+/p/' or k not in ('send', 'back') then return new; end if;
   if exists(select 1 from public.docs x where x.path = new.path) then return new; end if;  -- bare nye betalinger
+  -- nye kontoer kan ikke sende mynter (ellers kan man lage mange kontoer og samle myntene på én)
+  if k = 'send' and (exists(select 1 from auth.users u where u.id::text = me and u.created_at > now() - interval '24 hours')
+       or coalesce((select public.pm_tpsum(x.data->'tp', 'n') from public.docs x where x.path = 'data/users/' || me || '/state'), 0) < 30) then
+    insert into public.pm_audit(op, path, why, new_data) values (tg_op, new.path, 'betalingsvakt: ny konto eller under 30 svar kan ikke sende mynter', new.data);
+    return null;
+  end if;
   if a < 1 or a > 10000 then
     insert into public.pm_audit(op, path, why, new_data) values (tg_op, new.path, 'betalingsvakt: ugyldig beløp', new.data);
     return null;

@@ -16,6 +16,8 @@
 --    (inntil 150 på en gang, så 1 per 2. sekund). Ok kan ikke øke mer enn antall svar.
 --  * Statistikken (stats/<spiller>, brukes av NR 1-statuen) kan ikke vise flere svar enn
 --    dagsoppføringene og fremgangen, og ikke flere mynter eller mer XP enn fremgangen.
+--  * Sikkerhetskopier (bk/<spiller>/...) kan ikke inneholde mer enn den lagrede fremgangen,
+--    så admin ikke kan lures til å tilbakestille fra en falsk kopi.
 --  * Gaver fra admin og tilbakestillinger gir det de skal.
 -- Det som ikke er lov, settes tilbake til det som var lagret fra før. Alt logges i pm_audit.
 
@@ -104,6 +106,35 @@ begin
     end if;
     update public.pm_wallet set dbk = w.dbk, aat = now() where uid = me;
     if why <> '' then insert into public.pm_audit(op, path, why) values (tg_op, new.path, 'verdivakt: ' || why); end if;
+    return new;
+  end if;
+
+  -- sikkerhetskopier (bk/<meg>/...) skal vise den ekte fremgangen: admin kan tilbakestille fra dem
+  if new.path like 'bk/' || me || '/%' and new.data ? 's' then
+    select x.data into od from public.docs x where x.path = 'data/users/' || me || '/state';
+    begin
+      d := (new.data->>'s')::jsonb;
+    exception when others then
+      d := null;
+    end;
+    if d is null then
+      insert into public.pm_audit(op, path, why) values (tg_op, new.path, 'verdivakt: sikkerhetskopi som ikke kan leses');
+      return null;
+    end if;
+    od := coalesce(od, '{}'::jsonb);
+    if public.pm_num(d->'coins') > public.pm_num(od->'coins') + 2500
+       or public.pm_num(d->'xp') > public.pm_num(od->'xp') + 2500
+       or public.pm_tpsum(d->'tp', 'n') > public.pm_tpsum(od->'tp', 'n') + 150
+       or jsonb_array_length(case when jsonb_typeof(d->'mons') = 'array' then d->'mons' else '[]'::jsonb end)
+          > jsonb_array_length(case when jsonb_typeof(od->'mons') = 'array' then od->'mons' else '[]'::jsonb end) + 4
+       or exists(select 1 from jsonb_array_elements(case when jsonb_typeof(d->'mons') = 'array' then d->'mons' else '[]'::jsonb end) x
+                 where public.pm_num(x->'lv') > 50)
+       or public.pm_vsum(d->'items') > public.pm_vsum(od->'items') + 4 then
+      insert into public.pm_audit(op, path, why, new_data)
+        values (tg_op, new.path, 'verdivakt: sikkerhetskopi med mer enn den lagrede fremgangen',
+                jsonb_build_object('coins', d->'coins', 'xp', d->'xp', 'tp', public.pm_tpsum(d->'tp', 'n')));
+      return null;
+    end if;
     return new;
   end if;
 
@@ -269,3 +300,70 @@ revoke execute on function public.pm_verdi() from public, anon, authenticated;
 
 -- Se hva verdivakten har stoppet:
 --   select at, uid, path, why from public.pm_audit where why like 'verdivakt%' order by at desc limit 50;
+
+-- Det andre ser: klær i profilen og inventaret (inv/<spiller>) skal stemme med den lagrede fremgangen
+create or replace function public.pm_okclo(v text, wd jsonb, lk jsonb) returns boolean
+language sql immutable as $$
+  select v is null or v in ('hat-none','sk-none','cap-r','sk-b','none','mouth-none','bling-none') or v like 'hud-%'
+         or coalesce(wd, '[]'::jsonb) ? v or coalesce(lk, '[]'::jsonb) ? v
+$$;
+
+create or replace function public.pm_saneo(o jsonb, wd jsonb, lk jsonb) returns jsonb
+language plpgsql immutable as $$
+declare
+  dflt jsonb := '{"hat":"cap-r","shirt":"sk-b","acc":"none","skin":"hud-1","mouth":"mouth-none","bling":"bling-none"}';
+  k text;
+begin
+  if jsonb_typeof(o) <> 'object' then return o; end if;
+  for k in select jsonb_object_keys(dflt) loop
+    if o ? k and not public.pm_okclo(o->>k, wd, lk) then o := jsonb_set(o, array[k], dflt->k); end if;
+  end loop;
+  return o;
+end
+$$;
+
+create or replace function public.pm_look() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare
+  me text := auth.uid()::text;
+  st jsonb; lk jsonb; d jsonb; o2 jsonb;
+begin
+  if me is null or public.pm_mv_admin(me) then return new; end if;
+  if new.path not in ('profiles/' || me, 'inv/' || me) then return new; end if;
+  select x.data into st from public.docs x where x.path = 'data/users/' || me || '/state';
+  if st is null then return new; end if;
+  select x.data->'ids' into lk from public.docs x where x.path = 'cllock/' || me;
+  d := coalesce(new.data, '{}'::jsonb);
+  if d ? 'o' then
+    o2 := public.pm_saneo(d->'o', st->'wardrobe', lk);
+    if o2 is distinct from d->'o' then d := jsonb_set(d, '{o}', o2); end if;
+  end if;
+  if new.path = 'inv/' || me then
+    -- bare det som finnes i fremgangen, og ikke høyere nivå eller flere enn der
+    if jsonb_typeof(d->'mons') = 'array' then
+      d := jsonb_set(d, '{mons}', coalesce((select jsonb_agg(m || jsonb_build_object('lv', least(public.pm_num(m->'lv'), public.pm_num(sm->'lv')), 'k', sm->'k'))
+             from jsonb_array_elements(d->'mons') m
+             join lateral (select x from jsonb_array_elements(case when jsonb_typeof(st->'mons') = 'array' then st->'mons' else '[]'::jsonb end) x
+                           where x->>'id' = m->>'id' limit 1) q(sm) on true), '[]'::jsonb));
+    end if;
+    if jsonb_typeof(d->'items') = 'object' then
+      d := jsonb_set(d, '{items}', coalesce((select jsonb_object_agg(key, to_jsonb(least(public.pm_num(value), public.pm_num(st#>array['items', key]))))
+             from jsonb_each(d->'items')), '{}'::jsonb));
+    end if;
+    if jsonb_typeof(d->'cars') = 'array' then
+      d := jsonb_set(d, '{cars}', coalesce((select jsonb_agg(e) from jsonb_array_elements(d->'cars') e where coalesce(st->'cars', '[]'::jsonb) @> jsonb_build_array(e)), '[]'::jsonb));
+    end if;
+    if jsonb_typeof(d->'w') = 'array' then
+      d := jsonb_set(d, '{w}', coalesce((select jsonb_agg(e) from jsonb_array_elements(d->'w') e where coalesce(st->'wardrobe', '[]'::jsonb) @> jsonb_build_array(e)), '[]'::jsonb));
+    end if;
+  end if;
+  if d is distinct from coalesce(new.data, '{}'::jsonb) then new.data := d; end if;
+  return new;
+end
+$$;
+
+drop trigger if exists pm_look_trg on public.docs;
+create trigger pm_look_trg
+  before insert or update on public.docs
+  for each row execute function public.pm_look();
+revoke execute on function public.pm_look() from public, anon, authenticated;

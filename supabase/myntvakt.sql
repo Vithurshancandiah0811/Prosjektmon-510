@@ -17,7 +17,8 @@
 --  * Gaver fra admin og betalinger fra andre spillere legges til kvoten med nøyaktig beløpet,
 --    når spilleren tar imot dem. Ingen får lenger "fritt fram" i en periode.
 --  * En tilbakestilling fra admin godtas som den er.
---  * En helt ny fremgang kan ikke starte med mer enn 2 000 mynter eller 2 000 XP.
+--  * En helt ny fremgang kan ikke starte med mer enn 300 mynter eller 300 XP, og en ny spiller
+--    starter med en kvote på 300, som fylles opp som for alle andre.
 
 create table if not exists public.pm_audit(
   id bigserial primary key,
@@ -89,12 +90,12 @@ begin
   if tg_op = 'INSERT' then
     -- lagring over et dokument som finnes (upsert): sjekkes i UPDATE-delen
     if exists(select 1 from public.docs x where x.path = new.path) then return new; end if;
-    if public.pm_mv_num(d->'coins') > 2000 or public.pm_mv_num(d->'xp') > 2000 then
+    if public.pm_mv_num(d->'coins') > 300 or public.pm_mv_num(d->'xp') > 300 then
       insert into public.pm_audit(op, path, why, new_data)
         values ('INSERT', new.path, 'myntvakt: ny fremgang med for mye',
                 jsonb_build_object('coins', d->'coins', 'xp', d->'xp'));
-      d := jsonb_set(d, '{coins}', to_jsonb(least(public.pm_mv_num(d->'coins'), 2000)));
-      d := jsonb_set(d, '{xp}', to_jsonb(least(public.pm_mv_num(d->'xp'), 2000)));
+      d := jsonb_set(d, '{coins}', to_jsonb(least(public.pm_mv_num(d->'coins'), 300)));
+      d := jsonb_set(d, '{xp}', to_jsonb(least(public.pm_mv_num(d->'xp'), 300)));
       new.data := d;
     end if;
     return new;
@@ -107,7 +108,8 @@ begin
 
   select * into w from public.pm_wallet where uid = me for update;
   if not found then
-    insert into public.pm_wallet(uid, c, x, hw, at, hw_at) values (me, ccap, xcap, oc, now(), now()) returning * into w;
+    -- ny lommebok (ny spiller): starter med en liten kvote, så nye kontoer ikke kan brukes til å samle mynter
+    insert into public.pm_wallet(uid, c, x, hw, at, hw_at) values (me, 300, 300, oc, now(), now()) returning * into w;
   end if;
 
   -- kvoten fylles opp over tid (kan være over taket etter gaver/betalinger, men fylles ikke over taket)
