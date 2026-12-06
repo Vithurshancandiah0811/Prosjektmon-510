@@ -572,3 +572,5 @@ body.qlock :not(input):not(textarea):not([contenteditable]){-webkit-user-select:
 .fvtime .fvbar{flex:1;height:10px;border:2px solid #1d1b33;border-radius:6px;background:#fff;overflow:hidden}
 .fvtime .fvbar i{display:block;height:100%;background:#3fae5a;transition:width .25s linear}
 .fvtime.low .fvbar i{background:#d9452b}.fvtime.low b{color:#d9452b}
+/* antall uleste meldinger på Venner/chat og Chat-knappene */
+.tbadge{display:inline-block;min-width:1.5em;padding:1px 6px;margin-left:4px;border-radius:999px;background:#e5484d;color:#fff;font-size:.75em;font-weight:800;line-height:1.35;text-align:center;vertical-align:middle;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
