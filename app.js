@@ -1674,6 +1674,35 @@ window.PMAT=id=>{try{return window.PM._.atag(id)||''}catch(e){return''}};
 })();
 
 
+/* ===== Most Wanted-statue i sølv midt i gaten i Startbyen ===== */
+(function(){
+ const P=window.PMB;if(!P)return;const NS='http://www.w3.org/2000/svg';
+ const MX=8,MY=5;/* midt i krysset, midt på kartet */
+ const C={h:'#9aa1ab',H:'#c9ced5',f:'#dfe3e8',e:'#aeb4bc',g:'#3b3f47',G:'#f7f9fb',p:'#5a6069',n:'#b9bec6',m:'#868d97',w:'#7d838c',W:'#9aa0a8'};
+ /* kort, bustete hår, runde briller, smil og t-skjorte */
+ const ART=['..h.hHh.h.....','.hhHhhhHhhh...','..hhhhhhhhhh..','.hhffffffffhh.','.feeeffffeeef.','.gggggffggggg.','gGpGgggggGpGg.','.gGGgffffgGg..','..gg.ff.gg.f..','.fffffnnfffff.','..fffmmmmfff..','...ffffffff...','....ffffff....','..WWWwffwWWW..','.WWWWWwwWWWWW.','WWWWWWWWWWWWWW','WWWWWWWWWWWWWW'];
+ function fig(x0,y0,u){let o='',i='';ART.forEach((r,y)=>[...r].forEach((k,x)=>{if(k==='.'||!C[k])return;o+=`<rect x="${(x0+x*u-.6).toFixed(2)}" y="${(y0+y*u-.6).toFixed(2)}" width="${(u+1.2).toFixed(2)}" height="${(u+1.2).toFixed(2)}" fill="#2b2e35"/>`;i+=`<rect x="${(x0+x*u).toFixed(2)}" y="${(y0+y*u).toFixed(2)}" width="${u}" height="${u}" fill="${C[k]}"/>`}));return o+i}
+ function paint(){const svg=document.querySelector('#v-kart svg.mp');if(!svg)return;const here=((P.S||{}).reg||'start')==='start';let g=svg.querySelector('#mwStatue');
+  if(!here){if(g)g.remove();return}
+  if(g&&g.parentNode===svg)return;
+  g=document.createElementNS(NS,'g');g.id='mwStatue';g.setAttribute('class','mwstatue');
+  const X=MX*32,Y=MY*32,u=1.9,fx=X+16-7*u,fy=Y+17.5-ART.length*u;
+  g.innerHTML=`<title>Most Wanted</title>
+   <ellipse cx="${X+16}" cy="${Y+31}" rx="16" ry="3" fill="rgba(0,0,0,.28)"/>
+   <rect x="${X+2}" y="${Y+20}" width="28" height="11" rx="1.5" fill="#b9bec6" stroke="#2b2e35" stroke-width="1.2"/>
+   <rect x="${X}" y="${Y+17.5}" width="32" height="4" rx="1" fill="#e3e6ea" stroke="#2b2e35" stroke-width="1.2"/>
+   <text x="${X+16}" y="${Y+26.4}" font-size="3.6" font-weight="900" text-anchor="middle" fill="#2b2e35">MOST</text>
+   <text x="${X+16}" y="${Y+30}" font-size="3.6" font-weight="900" text-anchor="middle" fill="#2b2e35">WANTED</text>
+   <g class="mwfig">${fig(fx,fy,u)}</g>
+   <path d="M${X+5} ${fy+2}l1 -2 1 2 2 1 -2 1 -1 2 -1 -2 -2 -1z" fill="#fff"><animate attributeName="opacity" values="0;1;0" dur="2.4s" repeatCount="indefinite"/></path>
+   <path d="M${X+27} ${fy+14}l.8 -1.6 .8 1.6 1.6 .8 -1.6 .8 -.8 1.6 -.8 -1.6 -1.6 -.8z" fill="#fff"><animate attributeName="opacity" values="1;0;1" dur="1.9s" repeatCount="indefinite"/></path>
+   <text x="${X+16}" y="${fy-3}" font-size="5.6" font-weight="900" text-anchor="middle" fill="#c0262d" stroke="#fffdf4" stroke-width="2" paint-order="stroke">MOST WANTED</text>`;
+  svg.appendChild(g)}
+ {const o=P.R.kart;if(o)P.R.kart=(...a)=>{const r=o(...a);try{paint()}catch(e){}return r}}
+ setInterval(()=>{if(P.cur==='kart')paint()},1500);setTimeout(paint,3000);
+})();
+
+
 /* ===== Trykk på statuen eller Månedens ansatt: les om den ===== */
 (function(){
  const P=window.PMB;if(!P)return;const G=()=>(window.PM&&window.PM._)||{};
