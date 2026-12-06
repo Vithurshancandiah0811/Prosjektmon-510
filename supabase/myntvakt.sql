@@ -120,7 +120,7 @@ begin
             where not (case when jsonb_typeof(od->'restoreDone') = 'object' then od->'restoreDone' else '{}'::jsonb end ? k)
               and exists(select 1 from public.docs x where x.path in ('restore/' || me, 'config/restore-' || me)
                          and x.data->>'id' = k and public.pm_mv_admin(x.data->>'by'))) then
-    update public.pm_wallet set c = ccap, x = xcap, hw = nc, hw_at = now(), at = now(),
+    update public.pm_wallet set c = least(w.c, 500), x = least(w.x, 500), hw = nc, hw_at = now(), at = now(),
       free_until = now() + interval '3 minutes' where uid = me;
     return new;
   end if;
