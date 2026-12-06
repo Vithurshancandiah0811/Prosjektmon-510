@@ -222,9 +222,23 @@ R.flervalg=()=>{if(FV.t==='d10'||FV.sum){_fvOrig();return}const v=$('#v-flervalg
  v.innerHTML=`<div class="row" style="justify-content:space-between"><h2>Villmark</h2><div class="row">${langSw()}${fvSel()}</div></div>${scene()}
  <div class="gbtext">${picked?`<p>${esc(BT.msg)}</p>${GS.fx?`<p class="fx">Poeng ×${String(GS.fx.f).replace('.',',')}: ${esc(GS.fx.why)}</p>`:''}`:`<p class="who">Hva vil ${esc(a?mName(a).toUpperCase():'du')} gjøre? <span class="chip">${esc(TOP[q.t].n)}</span>${P.COMBO>=2?` <span class="combo">Combo ×${P.COMBO}</span>`:''}</p><p class="qq">${esc(q.q)}</p>`}</div>
  <div class="moves">${moves}</div>
- ${picked?`${explBox(FV.q,FV.pick,FV.pick===q.a?'Riktig!':'Ikke helt.')}<div class="row" style="margin-top:12px"><button class="btn em" data-act="fvNext">Neste ▶</button>${FV.pick!==q.a&&SOC.owner?'<button class="btn ghost" data-act="fvAi">Spør Claude</button>':''}${allFainted()?'<button class="btn" data-act="goTab" data-tab2="sykehus">Til sykehuset</button>':''}</div>${FV.ai?'<div class="ai" id="fvAi3"></div>':''}`:`<p class="muted">Taster 1–4 velger, Enter går videre. ${LNG()==='en'?'Spørsmålene er på engelsk som på eksamen. Bytt til norsk øverst hvis du vil.':'Spørsmålene er oversatt til norsk. På eksamen kommer de på engelsk.'}</p>`}
+ ${picked?`${explBox(FV.q,FV.pick,FV.pick===q.a?'Riktig!':FV.pick===-1?'⏰ Tiden er ute! Det teller som feil.':'Ikke helt.')}<div class="row" style="margin-top:12px"><button class="btn em" data-act="fvNext">Neste ▶</button>${FV.pick!==q.a&&SOC.owner?'<button class="btn ghost" data-act="fvAi">Spør Claude</button>':''}${allFainted()?'<button class="btn" data-act="goTab" data-tab2="sykehus">Til sykehuset</button>':''}</div>${FV.ai?'<div class="ai" id="fvAi3"></div>':''}`:`<p class="muted">Taster 1–4 velger, Enter går videre. ${LNG()==='en'?'Spørsmålene er på engelsk som på eksamen. Bytt til norsk øverst hvis du vil.':'Spørsmålene er oversatt til norsk. På eksamen kommer de på engelsk.'}</p>`}
  <p class="lore"><b>Monsterdex · ${esc(spName(BT.k,BT.ev))}:</b> ${esc(SP[BT.k].lr)}</p>`;
  if(FV.ai){const e=$('#fvAi3');if(e)e.textContent=FV.ai}BT.fx=''};
+
+/* ⏱️ Tidsgrense i Villmark: regneoppgaver 2 minutter, andre oppgaver 30 sekunder. Går tiden ut, teller det som feil svar.
+   Tiden går videre selv om man bytter fane eller går ut av appen. */
+const isCalcQ=q=>{if(!q)return false;if(/^sx\d+$/.test(q.id)||(/^h\d+$/.test(q.id)&&!SEM_THEORY.includes(q.id)))return true;const tx=String(q.q||''),nd=(q.o||[]).filter(o=>/\d/.test(String(o))).length;return /\d{2,}|\d[ .,]\d{3}/.test(tx)||(/\d/.test(tx)&&nd>=2)};/* tall med flere sifre i oppgaven, eller tall i svarene */
+const fvLim=q=>isCalcQ(q)?120:30;
+function fvTimerMount(){if(P.cur!=='flervalg'||FV.sum||!FV.q||FV.pick!=null)return;if(FV.tk!==FV.q){FV.tk=FV.q;FV.tLim=fvLim(FV.q);FV.tEnd=Date.now()+FV.tLim*1000}
+ const v=$('#v-flervalg'),mv=v&&v.querySelector('.moves');if(!mv||v.querySelector('.fvtime'))return;
+ mv.insertAdjacentHTML('beforebegin',`<div class="fvtime${FV.tLim>30?' calc':''}"><span>⏱️ <b id="fvTmr"></b> <small>${FV.tLim>30?'regneoppgave · 2 min':'30 sek'}</small></span><div class="fvbar"><i id="fvTmrB"></i></div></div>`);fvTick()}
+function fvTick(){if(P.cur!=='flervalg'||FV.pick!=null||!FV.tEnd||FV.tk!==FV.q)return;const left=Math.max(0,FV.tEnd-Date.now()),t=$('#fvTmr'),b=$('#fvTmrB');
+ if(t){const sec=Math.ceil(left/1000);t.textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+ if(b){b.style.width=(100*left/(FV.tLim*1000))+'%';b.parentNode.parentNode.classList.toggle('low',left<10000)}
+ if(left<=0){FV.tEnd=0;try{ACT.fvPick({dataset:{o:-1}})}catch(e){}}}
+setInterval(fvTick,250);
+{const _r=R.flervalg;R.flervalg=()=>{_r();try{fvTimerMount()}catch(e){}}}
 
 /* ---------- sykehus ---------- */
 function recapList(){const out=[];Object.entries(S.q||{}).forEach(([id,s])=>{const miss=(s.n||0)-(s.ok||0);if(miss>0){const q=byId(id);if(q)out.push({q,miss,last:s.l===0,n:s.n})}});return out.sort((a,b)=>(b.last-a.last)||(b.miss-a.miss)).slice(0,6)}

@@ -111,6 +111,9 @@ begin
       if s[2] = me or od->>'from' = me then return null; end if;
       return 'slettet andres melding';
     end if;
+    -- mottakeren merker en melding/gave som mottatt: bare feltene got og res kan endres, resten må være likt
+    if op = 'UPDATE' and s[2] = me and od is not null
+       and (d - 'got' - 'res') = (od - 'got' - 'res') then return null; end if;
     if d->>'from' is distinct from me then return 'sendte i en annens navn'; end if;
     if op = 'UPDATE' and od->>'from' is distinct from me then return 'endret andres melding'; end if;
     return null;
