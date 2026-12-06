@@ -555,7 +555,7 @@ function gbShow(){let L=GP;GP=[];if(!L.length)return;if($('#popDlg .gbpop'))L=[.
  const h=lost.length&&!got.length?`${esc(who)} tok ${lost.length} ting fra deg`:got.length&&!lost.length&&!und?`Du fikk ${got.length} ting!`:`${L.length} endringer fra admin`;
  const open=$('#popDlg .gbpop');if(open)ACT.popClose&&$('#popDlg').remove();popBox(`<span class="gbpop"></span><p class="admtag">Fra admin ${esc(who)}</p><h3>${h}</h3>${got.length?`${lost.length?'<p><b>Du fikk:</b></p>':''}${li(got)}`:''}${lost.length?`${got.length?'<p><b>Tatt fra deg:</b></p>':''}${li(lost)}`:''}${und?`<p>Admin angret ${und} handling${und===1?'':'er'}: det du fikk eller mistet, er satt tilbake.</p>`:''}${notes.map(n=>`<p class="lore">«${esc(n)}»</p>`).join('')}${lost.length&&!got.length&&!notes.length?'<p>Fokuser på øvingen, så tjener du det inn igjen!</p>':''}<button class="btn em" data-act="popClose">${lost.length&&!got.length?'OK …':'OK'}</button>`,false,true);
  if(lost.length&&!got.length)sfx('no');else{sfx('catch');burst()}render()}
-function applyGift0(g){const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
+function applyGift0(g){window.PM_TRUST=Date.now();const who=pname(g.from);let what='',bad=false;const n0=Math.floor(+g.n||0);
  if(g.kind==='wipe'){if(SOC.goneOk&&Date.now()-SOC.goneOk<60000&&!(SOC.gone||{})[uid])return;/* admin har angret slettingen */if(GS.wiping)return;GS.wiping=1;wipeUser(uid).then(async()=>{try{const B=window.PM_BACKEND,c=B&&B.client&&B.client();if(c)await c.auth.signOut()}catch(e){}popBox(`<p class="admtag">Fra admin ${esc(who)}</p><h3>Brukeren din er slettet</h3><p>Du kan starte på nytt som ny spiller.</p><button class="btn em" data-act="wipeReload">OK</button>`,true,true)});return}
  if(g.kind==='coins'&&n0){const n=Math.max(-1e5,Math.min(1e5,n0));const before=S.coins||0;coin(n);if(n<0){bad=true;what=(before-(S.coins||0))+' mynter'}else what=n+' mynter'}
  else if(g.kind==='coinsSet'){const n=Math.max(0,Math.min(1e6,n0));bad=n<(S.coins||0);what=bad?((S.coins||0)-n)+' mynter (du har nå '+n+')':'myntene dine satt til '+n;S.coins=n}
@@ -3342,13 +3342,13 @@ async function loadCheat(){if(!db||!isAdm())return;try{const r=await db.collecti
   fresh.slice(0,3).reverse().forEach(c=>c.kind==='seen'?miniNote('✅ Juksmelding levert',pname(c.by)||c.name,'har fått melding om at hen ble tatt for juks og satt tilbake.'):miniNote(c.kind==='shot'?'📸 Skjermbilde':'🚨 Mulig juks',pname(c.by)||c.name,chTxt(c)+((+c.n||0)>1?' Det er '+c.n+'. gang.':'')));
   if(fresh.length>3)toast('🚨 '+fresh.length+' nye juksvarsler. Se jukseloggen i Admin.')}
  if(cur==='admin'){drawCheat();drHandLoad().then(()=>{try{drCheatRefresh()}catch(e){}})}}
-const chTxt=c=>c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
+const chTxt=c=>c.kind==='hack'?'prøvde å endre fremgangen sin utenom spillet ('+(c.where||'?')+'). Sikkerhetsnettet satte det tilbake.':c.kind==='shot'?'tok skjermbilde ('+(c.how||'?')+') mens et spørsmål var åpent ('+(c.where||'?')+').':'gikk raskt ut og inn av siden ('+((+c.flips||1)>1?c.flips+' ganger, ':'')+Math.round((+c.ms||0)/1000)+' s) mens et spørsmål var åpent ('+(c.where||'?')+'). Svaret ble ikke godkjent.';
 function drawCheat(){const v=$('#v-admin');if(!v||!isAdm())return;let b=$('#chBox');if(!b){const h=v.querySelector('h2');const x='<div class="box gbw" id="chBox" style="margin:12px 0 16px"></div>';if(h)h.insertAdjacentHTML('afterend',x);else v.insertAdjacentHTML('afterbegin',x);b=$('#chBox')}
  /* Admin-handling rett under jukseloggen, så meldingen kan skrives uten å scrolle */
  {const ab=v.querySelector('.actbox[data-sc="adm"]');if(ab&&b.nextElementSibling!==ab&&!ab.contains(document.activeElement)){ab.style.margin='0 0 16px';b.insertAdjacentElement('afterend',ab)}}
  if(b.contains(document.activeElement)&&document.activeElement.tagName==='SELECT')return;
  const t=x=>new Date(+x).toLocaleString('nb-NO',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
- const who=c=>pname(c.by)||c.name||'?',hva=c=>c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'');
+ const who=c=>pname(c.by)||c.name||'?',hva=c=>c.kind==='hack'?'🛡️ Hacking stoppet':c.kind==='shot'?'📸 Skjermbilde'+(c.how?' ('+esc(c.how)+')':''):'🚨 Ut og inn'+((+c.flips||1)>1?' ×'+(+c.flips):'');
  const wk=Date.now()-7*864e5,per={};CHEAT.forEach(c=>{const o=per[c.by]=per[c.by]||{name:who(c),ut:0,shot:0,wk:0,last:0};if(c.kind==='shot')o.shot++;else o.ut++;if(+c.at>wk)o.wk++;o.last=Math.max(o.last,+c.at||0)});
  const sum=Object.entries(per).sort((x,y)=>y[1].last-x[1].last);/* nyeste juks øverst */
  const F_=CHEAT_F==='alle'?CHEAT:CHEAT.filter(c=>c.by===CHEAT_F);
