@@ -101,7 +101,7 @@ create or replace function public.pm_cas_win(me text, a numeric) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   if a <= 0 then return; end if;
-  insert into public.pm_wallet(uid, c, x, at) values (me, 2500 + a, 2500, now())
+  insert into public.pm_wallet(uid, c, x, at) values (me, 1000 + a, 2500, now())
   on conflict (uid) do update set c = public.pm_wallet.c + a;
 end $$;
 

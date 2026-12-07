@@ -7,7 +7,7 @@
 --
 -- Slik virker den (gjelder alle som ikke er admin):
 --  * Hver spiller har en "lommebok-kvote" for mynter og XP som fylles opp over tid:
---      mynter: inntil 2 500 på en gang, fylles med 1 800 i timen
+--      mynter: inntil 1 000 på en gang, fylles med 1 800 i timen (fullt igjen etter ca. 33 minutter)
 --      XP:     inntil 2 500 på en gang, fylles med 1 800 i timen
 --    (en ærlig spiller tjener 5-20 mynter per riktig svar, så det holder godt)
 --  * Når fremgangen lagres og mynter/XP har økt mer enn kvoten, lagres resten som vanlig,
@@ -16,6 +16,10 @@
 --    Tar admin mynter fra en spiller, kan spilleren ikke "vinne dem tilbake" gratis.
 --  * Gaver fra admin og betalinger fra andre spillere legges til kvoten med nøyaktig beløpet,
 --    når spilleren tar imot dem. Ingen får lenger "fritt fram" i en periode.
+--  * Store belønninger i spillet godkjennes med nøyaktig beløpet, så de ikke blir satt ned:
+--      første seier over hver boss (én gang per boss), og levert prøveeksamen
+--      (riktige × 50 mynter og × 60 XP, ganget med eksamensfaktoren; bare når 20 nye svar lagres
+--      samtidig, høyst én gang per 20 minutter og 5 per døgn).
 --  * En tilbakestilling fra admin godtas som den er.
 --  * En helt ny fremgang kan ikke starte med mer enn 300 mynter eller 300 XP, og en ny spiller
 --    starter med en kvote på 300, som fylles opp som for alle andre.
@@ -44,6 +48,8 @@ alter table public.pm_wallet add column if not exists hw_at timestamptz;
 alter table public.pm_wallet add column if not exists out numeric not null default 0;   -- betalinger sendt, ikke trukket ennå (se betalingsvakt.sql)
 alter table public.pm_wallet add column if not exists paid numeric not null default 0;  -- mynter trukket, ikke sendt ennå
 alter table public.pm_wallet add column if not exists paid_at timestamptz;
+alter table public.pm_wallet add column if not exists boss text[] not null default '{}';     -- bosser som har gitt belønning
+alter table public.pm_wallet add column if not exists ex_log timestamptz[] not null default '{}'; -- prøveeksamener som har gitt belønning
 alter table public.pm_wallet enable row level security;
 -- Ingen policies: appen kan verken lese eller endre pm_wallet eller pm_audit.
 
@@ -76,7 +82,8 @@ declare
   gd jsonb; ogd jsonb;
   admclaim boolean := false; ptsclaim boolean := false; hwcap numeric; dec numeric; t numeric;
   why text := '';
-  ccap constant numeric := 2500;  crate constant numeric := 0.5;   -- mynter per sekund
+  bk text; bc numeric; bx numeric; rt numeric; em numeric;
+  ccap constant numeric := 1000;  crate constant numeric := 0.5;   -- mynter per sekund
   xcap constant numeric := 2500;  xrate constant numeric := 0.5;   -- XP per sekund
 begin
   if me is null or public.pm_mv_admin(me) then return new; end if;  -- SQL Editor / admin
@@ -149,6 +156,41 @@ begin
       else null;
     end case;
   end loop;
+  -- første seier over en boss: nøyaktig belønningen i spillet, én gang per boss
+  for g in select r.reg, k.key as b
+           from (values ('desert'), ('sea'), ('mtn'), ('oslo')) r(reg),
+                jsonb_each(case when jsonb_typeof(d->r.reg->'beat') = 'object' then d->r.reg->'beat' else '{}'::jsonb end) k
+           where k.value not in ('false'::jsonb, '0'::jsonb, 'null'::jsonb)
+             and not coalesce(jsonb_typeof(od->r.reg->'beat') = 'object' and (od->r.reg->'beat') ? k.key, false) loop
+    bk := g.reg || ':' || g.b;
+    if not (bk = any(w.boss)) then
+      select v.c, v.x into bc, bx from (values
+        ('desert:j', 800, 400), ('desert:k', 800, 400), ('desert:m', 800, 400), ('desert:h', 5000, 1500),
+        ('sea:j', 700, 350), ('sea:k', 700, 350), ('sea:m', 900, 450), ('sea:h', 5000, 1500),
+        ('mtn:g', 900, 500), ('mtn:j', 2500, 1000), ('mtn:q', 3000, 1200),
+        ('oslo:z', 2500, 1000), ('oslo:o', 2500, 1000), ('oslo:h', 4000, 1600)) v(k, c, x) where v.k = bk;
+      if bc is not null then w.c := w.c + bc; w.x := w.x + bx; w.boss := w.boss || bk; end if;
+      bc := null; bx := null;
+    end if;
+  end loop;
+
+  -- prøveeksamen levert: riktige × 50 mynter og × 60 XP, ganget med eksamensfaktoren (Adminkontroll, standard 2).
+  -- Bare når de 20 svarene lagres samtidig, høyst én gang per 20 minutter og 5 ganger per døgn.
+  if jsonb_typeof(d->'exh') = 'array' and jsonb_array_length(d->'exh') > 0
+     and coalesce(d->'exh'->-1->>'at', '') <> coalesce(case when jsonb_typeof(od->'exh') = 'array' then od->'exh'->-1->>'at' end, '') then
+    rt := round(least(100, greatest(0, public.pm_mv_num(d->'exh'->-1->'p'))) * 20 / 100);
+    w.ex_log := coalesce((select array_agg(t2) from unnest(w.ex_log) t2 where t2 > now() - interval '24 hours'), '{}');
+    if public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n') >= 20
+       and public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok') >= rt
+       and coalesce(array_length(w.ex_log, 1), 0) < 5
+       and not exists(select 1 from unnest(w.ex_log) t2 where t2 > now() - interval '20 minutes') then
+      select public.pm_mv_num(x.data->'exMul') into em from public.docs x where x.path = 'global/settings';
+      em := case when coalesce(em, 0) <= 0 then 2 else least(5, greatest(0.25, em)) end;
+      w.c := w.c + round(rt * 50 * em); w.x := w.x + round(rt * 60 * em);
+      w.ex_log := w.ex_log || now();
+    end if;
+  end if;
+
   -- første seier i Sems Mesterliga gir 3 000 mynter (bare én gang)
   if od->'semWon' is null and d->'semWon' is not null then w.c := w.c + 3000; end if;
   -- mynter admin tok, kan ikke vinnes tilbake gratis
@@ -193,7 +235,7 @@ begin
     end if;
   end if;
 
-  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(), out = w.out, paid = w.paid, paid_at = w.paid_at,
+  update public.pm_wallet set c = w.c, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(), out = w.out, paid = w.paid, paid_at = w.paid_at, boss = w.boss, ex_log = w.ex_log,
     free_until = case when ptsclaim then now() + interval '3 minutes' else free_until end
     where uid = me;
   if why <> '' then
@@ -219,7 +261,7 @@ begin
      and coalesce(old.data->>'kind', '') in ('send', 'back') then
     a := greatest(0, least(10000, floor(public.pm_mv_num(old.data->'amt'))));
     if a > 0 then
-      insert into public.pm_wallet(uid, c, x, at) values (me, 2500 + a, 2500, now())
+      insert into public.pm_wallet(uid, c, x, at) values (me, 1000 + a, 2500, now())
       on conflict (uid) do update set c = public.pm_wallet.c + a;
     end if;
   end if;

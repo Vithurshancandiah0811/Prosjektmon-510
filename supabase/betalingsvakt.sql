@@ -103,7 +103,7 @@ begin
      and coalesce(old.data->>'kind', '') in ('send', 'back') then
     a := greatest(0, least(10000, floor(public.pm_mv_num(old.data->'amt'))));
     if a > 0 then
-      insert into public.pm_wallet(uid, c, x, at) values (me, 2500 + a, 2500, now())
+      insert into public.pm_wallet(uid, c, x, at) values (me, 1000 + a, 2500, now())
       on conflict (uid) do update set c = public.pm_wallet.c + a;
       if old.data->>'kind' = 'send' then
         insert into public.pm_paypend(rcv, snd, amt) values (me, old.data->>'from', a);
