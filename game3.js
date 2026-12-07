@@ -448,6 +448,7 @@ async function poll(){if(!ON.code||!db||ON.polling)return;ON.polling=true;const 
 setInterval(()=>{if(ON.code)poll()},1500);
 function onRoom(){const R_=ON.room;if(!R_)return;
  if(R_.st==='q'&&ON.shown[R_.r]==null){const hold=ON.host?HOST_HOLD:0;ON.shown[R_.r]=performance.now()+hold;if(hold)setTimeout(()=>{if(P.cur==='online')render()},hold+20)}
+ if(R_.st==='rev'){const key=ON.code+':'+R_.at+':'+R_.r,pk=ON.pick[key],Q=qAt(R_,R_.r);ON.cnt=ON.cnt||{};/* svaret telles i statistikken (myntkvoten i databasen fylles av svar) */if(pk!=null&&Q&&Q.m.t&&!ON.cnt[key]){ON.cnt[key]=1;S.tp=S.tp||{};const x=S.tp[Q.m.t]=S.tp[Q.m.t]||{n:0,ok:0};x.n++;if(pk===Q.m.a)x.ok++}}
  if(R_.st==='rev'&&R_.win===uid){const key=ON.code+':'+R_.at+':'+R_.r;S.onR=S.onR||{};if(!S.onR[key]){S.onR[key]=1;coin(15);const l=lead();if(l)monGain(l,8);saveS();sfx('catch')}}
  if(R_.st==='end')applyEnd(R_);
  if(ON.host&&R_.st==='q')armTimeout();
