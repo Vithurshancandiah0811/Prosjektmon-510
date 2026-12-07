@@ -141,8 +141,7 @@ begin
   if p_a = 'deal' then
     if p_g = 'bj' then
       if bet < 10 then raise exception 'Minst 10 mynter'; end if;
-      select public.pm_num(x.data->'coins') into sc from public.docs x where x.path = 'data/users/' || me || '/state';
-      if bet > 500 and bet > coalesce(sc, 0) then raise exception 'Maks 500, eller all in'; end if;
+      -- valgfri innsats: ingen øvre grense, men man må ha myntene (sjekkes i pm_cas_take)
     else
       if bet < 10 or bet > 250 then raise exception 'Ante må være 10 til 250'; end if;
     end if;
