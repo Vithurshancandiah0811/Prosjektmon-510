@@ -165,13 +165,16 @@ begin
     else
       w.c := w.c - gain;
     end if;
+    -- økningen er sjekket mot (høyeste - gjeld), så gjelden er gjort opp i denne lagringen
+    w.out := 0;
   end if;
   if nc > w.hw then w.hw := nc; w.hw_at := now(); end if;
 
   -- mynter som er trukket: betaler først gjeld, resten kan brukes til en betaling de neste 2 minuttene
   dec := greatest(0, oc - nc);
   if dec > 0 then
-    t := least(w.out, dec); w.out := w.out - t; dec := dec - t;
+    -- mynter som betaler gjeld (en betaling eller en innsats i kasinoet) kan ikke vinnes tilbake gratis
+    t := least(w.out, dec); w.out := w.out - t; w.hw := greatest(0, w.hw - t); dec := dec - t;
     if dec > 0 then
       w.paid := (case when w.paid_at is not null and w.paid_at > now() - interval '2 minutes' then w.paid else 0 end) + dec;
       w.paid_at := now();
