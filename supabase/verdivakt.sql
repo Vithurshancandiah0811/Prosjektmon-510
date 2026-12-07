@@ -53,7 +53,7 @@ declare
   om jsonb := '{}'::jsonb; m jsonb; o jsonb; outm jsonb := '[]'::jsonb;
   nl numeric; dl numeric; allow numeric; ev numeric; oev numeric;
   oc numeric; nc numeric; spent numeric;
-  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text;
+  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text; stones numeric := 0;
   oi jsonb; ni jsonb; arr jsonb; oarr jsonb; e jsonb;
   g record;
   why text := '';
@@ -201,6 +201,9 @@ begin
   oc := public.pm_num(od->'coins'); nc := public.pm_num(d->'coins');
   spent := greatest(0, oc - nc);
 
+  -- utviklingssteiner brukt i denne lagringen
+  stones := greatest(0, public.pm_num(od#>'{items,stone}') - public.pm_num(d#>'{items,stone}'));
+
   -- godteri brukt: 2 nivåer per godteri
   w.lb := w.lb + 2 * greatest(0, public.pm_num(od#>'{items,candy}') - public.pm_num(d#>'{items,candy}'));
 
@@ -224,7 +227,10 @@ begin
         if public.pm_num(m->'lv') <> nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); end if;
         ev := public.pm_num(m->'ev'); oev := public.pm_num(o->'ev');
         if ev > oev and ev > (case when nl >= 24 then 2 when nl >= 12 then 1 else 0 end) then
-          m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
+          -- utviklingsstein brukt i denne lagringen: ett trinn per stein, på hvilket nivå som helst
+          if ev = oev + 1 and stones >= 1 then stones := stones - 1;
+          else m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
+          end if;
         end if;
         outm := outm || jsonb_build_array(m);
       else
