@@ -159,7 +159,7 @@ begin
   if gain > 0 then
     if gain > w.c then
       ok := greatest(0, w.hw - w.out) + floor(w.c);
-      why := why || 'mynter ' || oc || ' -> ' || nc || ' (satt til ' || ok || '); ';
+      why := why || 'mynter ' || oc || ' -> ' || nc || ' (satt til ' || ok || ', slapp gjennom ' || floor(w.c) || '); ';
       d := jsonb_set(d, '{coins}', to_jsonb(ok));
       nc := ok; w.c := 0;
     else
@@ -185,7 +185,7 @@ begin
   if gain > 0 then
     if gain > w.x then
       ok := ox + floor(w.x);
-      why := why || 'XP ' || ox || ' -> ' || nx || ' (satt til ' || ok || '); ';
+      why := why || 'XP ' || ox || ' -> ' || nx || ' (satt til ' || ok || ', slapp gjennom ' || floor(w.x) || '); ';
       d := jsonb_set(d, '{xp}', to_jsonb(ok));
       w.x := 0;
     else
