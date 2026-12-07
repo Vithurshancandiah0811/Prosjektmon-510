@@ -582,30 +582,45 @@ const cardH=(c,hid)=>hid?'<span class="vlcard back"></span>':`<span class="vlcar
 const hand=(cs,hideFrom)=>cs.map((c,i)=>cardH(c,hideFrom!=null&&i>=hideFrom)).join('');
 function chips(o,cur,cb){const box=o.querySelector('.vlchips');if(!box)return;box.innerHTML=[10,25,50,100,250,500].map(v=>`<button class="vlchip c${v}" data-v="chip" data-c="${v}"${coins()<v?' disabled':''}>${v}</button>`).join('')+'<button class="btn ghost" data-v="chip" data-c="0">Nullstill</button>'}
 
+/* ---- Kasinoet: kortene stokkes og deles ut i databasen (pm_casino), så gevinsten godkjennes av myntvakten ---- */
+const kc=k=>({r:k%13+2,s:Math.floor(k/13)});
+async function casRPC(g,a,bet){const call=async()=>{await window.PM_BACKEND.init();const r=await window.PM_BACKEND.client().rpc('pm_casino',{p_g:g,p_a:a,p_bet:bet||0});if(r.error)throw new Error(r.error.message||'feil');return r.data};
+ try{return await call()}catch(e){/* myntene er kanskje ikke lagret ennå: vent på lagringen og prøv én gang til */if(!/Ikke nok mynter/.test(e.message))throw e;save();await new Promise(r=>setTimeout(r,1500));return await call()}}
+const casErr=e=>{const m=String(e&&e.message||'');toast(/Ikke nok mynter/.test(m)?'Kasinoet godtar bare mynter som er lagret. Vent litt og prøv igjen.':/Ingen runde/.test(m)?'Runden er over. Start en ny.':'Kasinoet svarer ikke akkurat nå. Prøv igjen.')};
+const casBack=()=>{const c=S().casino;if(c)c.left=(+c.left||0)+1;save()};/* runden telles ikke når kasinoet ikke svarte */
+
 /* ---- Blackjack ---- */
-function blackjack(){let D=shoe(4),st={bet:0,ph:'bet'};
+function blackjack(){let st={bet:0,ph:'bet'},busy=false;
  const o=ov('🃏 Blackjack med Dealer Diana',`<div class="vltable bj"><div class="vldealer">${npcBig(DEAL2,3)}<div class="vlspeech" id="bjSay">«Velkommen til bordet. Plasser innsatsen din.»</div></div><div class="vlrowc"><small>Dealer <span id="bjDv"></span></small><div class="vlhand" id="bjD"></div></div><div class="vlrowc"><small>Du <span id="bjPv"></span></small><div class="vlhand" id="bjP"></div></div>
- <div class="vlbet"><span>Innsats: <b id="bjB">0</b></span><span class="muted">Du har <b id="bjC">${coins()}</b> mynter</span></div><div class="vlchips"></div><div class="row" id="bjAct"></div></div><p class="muted">Kom nærmest 21 uten å gå over. Dealeren trekker til 17. Blackjack betaler 3 til 2. Maks innsats 500, eller all in med alt du har.</p>`,o=>{
+ <div class="vlbet"><span>Innsats: <b id="bjB">0</b></span><span class="muted">Du har <b id="bjC">${coins()}</b> mynter</span></div><div class="vlchips"></div><div class="row" id="bjAct"></div></div><p class="muted">Kom nærmest 21 uten å gå over. Dealeren trekker til 17. Blackjack betaler 3 til 2. Maks innsats 500, eller all in (alt du har) eller halv in (halvparten).</p>`,o=>{
  const say=t=>{const s=o.querySelector('#bjSay');if(s)s.textContent='«'+t+'»'};
  const val=cs=>{let v=0,a=0;cs.forEach(c=>{v+=c.r>=11&&c.r<=13?10:c.r===14?11:c.r;if(c.r===14)a++});while(v>21&&a){v-=10;a--}return v};
- const draw=()=>{if(D.length<20)D=shoe(4);return D.pop()};
- const ui=()=>{o.querySelector('#bjB').textContent=st.bet;o.querySelector('#bjC').textContent=coins();const hide=st.ph==='play'?1:null;o.querySelector('#bjD').innerHTML=hand(st.d||[],hide);o.querySelector('#bjP').innerHTML=hand(st.p||[]);o.querySelector('#bjPv').textContent=st.p&&st.p.length?'('+val(st.p)+')':'';o.querySelector('#bjDv').textContent=st.d&&st.d.length&&st.ph!=='play'?'('+val(st.d)+')':'';
+ const ui=()=>{o.querySelector('#bjB').textContent=st.bet;o.querySelector('#bjC').textContent=coins();const hide=st.ph==='play'?1:null;o.querySelector('#bjD').innerHTML=hand(st.ph==='play'&&st.d&&st.d.length===1?st.d.concat([{r:2,s:0}]):(st.d||[]),hide);o.querySelector('#bjP').innerHTML=hand(st.p||[]);o.querySelector('#bjPv').textContent=st.p&&st.p.length?'('+val(st.p)+')':'';o.querySelector('#bjDv').textContent=st.d&&st.d.length&&st.ph!=='play'?'('+val(st.d)+')':'';
   const a=o.querySelector('#bjAct');a.innerHTML=st.ph==='bet'?`<button class="btn em" data-v="deal"${st.bet<10?' disabled':''}>Del ut</button>`:st.ph==='play'?`<button class="btn em" data-v="hit">Trekk (hit)</button><button class="btn" data-v="stand">Stå</button>${st.p.length===2&&coins()>=st.bet?'<button class="btn ghost" data-v="dbl">Doble</button>':''}`:`<button class="btn em" data-v="new">Ny runde</button>`;
   o.querySelector('.vlchips').style.display=st.ph==='bet'?'':'none'};
- /* all in er lov på blackjack: hele saldoen, også over maks 500 */
- const allIn=()=>{const bx=o.querySelector('.vlchips');if(bx&&!bx.querySelector('[data-v="allin"]'))bx.insertAdjacentHTML('beforeend','<button class="btn em vlallin" data-v="allin">🔥 All in</button>')};
+ /* all in og halv in er lov på blackjack: hele eller halve saldoen, også over maks 500 */
+ const allIn=()=>{const bx=o.querySelector('.vlchips');if(bx&&!bx.querySelector('[data-v="allin"]'))bx.insertAdjacentHTML('beforeend','<button class="btn em vlallin" data-v="halfin">🌗 Halv in</button><button class="btn em vlallin" data-v="allin">🔥 All in</button>')};
  chips(o);allIn();ui();
+ o.on('halfin',()=>{if(st.ph!=='bet')return;const c=Math.floor(coins()/2);if(c<10){toast('Du trenger minst 20 mynter.');return}st.bet=c;st.all=1;say('Halv in. '+c+' mynter på bordet.');tone(650,.12,'square',.07);ui()});
  o.on('allin',()=>{if(st.ph!=='bet')return;const c=coins();if(c<10){toast('Du trenger minst 10 mynter.');return}st.bet=c;st.all=1;say('All in? Modig. '+c+' mynter på bordet.');tone(700,.12,'square',.07);ui()});
- o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;st.all=0;if(!v){st.bet=0}else if(st.bet+v<=Math.min(500,coins()))st.bet+=v;else{toast('Du har ikke nok mynter, eller maks er 500. Vil du satse alt, trykk All in.');return}tone(1200,.04,'square',.05);ui()});
- const settle=()=>{st.ph='done';const p=val(st.p),d=val(st.d);let win=0,msg='';
-  if(p>21){msg='Over 21. Huset vinner.'}else if(d>21){win=st.bet*2;msg='Dealeren gikk over 21! Du vinner.'}else if(p>d){win=st.bet*2;msg='Du slo meg. Godt spilt!'}else if(p===d){win=st.bet;msg='Likt. Du får innsatsen tilbake.'}else msg='Dealeren vinner denne.';
-  if(win)pay(win);casRes('bj',win-st.bet);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx('catch');else if(!win)sfx('no');ui()};
- const dealer=()=>{st.ph='dealer';ui();const t=()=>{if(val(st.d)<17){st.d.push(draw());tone(900,.05,'square',.04);ui();setTimeout(t,550)}else settle()};setTimeout(t,500)};
- o.on('deal',()=>{if(st.bet<10||st.bet>coins())return;if(!casUse(o,blackjack))return;pay(-st.bet);st.p=[draw(),draw()];st.d=[draw(),draw()];st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
-  const pb=val(st.p)===21,db_=val(st.d)===21;if(pb||db_){st.ph='done';if(pb&&db_){pay(st.bet);casRes('bj',0);say('Begge har blackjack. Uavgjort.')}else if(pb){pay(Math.floor(st.bet*2.5));casRes('bj',Math.floor(st.bet*2.5)-st.bet);say('BLACKJACK! Du får 3 til 2.');sfx('lvl')}else{casRes('bj',-st.bet);say('Jeg har blackjack. Beklager!');sfx('no')}ui()}});
- o.on('hit',()=>{st.p.push(draw());tone(900,.05,'square',.04);if(val(st.p)>21){st.ph='dealer';settle()}else if(val(st.p)===21)dealer();else ui()});
- o.on('stand',()=>dealer());
- o.on('dbl',()=>{if(coins()<st.bet)return;pay(-st.bet);st.bet*=2;st.p.push(draw());if(val(st.p)>21)settle();else dealer()});
+ o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;st.all=0;if(!v){st.bet=0}else if(st.bet+v<=Math.min(500,coins()))st.bet+=v;else{toast('Du har ikke nok mynter, eller maks er 500. Vil du satse mer, trykk Halv in eller All in.');return}tone(1200,.04,'square',.05);ui()});
+ /* resultatet kommer fra databasen: win er det spilleren får tilbake */
+ const settle=win=>{st.ph='done';const p=val(st.p),d=val(st.d);let msg='';
+  if(p===21&&st.p.length===2&&win>st.bet*2)msg='BLACKJACK! Du får 3 til 2.';else if(d===21&&st.d.length===2&&!win)msg='Jeg har blackjack. Beklager!';else if(p===21&&d===21&&st.p.length===2&&st.d.length===2)msg='Begge har blackjack. Uavgjort.';
+  else if(p>21)msg='Over 21. Huset vinner.';else if(d>21)msg='Dealeren gikk over 21! Du vinner.';else if(win>st.bet)msg='Du slo meg. Godt spilt!';else if(win===st.bet)msg='Likt. Du får innsatsen tilbake.';else msg='Dealeren vinner denne.';
+  if(win)pay(win);casRes('bj',win-st.bet);say(msg+(win>st.bet?` (+${win-st.bet})`:''));if(win>st.bet)sfx(win>st.bet*2?'lvl':'catch');else if(!win)sfx('no');ui()};
+ /* dealerens kort vises ett og ett */
+ const reveal=(r)=>{const all=r.d.map(kc);st.ph='dealer';st.d=all.slice(0,2);ui();const t=()=>{if(st.d.length<all.length){st.d.push(all[st.d.length]);tone(900,.05,'square',.04);ui();setTimeout(t,550)}else settle(+r.win||0)};setTimeout(t,500)};
+ const handle=r=>{st.bet=+r.bet||st.bet;st.p=r.p.map(kc);tone(900,.05,'square',.04);
+  if(r.done){if(val(st.p)>21){st.d=r.d.map(kc);settle(+r.win||0)}else reveal(r)}else{st.d=r.d.map(kc);ui()}};
+ const act=async a=>{if(busy||st.ph!=='play')return;busy=true;let r;try{r=await casRPC('bj',a,0)}catch(e){busy=false;casErr(e);return}busy=false;handle(r)};
+ o.on('deal',async()=>{if(busy||st.bet<10||st.bet>coins())return;if(!casUse(o,blackjack))return;busy=true;let r;
+  try{r=await casRPC('bj','deal',st.bet)}catch(e){busy=false;casBack();casBadge(o);casErr(e);return}busy=false;
+  pay(-st.bet);st.p=r.p.map(kc);st.d=r.d.map(kc);st.ph='play';say(rnd(['Lykke til.','Kortene er delt.','La oss se hva du har.']));ui();
+  if(r.done)settle(+r.win||0)});
+ o.on('hit',()=>act('hit'));
+ o.on('stand',()=>act('stand'));
+ o.on('dbl',async()=>{if(busy||st.ph!=='play'||coins()<st.bet||st.p.length!==2)return;busy=true;let r;try{r=await casRPC('bj','dbl',0)}catch(e){busy=false;casErr(e);return}busy=false;pay(-st.bet);handle(r)});
  o.on('new',()=>{const b=Math.min(st.bet,coins(),500);st={bet:b>=10?b:0,ph:'bet'};say('Plasser innsatsen din.');chips(o);allIn();ui()})})}
 
 /* ---- Kasinoet: 10 spørsmål gir 5 runder (blackjack, poker og spilleautomaten til sammen) ---- */
@@ -708,7 +723,7 @@ const cmpH=(a,b)=>{for(let i=0;i<Math.max(a.length,b.length);i++){const d=(a[i]|
 function best7(cs){let b=null;for(let a=0;a<7;a++)for(let c=a+1;c<7;c++){const h=ev5(cs.filter((_,i)=>i!==a&&i!==c));if(!b||cmpH(h,b)>0)b=h}return b}
 const hname=h=>h[0]===8&&h[1]===14?'Royal flush':CAT[h[0]];
 const antePay=h=>h[0]===8&&h[1]===14?100:h[0]===8?20:h[0]===7?10:h[0]===6?3:h[0]===5?2:1;
-function poker(){let st={ante:0,ph:'bet'};
+function poker(){let st={ante:0,ph:'bet'},busy=false;
  const o=ov('♠️ Pokerrommet med Dealer Dani',`<div class="vltable pk"><div class="vldealer">${npcBig(DEAL1,3)}<div class="vlspeech" id="pkSay">«Casino Hold'em. Du spiller mot meg. Legg inn ante.»</div></div><div class="vlrowc"><small>Dealer <span id="pkDv"></span></small><div class="vlhand" id="pkD"></div></div><div class="vlrowc"><small>Bordet</small><div class="vlhand" id="pkB"></div></div><div class="vlrowc"><small>Du <span id="pkPv"></span></small><div class="vlhand" id="pkP"></div></div>
  <div class="vlbet"><span>Ante: <b id="pkA">0</b></span><span class="muted">Du har <b id="pkC">${coins()}</b> mynter</span></div><div class="vlchips"></div><div class="row" id="pkAct"></div></div>
  <details class="muted"><summary>Slik spiller du</summary><p>Du legger inn ante og får to kort. Tre kort legges på bordet (floppen). Da kan du kaste deg (miste ante) eller syne med dobbel ante. Så kommer to kort til, og den beste femkortshånden av sju vinner.</p><p>Dealeren må ha minst et par 4-ere for å «kvalifisere». Gjør hun ikke det, vinner ante etter tabellen og synet får du tilbake. Ante betaler: royal flush 100×, straight flush 20×, fire like 10×, hus 3×, flush 2×, ellers 1×.</p></details>`,o=>{
@@ -720,23 +735,27 @@ function poker(){let st={ante:0,ph:'bet'};
  const ev5pad=cs=>cs.length>=5?(cs.length===5?ev5(cs):best7(cs)):[0];
  chips(o);ui();
  o.on('chip',b=>{const v=+b.dataset.c;if(st.ph!=='bet')return;if(!v)st.ante=0;else if((st.ante+v)*3<=coins()&&st.ante+v<=250)st.ante+=v;else{toast('Du trenger 3 × ante i mynter, og maks ante er 250.');return}tone(1200,.04,'square',.05);ui()});
- o.on('deal',()=>{if(st.ante<10||coins()<st.ante*3)return;if(!casUse(o,poker))return;pay(-st.ante);const D=shoe(1);st.D=D;st.p=[D.pop(),D.pop()];st.d=[D.pop(),D.pop()];st.b=[D.pop(),D.pop(),D.pop()];st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
- o.on('fold',()=>{st.ph='done';casRes('pk',-st.ante);say('Du kastet deg. Anten går til huset.');st.b.push(st.D.pop(),st.D.pop());ui()});
- o.on('call',()=>{if(coins()<st.ante*2){toast('Ikke nok mynter.');return}pay(-st.ante*2);st.b.push(st.D.pop(),st.D.pop());st.ph='done';const ph=best7(st.p.concat(st.b)),dh=best7(st.d.concat(st.b));const q=dh[0]>=2||(dh[0]===1&&dh[1]>=4);let back=0,msg='';
-  if(!q){back=st.ante+st.ante*antePay(ph)+st.ante*2;msg=`Jeg kvalifiserer ikke (${hname(dh)}). Du vinner ante ${antePay(ph)}× og får synet tilbake.`}
-  else{const c=cmpH(ph,dh);if(c>0){back=st.ante+st.ante*antePay(ph)+st.ante*4;msg=`${hname(ph)} slår ${hname(dh).toLowerCase()}. Du vinner!`}else if(c===0){back=st.ante*3;msg='Helt likt. Alle får innsatsen tilbake.'}else msg=`${hname(dh)} slår ${hname(ph).toLowerCase()}. Huset vinner.`}
+ o.on('deal',async()=>{if(busy||st.ante<10||coins()<st.ante*3)return;if(!casUse(o,poker))return;busy=true;let r;
+  try{r=await casRPC('pk','deal',st.ante)}catch(e){busy=false;casBack();casBadge(o);casErr(e);return}busy=false;
+  pay(-st.ante);st.p=r.p.map(kc);st.d=[{r:2,s:0},{r:2,s:0}];st.b=r.b.map(kc);st.ph='flop';say(rnd(['Floppen er lagt. Syner du?','Hmm. Interessant flop.','Din tur. Syn eller kast?']));tone(900,.05,'square',.04);ui()});
+ o.on('fold',async()=>{if(busy||st.ph!=='flop')return;busy=true;let r;try{r=await casRPC('pk','fold',0)}catch(e){busy=false;casErr(e);return}busy=false;
+  st.ph='done';st.d=r.d.map(kc);st.b=r.b.map(kc);casRes('pk',-st.ante);say('Du kastet deg. Anten går til huset.');ui()});
+ o.on('call',async()=>{if(busy||st.ph!=='flop')return;if(coins()<st.ante*2){toast('Ikke nok mynter.');return}busy=true;let r;try{r=await casRPC('pk','call',0)}catch(e){busy=false;casErr(e);return}busy=false;
+  pay(-st.ante*2);st.b=r.b.map(kc);st.d=r.d.map(kc);st.ph='done';const ph=best7(st.p.concat(st.b)),dh=best7(st.d.concat(st.b));const q=dh[0]>=2||(dh[0]===1&&dh[1]>=4);const back=+r.win||0;let msg='';
+  if(!q)msg=`Jeg kvalifiserer ikke (${hname(dh)}). Du vinner ante ${antePay(ph)}× og får synet tilbake.`;
+  else{const c=cmpH(ph,dh);msg=c>0?`${hname(ph)} slår ${hname(dh).toLowerCase()}. Du vinner!`:c===0?'Helt likt. Alle får innsatsen tilbake.':`${hname(dh)} slår ${hname(ph).toLowerCase()}. Huset vinner.`}
   if(back)pay(back);const net=back-st.ante*3;casRes('pk',net);say(msg+(net>0?` (+${net})`:''));if(net>0)sfx('catch');else if(net<0)sfx('no');ui()});
  o.on('new',()=>{const a=st.ante;st={ante:a*3<=coins()?a:0,ph:'bet'};say('Ny hånd. Legg inn ante.');chips(o);ui()})})}
 
 /* ---- Spilleautomaten ---- */
 function slots(){const SY=['🍒','🍋','🍔','💎','🏆','7️⃣'],WT=[30,25,20,12,8,5],PAY={'🍒':5,'🍋':8,'🍔':10,'💎':20,'🏆':40,'7️⃣':77};let bet=10,spin=false;
- const pick=()=>{let t=Math.random()*100;for(let i=0;i<SY.length;i++){t-=WT[i];if(t<0)return SY[i]}return SY[0]};
  const o=ov('🎰 Spilleautomaten',`<div class="vlslot"><div class="vlreels"><span>7️⃣</span><span>7️⃣</span><span>7️⃣</span></div><div class="vlbet"><span>Innsats: <b id="slB">10</b></span><span class="muted">Du har <b id="slC">${coins()}</b> mynter</span></div><div class="row">${[10,50,100].map(v=>`<button class="btn ghost" data-v="b" data-c="${v}">${v}</button>`).join('')}<button class="btn em" data-v="spin">🎰 Spinn!</button></div><p id="slR" class="vlres"></p><small class="muted">Tre like: 🍒 5× · 🍋 8× · 🍔 10× · 💎 20× · 🏆 40× · 7️⃣ 77×. To 🍒: 2×.</small></div>`,o=>{
  const upd=()=>{o.querySelector('#slB').textContent=bet;o.querySelector('#slC').textContent=coins()};
  o.on('b',b=>{bet=+b.dataset.c;upd()});
- o.on('spin',()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}if(!casUse(o,slots))return;spin=true;pay(-bet);upd();const res=[pick(),pick(),pick()],els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
+ o.on('spin',async()=>{if(spin)return;if(coins()<bet){toast('Ikke nok mynter.');return}if(!casUse(o,slots))return;spin=true;let r;try{r=await casRPC('sl','spin',bet)}catch(e){spin=false;casBack();casBadge(o);casErr(e);return}
+  pay(-bet);upd();const res=r.res,els=[...o.querySelectorAll('.vlreels span')];o.querySelector('#slR').textContent='';
   els.forEach((el,i)=>{el.classList.add('spin');const iv=setInterval(()=>{el.textContent=rnd(SY);tone(500+Math.random()*400,.03,'square',.03)},70);setTimeout(()=>{clearInterval(iv);el.textContent=res[i];el.classList.remove('spin');tone(300,.08,'square',.06)},800+i*450)});
-  setTimeout(()=>{spin=false;let m=0;if(res[0]===res[1]&&res[1]===res[2])m=PAY[res[0]];else if(res.filter(x=>x==='🍒').length===2)m=2;const w=bet*m;casRes('sl',w-bet);if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
+  setTimeout(()=>{spin=false;const w=+r.win||0,m=w/bet;casRes('sl',w-bet);if(w){pay(w);sfx(m>=20?'lvl':'catch')}o.querySelector('#slR').textContent=w?`Du vant ${w} mynter! ${m>=40?'JACKPOT! 🎉':''}`:rnd(['Ingenting denne gangen.','Nesten!','Automaten ler lavt.']);upd()},800+2*450+150)})})}
 
 /* ---- Musikkrommet ---- */
 function music(which){const TABS_=[['piano','🎹 Piano'],['drums','🥁 Trommer'],['guitar','🎸 Gitar'],['harp','🪕 Harpe'],['sax','🎷 Saksofon'],['dj','🎧 DJ'],['karaoke','🎤 Karaoke']];let beat=null;

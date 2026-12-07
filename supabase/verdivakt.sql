@@ -41,6 +41,8 @@ language sql immutable as $$
   from jsonb_each(case when jsonb_typeof(x) = 'object' then x else '{}'::jsonb end) e(k, v)
 $$;
 
+alter table public.pm_wallet add column if not exists bossm text[] not null default '{}';   -- bosser som har gitt et monster
+
 create or replace function public.pm_verdi() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -51,7 +53,7 @@ declare
   om jsonb := '{}'::jsonb; m jsonb; o jsonb; outm jsonb := '[]'::jsonb;
   nl numeric; dl numeric; allow numeric; ev numeric; oev numeric;
   oc numeric; nc numeric; spent numeric;
-  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0;
+  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text; stones numeric := 0;
   oi jsonb; ni jsonb; arr jsonb; oarr jsonb; e jsonb;
   g record;
   why text := '';
@@ -184,9 +186,23 @@ begin
     w.ib := w.ib + greatest(5, least(500, public.pm_num(g.v->'n')));
   end loop;
 
+  -- bosser slått i denne lagringen: hver gir lov til ett nytt bossmonster (høyst nivå 45), én gang per boss
+  for g in select r.reg, k.key as b
+           from (values ('desert'), ('sea'), ('mtn'), ('oslo')) r(reg),
+                jsonb_each(case when jsonb_typeof(d->r.reg->'beat') = 'object' then d->r.reg->'beat' else '{}'::jsonb end) k
+           where k.value not in ('false'::jsonb, '0'::jsonb, 'null'::jsonb)
+             and not coalesce(jsonb_typeof(od->r.reg->'beat') = 'object' and (od->r.reg->'beat') ? k.key, false) loop
+    bkey := g.reg || ':' || g.b;
+    if bkey in ('desert:j','desert:k','desert:m','desert:h','sea:j','sea:k','sea:m','sea:h','mtn:g','mtn:j','mtn:q','oslo:z','oslo:o','oslo:h')
+       and not (bkey = any(w.bossm)) then bfree := bfree || bkey; end if;
+  end loop;
+
   -- mynter brukt i denne lagringen (kjøp)
   oc := public.pm_num(od->'coins'); nc := public.pm_num(d->'coins');
   spent := greatest(0, oc - nc);
+
+  -- utviklingssteiner brukt i denne lagringen
+  stones := greatest(0, public.pm_num(od#>'{items,stone}') - public.pm_num(d#>'{items,stone}'));
 
   -- godteri brukt: 2 nivåer per godteri
   w.lb := w.lb + 2 * greatest(0, public.pm_num(od#>'{items,candy}') - public.pm_num(d#>'{items,candy}'));
@@ -211,14 +227,20 @@ begin
         if public.pm_num(m->'lv') <> nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); end if;
         ev := public.pm_num(m->'ev'); oev := public.pm_num(o->'ev');
         if ev > oev and ev > (case when nl >= 24 then 2 when nl >= 12 then 1 else 0 end) then
-          m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
+          -- utviklingsstein brukt i denne lagringen: ett trinn per stein, på hvilket nivå som helst
+          if ev = oev + 1 and stones >= 1 then stones := stones - 1;
+          else m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
+          end if;
         end if;
         outm := outm || jsonb_build_array(m);
       else
-        if w.mb >= 1 or (spent >= 100 and m->>'from' = 'kjøpt') then
-          if m->>'from' = 'kjøpt' and spent >= 100 then spent := spent - 100; bought := true; else w.mb := w.mb - 1; end if;
+        bkey := (select f from unnest(bfree) f where split_part(f, ':', 1) = case m->>'from' when 'ørkenboss' then 'desert' when 'havboss' then 'sea'
+                     when 'fjellboss' then 'mtn' when 'Oslo-boss' then 'oslo' end limit 1);
+        if bkey is not null or w.mb >= 1 or (spent >= 100 and m->>'from' = 'kjøpt') then
+          if bkey is not null then null; elsif m->>'from' = 'kjøpt' and spent >= 100 then spent := spent - 100; bought := true; else w.mb := w.mb - 1; end if;
           -- nytt monster: høyst 15 nivåer over det sterkeste man har (og høyst 45), utenom gaver fra admin
           nl := case when admmon then 50 else least(45, greatest(15, mx + 15)) end;
+          if bkey is not null then nl := greatest(nl, 45); bfree := array_remove(bfree, bkey); w.bossm := w.bossm || bkey; end if;
           if public.pm_num(m->'lv') > nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); why := why || 'nytt monster over nivå ' || nl || '; '; end if;
           if public.pm_num(m->'ev') > (case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end) then
             m := jsonb_set(m, '{ev}', to_jsonb(case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end));
@@ -277,7 +299,7 @@ begin
   end if;
 
   -- kjøpt noe: myntene som er brukt kan ikke vinnes tilbake gratis
-  update public.pm_wallet set mb = w.mb, lb = w.lb, ib = w.ib, vat = now(), ab = w.ab, aat = now(),
+  update public.pm_wallet set bossm = w.bossm, mb = w.mb, lb = w.lb, ib = w.ib, vat = now(), ab = w.ab, aat = now(),
     hw = case when bought then least(coalesce(hw, nc), nc) else hw end,
     hw_at = case when bought then now() else hw_at end
     where uid = me;
