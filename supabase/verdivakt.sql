@@ -43,6 +43,12 @@ $$;
 
 alter table public.pm_wallet add column if not exists bossm text[] not null default '{}';   -- bosser som har gitt et monster
 
+-- priser på klær og biler (samme som i spillet, game3.js: CL og CARS). Gratis ting (pris 0) finnes ikke her.
+create or replace function public.pm_price(p_id text) returns numeric
+language sql immutable as $$
+  select v.p from (values ('brille', 120), ('brille-g', 250), ('brille-r', 120), ('bucket', 600), ('cap-b', 80), ('cap-k', 90), ('cap-p', 90), ('car-g', 40000), ('car-k', 20000), ('car-r', 20000), ('durag', 800), ('durag-r', 800), ('grill-d', 6000), ('grill-g', 3000), ('grill-s', 3000), ('hjelm', 150), ('hjelm-g', 350), ('kappe', 300), ('kappe-b', 300), ('kappe-k', 350), ('kjede-d', 5000), ('kjede-g', 2500), ('kjede-s', 2000), ('krone', 400), ('krone-s', 300), ('krone-x', 100000), ('lue-g', 80), ('lue-o', 90), ('lue-r', 90), ('sk-drip', 1200), ('sk-fur', 1500), ('sk-g', 100), ('sk-gd', 500), ('sk-l', 150), ('sk-o', 100), ('sk-pk', 120), ('sk-r', 100), ('sk-s', 250), ('sk-t', 120), ('sk-w', 250), ('sk-y', 100), ('skjerf', 80), ('skjerf-b', 80)) v(id, p) where v.id = p_id
+$$;
+
 create or replace function public.pm_verdi() returns trigger
 language plpgsql security definer set search_path = public as $$
 declare
@@ -54,6 +60,7 @@ declare
   nl numeric; dl numeric; allow numeric; ev numeric; oev numeric;
   oc numeric; nc numeric; spent numeric;
   k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text; stones numeric := 0;
+  admw text[] := '{}'; admundo boolean := false; smul numeric; pz numeric;
   oi jsonb; ni jsonb; arr jsonb; oarr jsonb; e jsonb;
   g record;
   why text := '';
@@ -183,7 +190,11 @@ begin
            join public.docs x on x.path = 'gifts/' || me || '/g/' || ge
            where not (coalesce(od->'gDone', '[]'::jsonb) ? ge) and public.pm_mv_admin(x.data->>'from') loop
     if g.v->>'kind' like 'mon%' then admmon := true; w.mb := w.mb + greatest(1, least(50, public.pm_num(g.v->'n'))); w.lb := w.lb + 100; end if;
-    w.ib := w.ib + greatest(5, least(500, public.pm_num(g.v->'n')));
+    -- bare gaver som faktisk gir ting åpner for ting (før ga alle gaver, også straffer, kvote for klær og biler)
+    if g.v->>'kind' = 'item' then w.ib := w.ib + greatest(1, least(50, public.pm_num(g.v->'n')));
+    elsif g.v->>'kind' in ('cl', 'car') then admw := admw || coalesce(g.v->>'id', '');
+    elsif g.v->>'kind' = 'undo' then admundo := true; w.ib := w.ib + 50;
+    end if;
   end loop;
 
   -- bosser slått i denne lagringen: hver gir lov til ett nytt bossmonster (høyst nivå 45), én gang per boss
@@ -254,6 +265,34 @@ begin
     if outm is distinct from d->'mons' then d := jsonb_set(d, '{mons}', outm); end if;
   end if;
 
+  -- klær (wardrobe) og biler (cars): det som koster mynter, må betales med mynter brukt i samme lagring
+  -- (myntene sjekkes mot fremgangen i databasen, så falske mynter hjelper ikke). Gratis ting koster av kvoten.
+  -- Unntak: gaver fra admin (klær/bil, angring) og klær admin har låst på spilleren (cllock).
+  select public.pm_num(x.data->'shopMul') into smul from public.docs x where x.path = 'global/settings';
+  smul := case when coalesce(smul, 0) <= 0 then 1 else least(10, greatest(0.1, smul)) end;
+  admw := admw || coalesce((select array_agg(v) from public.docs x, jsonb_array_elements_text(case when jsonb_typeof(x.data->'ids') = 'array' then x.data->'ids' else '[]'::jsonb end) v
+                            where x.path = 'cllock/' || me and public.pm_mv_admin(x.data->>'by')), '{}');
+  foreach k in array array['wardrobe', 'cars'] loop
+    if jsonb_typeof(d->k) = 'array' then
+      oarr := case when jsonb_typeof(od->k) = 'array' then od->k else '[]'::jsonb end;
+      arr := '[]'::jsonb;
+      for e in select x from jsonb_array_elements(d->k) x loop
+        pz := public.pm_price(e #>> '{}');
+        if oarr @> jsonb_build_array(e) or arr @> jsonb_build_array(e) then arr := arr || jsonb_build_array(e);
+        elsif admundo or (e #>> '{}') = any(admw) then arr := arr || jsonb_build_array(e);
+        elsif pz is not null then
+          pz := greatest(1, round(pz * smul));
+          if spent >= pz then spent := spent - pz; bought := true; arr := arr || jsonb_build_array(e);
+          else why := why || 'ny ' || k || ' ' || (e #>> '{}') || ' uten å betale (' || pz || ' mynter, brukte ' || spent || '); ';
+          end if;
+        elsif w.ib >= 1 then w.ib := w.ib - 1; arr := arr || jsonb_build_array(e);
+        else why := why || 'ny ' || k || ' ' || (e #>> '{}') || '; ';
+        end if;
+      end loop;
+      if arr is distinct from d->k then d := jsonb_set(d, array[k], arr); end if;
+    end if;
+  end loop;
+
   -- gjenstander (items): økning koster av kvoten, eller av mynter brukt
   w.ib := w.ib + floor(spent / 25);
   oi := case when jsonb_typeof(od->'items') = 'object' then od->'items' else '{}'::jsonb end;
@@ -270,21 +309,6 @@ begin
     end if;
   end loop;
   if jsonb_typeof(d->'items') = 'object' and ni is distinct from d->'items' then d := jsonb_set(d, '{items}', ni); end if;
-
-  -- klær (wardrobe) og biler (cars): nye oppføringer koster av samme kvote
-  foreach k in array array['wardrobe', 'cars'] loop
-    if jsonb_typeof(d->k) = 'array' then
-      oarr := case when jsonb_typeof(od->k) = 'array' then od->k else '[]'::jsonb end;
-      arr := '[]'::jsonb;
-      for e in select x from jsonb_array_elements(d->k) x loop
-        if oarr @> jsonb_build_array(e) or arr @> jsonb_build_array(e) then arr := arr || jsonb_build_array(e);
-        elsif w.ib >= 1 then w.ib := w.ib - 1; arr := arr || jsonb_build_array(e); if spent > 0 then bought := true; end if;
-        else why := why || 'ny ' || k || ' ' || (e #>> '{}') || '; ';
-        end if;
-      end loop;
-      if arr is distinct from d->k then d := jsonb_set(d, array[k], arr); end if;
-    end if;
-  end loop;
 
   -- svar (tp): menneskelig tempo (inntil 150 på en gang, så 1 per 2. sekund)
   dt := greatest(0, extract(epoch from (now() - coalesce(w.aat, now()))));
