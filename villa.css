@@ -215,3 +215,11 @@ html.vlflip body{transform:rotate(180deg);transition:transform .6s}
 @keyframes vlbump{0%{transform:translateY(0)}30%{transform:translateY(-4px)}100%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.vlcaspile.bump{animation:none}}
 .vlcasp{display:inline-flex;gap:2px}.vlcasp .btn[data-v="cRes1"]{padding:4px 7px}
+/* felles bord */
+.fbseats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin:8px 0}
+.fbseat{background:rgb(0 0 0/.18);border:2px solid transparent;border-radius:8px;padding:4px 6px}
+.fbseat.me{border-color:#ffc92e}
+.fbseat.turn{box-shadow:0 0 0 2px #4ade80}
+.fbseat small{font:600 12px Inter,sans-serif;color:#fff}
+.fbseat .vlcard{width:32px;height:45px;font-size:13px}
+.fbov .vlcard{animation:none}
