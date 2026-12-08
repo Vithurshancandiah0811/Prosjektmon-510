@@ -84,6 +84,11 @@ language plpgsql security definer set search_path = public as $$
 declare w public.pm_wallet%rowtype; pv numeric; use numeric; rest numeric; sc numeric;
 begin
   if a <= 0 then return true; end if;
+  -- admin: myntvakten sjekker ikke admin, så gjeld ville aldri blitt gjort opp. Bare sjekk at myntene finnes.
+  if public.pm_mv_admin(me) then
+    select public.pm_num(x.data->'coins') into sc from public.docs x where x.path = 'data/users/' || me || '/state';
+    return coalesce(sc, 0) >= a;
+  end if;
   select * into w from public.pm_wallet where uid = me for update;
   if not found then insert into public.pm_wallet(uid, at) values (me, now()) returning * into w; end if;
   pv := case when w.paid_at is not null and w.paid_at > now() - interval '2 minutes' then w.paid else 0 end;

@@ -7,11 +7,11 @@
 --
 -- Slik virker den (gjelder alle som ikke er admin):
 --  * Hver spiller har en "lommebok-kvote" for mynter og XP:
---      mynter: fylles BARE av oppgaver man svarer på (50 per riktig svar, 5 per feil svar), inntil 1 000.
+--      mynter: fylles BARE av oppgaver man svarer på (40 per riktig svar, 4 per feil svar), inntil 1 000.
 --              Står man stille, fylles den ikke. Svarene må komme i menneskelig tempo (samme grense som
 --              verdivakten: inntil 150 på en gang, så 1 per 2. sekund), og i tillegg kan svar aldri gi mer
 --              enn 1 800 mynter i timen (tidstaket, kolonnen tc), så falske svar i statistikken hjelper lite.
---      XP:     inntil 2 500 på en gang, fylles med 1 800 i timen
+--      XP:     på samme måte, bare av svar (60 per riktig, 10 per feil), inntil 2 500, høyst 1 800 i timen
 --    (en ærlig spiller tjener 1-150 mynter per riktig svar, så det holder godt)
 --  * Når fremgangen lagres og mynter/XP har økt mer enn kvoten, lagres resten som vanlig,
 --    men mynter/XP settes ned til det kvoten tillater. Forsøket logges i pm_audit.
@@ -54,6 +54,7 @@ alter table public.pm_wallet add column if not exists paid_at timestamptz;
 alter table public.pm_wallet add column if not exists boss text[] not null default '{}';     -- bosser som har gitt belønning
 alter table public.pm_wallet add column if not exists ex_log timestamptz[] not null default '{}'; -- prøveeksamener som har gitt belønning
 alter table public.pm_wallet add column if not exists tc numeric not null default 1000;      -- tidstaket: mynter svar kan gi nå
+alter table public.pm_wallet add column if not exists xtc numeric not null default 2500;     -- tidstaket: XP svar kan gi nå
 alter table public.pm_wallet enable row level security;
 -- Ingen policies: appen kan verken lese eller endre pm_wallet eller pm_audit.
 
@@ -87,7 +88,8 @@ declare
   admclaim boolean := false; ptsclaim boolean := false; hwcap numeric; dec numeric; t numeric;
   why text := '';
   bk text; bc numeric; bx numeric; rt numeric; em numeric; ai numeric; ao numeric; abn numeric; inc numeric;
-  okc constant numeric := 50;  badc constant numeric := 5;     -- mynter i kvoten per riktig / feil svar
+  okc constant numeric := 40;  badc constant numeric := 4;     -- mynter i kvoten per riktig / feil svar
+  okx constant numeric := 60;  badx constant numeric := 10;    -- XP i kvoten per riktig / feil svar
   ccap constant numeric := 1000;  crate constant numeric := 0.5;   -- mynter per sekund
   xcap constant numeric := 2500;  xrate constant numeric := 0.5;   -- XP per sekund
 begin
@@ -128,6 +130,9 @@ begin
   -- Tidstaket (tc) fylles over tid og begrenser hvor mye svar kan gi.
   dt := greatest(0, extract(epoch from (now() - w.at)));
   w.tc := greatest(w.tc, least(ccap, w.tc + crate * dt));
+  w.xtc := greatest(w.xtc, least(xcap, w.xtc + xrate * dt));
+  -- kvote over taket som ikke er brukt på en time (f.eks. fra det gamle taket på 2 500), settes ned til taket
+  if w.at < now() - interval '1 hour' then w.c := least(w.c, ccap); w.x := least(w.x, xcap); end if;
   ai := public.pm_tpsum(d->'tp', 'n') - public.pm_tpsum(od->'tp', 'n');
   ao := public.pm_tpsum(d->'tp', 'ok') - public.pm_tpsum(od->'tp', 'ok');
   -- samme tempogrense som verdivakten (som kjører etter denne og ellers setter svarene tilbake)
@@ -135,8 +140,10 @@ begin
   if ai > 0 and ai <= abn and ao >= 0 and ao <= ai then
     inc := least(okc * ao + badc * (ai - ao), floor(w.tc), greatest(0, ccap - w.c));
     if inc > 0 then w.c := w.c + inc; w.tc := w.tc - inc; end if;
+    -- XP fylles på samme måte: bare av svar, med eget tidstak
+    inc := least(okx * ao + badx * (ai - ao), floor(w.xtc), greatest(0, xcap - w.x));
+    if inc > 0 then w.x := w.x + inc; w.xtc := w.xtc - inc; end if;
   end if;
-  w.x := greatest(w.x, least(xcap, w.x + xrate * dt));
   -- "vinne tilbake" gjelder bare tap de siste 20 minuttene
   if w.hw is null or w.hw_at is null or w.hw_at < now() - interval '20 minutes' then w.hw := oc; w.hw_at := now(); end if;
   w.hw := greatest(w.hw, oc);
@@ -249,7 +256,7 @@ begin
     end if;
   end if;
 
-  update public.pm_wallet set c = w.c, tc = w.tc, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(), out = w.out, paid = w.paid, paid_at = w.paid_at, boss = w.boss, ex_log = w.ex_log,
+  update public.pm_wallet set c = w.c, tc = w.tc, xtc = w.xtc, x = w.x, hw = w.hw, hw_at = w.hw_at, at = now(), out = w.out, paid = w.paid, paid_at = w.paid_at, boss = w.boss, ex_log = w.ex_log,
     free_until = case when ptsclaim then now() + interval '3 minutes' else free_until end
     where uid = me;
   if why <> '' then

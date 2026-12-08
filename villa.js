@@ -404,7 +404,7 @@ const SPOT={
  v_ute:{d:()=>go('v_e1',7,8),r:()=>go('v_k',13,8),g:()=>go('bolig',8,8),j:()=>tiktok(),f:()=>fountain(),b:()=>casInfo()},
  v_e1:{d:()=>go('v_ute',7,4),E:elevator,t:trophies,k:()=>burger(),i:()=>burger(),v:()=>info('📺 Villa TV','<p>Nyhetene: «Villa H&V kåret til Boligfeltets fineste hus for fjerde år på rad. Naboene er sjokkerte. Igjen.»</p>'),o:()=>toast('Du synker ned i fløyelssofaen. Den er så myk at du nesten ikke kommer opp igjen.'),g:gallery,n:()=>toast('Spisebordet er dekket til 8 personer. Butleren dekker alltid på til gjester som aldri kommer.'),b:butler,f:()=>toast('Peisen knitrer. Det lukter bål og … pizza?'),l:()=>toast('En stor monstera. Butleren har gitt den navnet Monstera Margrethe.')},
  v_k:{E:elevator,v:()=>cave(),a:()=>carPop('a'),b:()=>carPop('b'),c:()=>carPop('c'),e:()=>carPop('e'),o:()=>toast('Gamingsofaen har innebygd kjøleskap, massasje og 14 USB-porter.'),u:()=>toast('Du sank så dypt ned i saccosekken at du nesten ble borte.'),h:()=>info('🧃 Minikjøleskapet','<p>Inni: 14 energidrikker, pizza fra i går, og én sjokolademelk med lapp: <b>«VITHU – IKKE RØR»</b>.</p>'),r:()=>go('v_ute',11,4)},
- v_e2:{E:elevator,z:()=>racing(),y:()=>shooting(),l:()=>casGate(slots),h:()=>bar(),q:()=>billiard(),k:()=>casGate(poker),n:()=>casGate(poker),j:()=>casGate(blackjack),u:()=>casGate(blackjack),m:()=>jukebox()},
+ v_e2:{E:elevator,z:()=>racing(),y:()=>shooting(),l:()=>casGate(slots),h:()=>bar(),q:()=>billiard(),k:()=>fbPick('pk','pk:v_e2:k'),n:()=>fbPick('pk','pk:v_e2:n'),j:()=>fbPick('bj','v_e2:j'),u:()=>fbPick('bj','v_e2:u'),m:()=>jukebox()},
  v_e3:{E:elevator,b:()=>dive(),a:()=>garden(),f:()=>garden(),e:()=>toast('Du setter deg på benken i vinterhagen. Det er stille, bortsett fra bassengrobotene som synger.'),l:()=>toast('Du legger deg i solsenga. Butleren kommer med en paraplydrink uten alkohol.')},
  v_e4:{E:elevator,g:(x)=>wardrobe(x),v:()=>info('📺 Soveroms-TV','<p>På skjermen: «IND510: hele pensum på to timer». Noen har sovnet foran den før.</p>'),b:(x)=>toast(x<8?'Du la deg i Hevars seng. Den er så myk at du sovnet i tre sekunder.':'Du la deg i Vithus seng. Under puta ligger en sjokolademelk.'),m:()=>toast(rnd(['Speilet: «Du ser bra ut i dag.»','Speilet: «Har du sovet i det hele tatt?»','Speilet: «Klar for eksamen? Nei? Greit.»'])),x:()=>go('v_tull',13,7)},
  v_e5:{E:elevator,f:()=>view('f'),e:()=>view('e'),y:()=>view('y'),t:()=>info('🔭 Kikkerten',`<p>${esc(rnd(TELE))}</p>`),i:()=>music('piano'),d:()=>music('drums'),g:()=>music('guitar'),h:()=>music('harp'),x:()=>music('sax'),m:()=>music('karaoke'),j:()=>music('dj')},
@@ -623,6 +623,58 @@ function blackjack(){let st={bet:0,ph:'bet'},busy=false;
  o.on('stand',()=>act('stand'));
  o.on('dbl',async()=>{if(busy||st.ph!=='play'||coins()<st.bet||st.p.length!==2)return;busy=true;let r;try{r=await casRPC('bj','dbl',0)}catch(e){busy=false;casErr(e);return}busy=false;pay(-st.bet);handle(r)});
  o.on('new',()=>{const b=Math.min(st.bet,coins());st={bet:b>=10?b:0,ph:'bet'};say('Plasser innsatsen din.');chips(o);allIn();ui()})})}
+
+/* ---- Felles bord: flere spillere ved samme blackjack- eller pokerbord (pm_bjt / pm_pkt i databasen) ---- */
+const fbRPC=async(kind,id,a,bet)=>{await window.PM_BACKEND.init();const r=await window.PM_BACKEND.client().rpc(kind==='bj'?'pm_bjt':'pm_pkt',{p_t:id,p_a:a,p_bet:bet||0});if(r.error)throw new Error(r.error.message||'feil');return r.data};
+const bjVal=cs=>{let v=0,a=0;cs.forEach(c=>{v+=c.r>=11&&c.r<=13?10:c.r===14?11:c.r;if(c.r===14)a++});while(v>21&&a){v-=10;a--}return v};
+/* utbetaling: gevinsten er godkjent i databasen; her legges den til i appen når runden er ferdig */
+const fbSettle=(kind,r,M)=>{const me=r&&r.seats&&r.seats[r.me];if(!me||r.ph!=='done'||!(+me.bet>0)||M.paid===r.rnd)return;M.paid=r.rnd;
+ const win=+me.win||0,used=kind==='bj'?+me.bet:(+me.bet)*(me.st==='done_call'?3:1);if(win)pay(win);casRes(kind,win-used);if(win>used)sfx('catch');else if(win<used)sfx('no')};
+function fbPick(kind,id){const solo=kind==='bj'?blackjack:poker;
+ const o=ov(kind==='bj'?'🃏 Blackjack':'♠️ Poker',`<p>Vil du spille alene mot dealeren, eller sette deg ved det felles bordet sammen med andre?</p><p class="muted" id="fbN">Sjekker hvem som sitter der …</p><div class="row"><button class="btn em" data-v="felles">👥 Felles bord</button><button class="btn" data-v="alene">Spill alene</button></div>`,o=>{
+  o.on('alene',()=>casGate(solo));o.on('felles',()=>casGate(()=>fellesbord(kind,id)))});
+ (async()=>{try{await window.PM_BACKEND.init();const r=await window.PM_BACKEND.client().rpc('pm_bjt_n',{p_t:id});const n=+r.data||0,e=o.querySelector('#fbN');if(e)e.textContent=n?`${n} ${n===1?'spiller sitter':'spillere sitter'} ved bordet nå (høyst 5).`:'Ingen sitter ved bordet nå. Sett deg, så kan andre bli med.'}catch(e){}})()}
+function fellesbord(kind,id){const M={paid:-1,last:'',busy:false,bet:0,r:null,tm:0,gone:false};const bj=kind==='bj';
+ const o=ov(bj?'🃏 Felles blackjack-bord':'♠️ Felles pokerbord',`<div class="vltable ${bj?'bj':'pk'}"><div class="vldealer">${npcBig(bj?DEAL2:DEAL1,3)}<div class="vlspeech" id="fbSay">«Velkommen til bordet.»</div></div>
+ <div class="vlrowc"><small>Dealer <span id="fbDv"></span></small><div class="vlhand" id="fbD"></div></div>${bj?'':'<div class="vlrowc"><small>Bordet</small><div class="vlhand" id="fbB"></div></div>'}
+ <div id="fbSeats" class="fbseats"></div>
+ <div class="vlbet"><span>${bj?'Innsats':'Ante'}: <b id="fbBet">0</b></span><span class="muted">Du har <b id="fbC">${coins()}</b> mynter</span></div><div class="vlchips"></div>
+ ${bj?'<div class="row fbown"><input id="fbIn" type="number" inputmode="numeric" min="10" step="1" placeholder="Egen innsats" style="width:8.5em"><button class="btn" data-v="own">Sett</button></div>':''}
+ <div class="row" id="fbAct"></div></div><p class="muted">${bj?'Alle spiller mot dealeren og tar tur. Runden starter når alle har satset, eller 15 sekunder etter første innsats. Blackjack betaler 3 til 2.':'Alle får de samme felleskortene og spiller hver mot dealeren (casino hold\'em). Ante 10–250, og du må ha 3 × ante. Runden starter når alle har lagt inn ante, eller etter 15 sekunder.'} Har du ikke gjort noe på 30 sekunder, ${bj?'står du':'kaster du deg'} automatisk.</p>`,o=>{
+  o.classList.add('fbov');
+  const say=t=>{const s=o.querySelector('#fbSay');if(s)s.textContent='«'+t+'»'};
+  const mine=()=>M.r&&M.r.seats?M.r.seats[M.r.me]:null;
+  const draw=()=>{const r=M.r;if(!r)return;const me=mine(),cards=a=>(a||[]).map(k=>k<0?{hid:1}:kc(k));const H=a=>a.map(c=>c.hid?cardH(null,true):cardH(c)).join('');
+   o.querySelector('#fbC').textContent=coins();o.querySelector('#fbBet').textContent=me&&+me.bet>0?me.bet:M.bet;
+   const dc=cards(r.d);o.querySelector('#fbD').innerHTML=bj&&r.ph==='play'?H(dc)+cardH(null,true):H(dc);
+   o.querySelector('#fbDv').textContent=bj&&r.ph==='done'&&dc.length?'('+bjVal(dc)+')':!bj&&r.ph==='done'&&dc.length?'('+hname(best7(dc.concat(cards(r.b))))+(r.dq===false?', kvalifiserer ikke':'')+')':'';
+   if(!bj)o.querySelector('#fbB').innerHTML=H(cards(r.b));
+   const stTxt=s=>({wait:'venter',out:'står over',play:bj?'spiller':'tenker',stand:'står',bust:'over 21',call:'blir med',fold:'kastet',done_fold:'kastet',done_call:'ferdig',done:'ferdig'}[s]||s);
+   o.querySelector('#fbSeats').innerHTML=(r.seats||[]).map((s,i)=>{const cs=cards(s.p),v=bj&&cs.length?' ('+bjVal(cs)+')':(!bj&&cs.length&&!cs[0].hid&&r.b&&r.b.length===5?' ('+hname(best7(cs.concat(cards(r.b))))+')':'');
+    const res=r.ph==='done'&&+s.bet>0?` · ${(+s.win||0)>(bj?+s.bet:(+s.bet)*(s.st==='done_call'?3:1))?'vant '+s.win:(+s.win||0)?'fikk '+s.win+' tilbake':'tapte'}`:'';
+    return `<div class="fbseat${i===r.me?' me':''}${bj&&r.turn===i?' turn':''}"><small><b>${esc(i===r.me?'Du':s.n)}</b>${+s.bet>0?' · '+s.bet:''} · ${stTxt(s.st)}${v}${res}</small><div class="vlhand">${H(cs)}</div></div>`}).join('')||'<p class="muted">Ingen ved bordet.</p>';
+   const a=o.querySelector('#fbAct'),canBet=r.ph==='bet'&&me&&!(+me.bet>0);
+   o.querySelector('.vlchips').style.display=canBet?'':'none';const ow=o.querySelector('.fbown');if(ow)ow.style.display=canBet?'':'none';
+   a.innerHTML=canBet?`<button class="btn em" data-v="bet"${M.bet<10?' disabled':''}>${bj?'Sats':'Legg inn ante'}</button>`:
+    bj&&r.ph==='play'&&r.turn===r.me?`<button class="btn em" data-v="hit">Trekk (hit)</button><button class="btn" data-v="stand">Stå</button>${me.p.length===2&&coins()>=+me.bet?'<button class="btn ghost" data-v="dbl">Doble</button>':''}`:
+    !bj&&r.ph==='play'&&me&&me.st==='play'?`<button class="btn em" data-v="call">Bli med (${me.bet*2})</button><button class="btn ghost" data-v="fold">Kast deg</button>`:'';
+   say(r.ph==='bet'?(r.left!=null?`Runden starter om ${r.left} sekunder.`:'Plasser innsatsene.'):r.ph==='play'?(bj?(r.turn===r.me?`Din tur. ${r.tleft} sekunder.`:r.turn!=null?`${esc((r.seats[r.turn]||{}).n||'')} sin tur.`:'Dealeren trekker.'):(me&&me.st==='play'?`Bli med eller kast? ${r.tleft} sekunder.`:'Venter på de andre.')):'Runden er ferdig. Ny runde om litt.')};
+  const apply=r=>{if(!r)return;M.r=r;fbSettle(kind,r,M);const k=JSON.stringify(r);if(k!==M.last){M.last=k;draw()}};
+  const poll=async()=>{if(M.gone||M.busy)return;try{apply(await fbRPC(kind,id,'see',0))}catch(e){}};
+  const act=async(a,bet)=>{if(M.busy)return null;M.busy=true;try{const r=await fbRPC(kind,id,a,bet);M.busy=false;apply(r);return r}catch(e){M.busy=false;const m=String(e&&e.message||'');toast(/Ikke nok mynter/.test(m)?'Kasinoet godtar bare mynter som er lagret. Vent litt og prøv igjen.':/fullt/.test(m)?'Bordet er fullt (5 spillere).':m.length<60?m:'Kasinoet svarer ikke akkurat nå.');throw e}};
+  chips(o);
+  o.on('chip',b=>{const v=+b.dataset.c;if(!v)M.bet=0;else if(bj?M.bet+v<=coins():(M.bet+v)*3<=coins()&&M.bet+v<=250)M.bet+=v;else{toast(bj?'Du har ikke nok mynter.':'Du trenger 3 × ante, og maks ante er 250.');return}tone(1200,.04,'square',.05);draw()});
+  o.on('own',()=>{const i=o.querySelector('#fbIn'),v=Math.floor(+(i&&i.value));if(!(v>=10)){toast('Skriv inn minst 10 mynter.');return}if(v>coins()){toast('Du har bare '+coins()+' mynter.');return}M.bet=v;draw()});
+  o.on('bet',async()=>{const b=M.bet;if(b<10||(bj?b>coins():b*3>coins()))return;if(!casUse(o,()=>fellesbord(kind,id)))return;try{await act('bet',b);pay(-b);draw()}catch(e){casBack();casBadge(o)}});
+  o.on('hit',()=>act('hit').catch(()=>{}));o.on('stand',()=>act('stand').catch(()=>{}));
+  o.on('dbl',async()=>{const me=mine();if(!me)return;const b=+me.bet;try{await act('dbl');pay(-b);draw()}catch(e){}});
+  o.on('call',async()=>{const me=mine();if(!me)return;const b=+me.bet;try{await act('call');pay(-b*2);draw()}catch(e){}});
+  o.on('fold',()=>act('fold').catch(()=>{}));
+  act('join').catch(()=>{});M.tm=setInterval(poll,1500);
+  /* lukkes vinduet midt i en runde, spilles runden ferdig i bakgrunnen (står/kaster) og gevinsten legges til */
+  o._stop=()=>{M.gone=true;clearInterval(M.tm);const me=mine();if(me&&+me.bet>0&&M.r.ph!=='done'&&M.paid!==M.r.rnd){fbRPC(kind,id,'leave',0).catch(()=>{});
+    let n=0;const t=setInterval(async()=>{n++;try{const r=await fbRPC(kind,id,'see',0);if(r.ph==='done'||n>40){clearInterval(t);fbSettle(kind,r,M);fbRPC(kind,id,'leave',0).catch(()=>{})}}catch(e){if(n>40)clearInterval(t)}},2000)}
+   else fbRPC(kind,id,'leave',0).catch(()=>{})}})}
 
 /* ---- Kasinoet: 10 spørsmål gir 5 runder (blackjack, poker og spilleautomaten til sammen) ---- */
 const CQN=10,CRN=5;
