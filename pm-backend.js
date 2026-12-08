@@ -36,6 +36,17 @@
         LINK = null;
       }
       var s = (await sb.auth.getSession()).data.session;
+      /* innloggingen kan høre til en bruker som er slettet: da startes en ny, ren innlogging (ellers går det ikke å lage konto) */
+      if (s) {
+        try {
+          var gu = await sb.auth.getUser();
+          var ge = gu && gu.error;
+          if (ge && (ge.status === 401 || ge.status === 403 || /session missing|does not exist|user_not_found|invalid claim/i.test(ge.message || ''))) {
+            try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+            s = null;
+          }
+        } catch (e) {}
+      }
       if (!s) {
         var r = await sb.auth.signInAnonymously();
         if (r.error) throw r.error;

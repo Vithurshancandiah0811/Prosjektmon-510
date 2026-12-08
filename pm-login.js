@@ -214,7 +214,15 @@ body.pmtest .pmacc{display:none}';
     await window.PM_BACKEND.init();
     if ((await devLock(await me())).length) throw new Error('Denne enheten har allerede en bruker. Alle kan bare ha én bruker, så logg inn med den.');
     var r = await sb().auth.updateUser({ email: email, password: pass });
+    /* innloggingen på enheten hørte til en slettet bruker: start en ny innlogging og prøv én gang til */
+    var fresh = false;
+    if (r.error && /session missing|does not exist|user_not_found|invalid claim/i.test(r.error.message || '')) {
+      try { await sb().auth.signOut({ scope: 'local' }); } catch (e) {}
+      var an = await sb().auth.signInAnonymously(); if (an.error) throw an.error;
+      r = await sb().auth.updateUser({ email: email, password: pass }); fresh = true;
+    }
     if (r.error) throw r.error;
+    if (fresh) { setTimeout(function(){ location.reload(); }, 2500); }
     var u2 = await me();
     if (!(u2 && u2.email === email && !u2.is_anonymous)) {
       say(msg, 'okm', 'Nesten ferdig! Vi har sendt en e-post til ' + email + '. Trykk på lenken i den for å bekrefte kontoen.');
