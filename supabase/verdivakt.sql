@@ -59,7 +59,7 @@ declare
   om jsonb := '{}'::jsonb; m jsonb; o jsonb; outm jsonb := '[]'::jsonb;
   nl numeric; dl numeric; allow numeric; ev numeric; oev numeric;
   oc numeric; nc numeric; spent numeric;
-  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text; stones numeric := 0;
+  k text; ov numeric; nv numeric; inc numeric; bought boolean := false; admmon boolean := false; mx numeric := 0; bfree text[] := '{}'; bkey text;
   admw text[] := '{}'; admundo boolean := false; smul numeric; pz numeric;
   oi jsonb; ni jsonb; arr jsonb; oarr jsonb; e jsonb;
   g record;
@@ -212,9 +212,6 @@ begin
   oc := public.pm_num(od->'coins'); nc := public.pm_num(d->'coins');
   spent := greatest(0, oc - nc);
 
-  -- utviklingssteiner brukt i denne lagringen
-  stones := greatest(0, public.pm_num(od#>'{items,stone}') - public.pm_num(d#>'{items,stone}'));
-
   -- godteri brukt: 2 nivåer per godteri
   w.lb := w.lb + 2 * greatest(0, public.pm_num(od#>'{items,candy}') - public.pm_num(d#>'{items,candy}'));
 
@@ -237,12 +234,9 @@ begin
         end if;
         if public.pm_num(m->'lv') <> nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); end if;
         ev := public.pm_num(m->'ev'); oev := public.pm_num(o->'ev');
-        if ev > oev and ev > (case when nl >= 24 then 2 when nl >= 12 then 1 else 0 end) then
-          -- utviklingsstein brukt i denne lagringen: ett trinn per stein, på hvilket nivå som helst
-          if ev = oev + 1 and stones >= 1 then stones := stones - 1;
-          else m := jsonb_set(m, '{ev}', to_jsonb(oev)); why := why || 'utvikling for tidlig; ';
-          end if;
-        end if;
+        -- utvikling endrer bare utseende og navn (ikke styrke), og ville monstre kan fanges utviklet
+        -- (etter hvor flink man er i temaet). Derfor bare: trinn 0, 1 eller 2.
+        if ev <> floor(ev) or ev < 0 or ev > 2 then m := jsonb_set(m, '{ev}', to_jsonb(least(2, greatest(0, floor(oev))))); end if;
         outm := outm || jsonb_build_array(m);
       else
         bkey := (select f from unnest(bfree) f where split_part(f, ':', 1) = case m->>'from' when 'ørkenboss' then 'desert' when 'havboss' then 'sea'
@@ -253,8 +247,8 @@ begin
           nl := case when admmon then 50 else least(45, greatest(15, mx + 15)) end;
           if bkey is not null then nl := greatest(nl, 45); bfree := array_remove(bfree, bkey); w.bossm := w.bossm || bkey; end if;
           if public.pm_num(m->'lv') > nl then m := jsonb_set(m, '{lv}', to_jsonb(nl)); why := why || 'nytt monster over nivå ' || nl || '; '; end if;
-          if public.pm_num(m->'ev') > (case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end) then
-            m := jsonb_set(m, '{ev}', to_jsonb(case when public.pm_num(m->'lv') >= 24 then 2 when public.pm_num(m->'lv') >= 12 then 1 else 0 end));
+          if public.pm_num(m->'ev') <> floor(public.pm_num(m->'ev')) or public.pm_num(m->'ev') > 2 then
+            m := jsonb_set(m, '{ev}', to_jsonb(least(2, floor(public.pm_num(m->'ev')))));
           end if;
           outm := outm || jsonb_build_array(m);
         else
