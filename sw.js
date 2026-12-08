@@ -1,6 +1,6 @@
 /* Prosjektmon service worker: nettverk først, så alle alltid får nyeste versjon.
    Uten nett brukes siste lagrede kopi. Databasekall caches aldri. */
-const C = 'pm-v139';
+const C = 'pm-v140';
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['./', 'index.html', 'game3.js', 'app.js', 'villa.js', 'game3.css', 'app.css', 'villa.css', 'config.js', 'supabase.js', 'pm-backend.js', 'pm-login.js', 'manifest.webmanifest', 'icons/icon-192.png'])).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
