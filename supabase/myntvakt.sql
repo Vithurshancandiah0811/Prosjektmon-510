@@ -144,9 +144,8 @@ begin
     inc := least(okx * ao + badx * (ai - ao), floor(w.xtc), greatest(0, xcap - w.x));
     if inc > 0 then w.x := w.x + inc; w.xtc := w.xtc - inc; end if;
   end if;
-  -- "vinne tilbake" gjelder bare tap de siste 20 minuttene
-  if w.hw is null or w.hw_at is null or w.hw_at < now() - interval '20 minutes' then w.hw := oc; w.hw_at := now(); end if;
-  w.hw := greatest(w.hw, oc);
+  -- ingen gratis "vinne tilbake": brukte mynter kan ikke lagres tilbake (kasino og betalinger gir nøyaktige beløp i kvoten)
+  w.hw := oc; w.hw_at := now();
 
   -- tilbakestilling fra admin tas imot nå: godtas som den er
   if exists(select 1 from jsonb_object_keys(case when jsonb_typeof(d->'restoreDone') = 'object' then d->'restoreDone' else '{}'::jsonb end) k
@@ -221,10 +220,11 @@ begin
   gain := nc - (w.hw - w.out);
   if gain > 0 then
     if gain > w.c then
-      ok := greatest(0, w.hw - w.out) + floor(w.c);
-      why := why || 'mynter ' || oc || ' -> ' || nc || ' (satt til ' || ok || ', slapp gjennom ' || floor(w.c) || '); ';
+      -- juks: hele økningen avvises (ingenting slipper gjennom), og kvoten beholdes
+      ok := least(oc, greatest(0, w.hw - w.out));
+      why := why || 'mynter ' || oc || ' -> ' || nc || ' (satt til ' || ok || ', slapp gjennom 0); ';
       d := jsonb_set(d, '{coins}', to_jsonb(ok));
-      nc := ok; w.c := 0;
+      nc := ok;
     else
       w.c := w.c - gain;
     end if;
@@ -247,10 +247,9 @@ begin
   gain := nx - ox;
   if gain > 0 then
     if gain > w.x then
-      ok := ox + floor(w.x);
-      why := why || 'XP ' || ox || ' -> ' || nx || ' (satt til ' || ok || ', slapp gjennom ' || floor(w.x) || '); ';
+      ok := ox;
+      why := why || 'XP ' || ox || ' -> ' || nx || ' (satt til ' || ok || ', slapp gjennom 0); ';
       d := jsonb_set(d, '{xp}', to_jsonb(ok));
-      w.x := 0;
     else
       w.x := w.x - gain;
     end if;
